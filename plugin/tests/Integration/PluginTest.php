@@ -57,4 +57,26 @@ final class PluginTest extends WP_UnitTestCase {
 		Plugin::instance()->render_environment_notice();
 		$this->assertSame( '', ob_get_clean() );
 	}
+
+	public function test_activation_and_deactivation_hooks_are_registered_for_the_main_file(): void {
+		$basename = plugin_basename( NEXOFORGE_FILE );
+		$this->assertSame( 'nexoforge/nexoforge.php', $basename );
+		$this->assertNotFalse( has_action( 'activate_' . $basename, array( \NexoForge\OAuth\Schema::class, 'activate' ) ) );
+		$this->assertNotFalse( has_action( 'deactivate_' . $basename, array( \NexoForge\OAuth\Schema::class, 'unschedule' ) ) );
+	}
+
+	public function test_deactivation_unschedules_the_oauth_purge_and_activation_schedules_it(): void {
+		$basename = plugin_basename( NEXOFORGE_FILE );
+		do_action( 'activate_' . $basename );
+		$this->assertNotFalse( wp_next_scheduled( \NexoForge\OAuth\Schema::PURGE_HOOK ) );
+		do_action( 'deactivate_' . $basename );
+		$this->assertFalse( wp_next_scheduled( \NexoForge\OAuth\Schema::PURGE_HOOK ) );
+	}
+
+	public function test_booting_again_does_not_register_the_lifecycle_hooks_twice(): void {
+		Plugin::instance()->boot();
+		$basename = plugin_basename( NEXOFORGE_FILE );
+		$this->assertCount( 1, $GLOBALS['wp_filter'][ 'activate_' . $basename ]->callbacks[10] );
+		$this->assertCount( 1, $GLOBALS['wp_filter'][ 'deactivate_' . $basename ]->callbacks[10] );
+	}
 }

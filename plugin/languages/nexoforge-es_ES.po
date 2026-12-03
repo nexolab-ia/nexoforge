@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: \n"
 "Last-Translator: \n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-03T12:05:59+00:00\n"
+"PO-Revision-Date: 2026-12-03T12:16:26+00:00\n"
 "POT-Creation-Date: 2026-12-03T01:51:12+00:00\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Project-Id-Version: NexoForge 0.1.0\n"
@@ -691,13 +691,17 @@ msgstr "Las APIs de Divi 5 que NexoForge necesita no están disponibles. Asegúr
 msgid "Keys in the URL are disabled on this site. Send the key in the Authorization header, or ask the site administrator to allow the key in the URL."
 msgstr "Las claves en la URL están desactivadas en este sitio. Envía la clave en el encabezado Authorization o pide al administrador del sitio que permita la clave en la URL."
 
-#: src/Mcp/Authenticator.php:40
-msgid "Missing or invalid connector key."
-msgstr "Falta la clave del conector o no es válida."
-
-#: src/Mcp/Authenticator.php:53
+#: src/Mcp/Authenticator.php:58
 msgid "AI access is disabled on this site."
 msgstr "El acceso de la IA está desactivado en este sitio."
+
+#: src/Mcp/Authenticator.php:74
+msgid "The credentials are missing, invalid or expired."
+msgstr "Las credenciales faltan, no son válidas o han caducado."
+
+#: src/Mcp/Authenticator.php:75
+msgid "Missing or invalid connector key."
+msgstr "Falta la clave del conector o no es válida."
 
 #: src/Mcp/Server.php:99
 msgid "Abilities that let an AI assistant work on your Divi 5 site."
@@ -711,85 +715,89 @@ msgstr "Obtener información del sitio"
 msgid "Returns basic information about the site: name, URL, WordPress, Divi and NexoForge versions, and the user the AI is acting as."
 msgstr "Devuelve información básica del sitio: nombre, URL, versiones de WordPress, Divi y NexoForge, y el usuario con el que actúa la IA."
 
-#: src/OAuth/Authorize.php:58
+#: src/OAuth/Authorize.php:62
 msgid "This sign-in link is not valid: the app is not registered on this site. Nothing was sent to the app."
 msgstr "Este enlace de inicio de sesión no es válido: la aplicación no está registrada en este sitio. No se envió nada a la aplicación."
 
-#: src/OAuth/Authorize.php:62
+#: src/OAuth/Authorize.php:66
 msgid "This sign-in link is not valid: the return address is not registered for this app. Nothing was sent to the app."
 msgstr "Este enlace de inicio de sesión no es válido: la dirección de retorno no está registrada para esta aplicación. No se envió nada a la aplicación."
 
-#: src/OAuth/Authorize.php:100
+#: src/OAuth/Authorize.php:104
 msgid "Only site administrators can connect apps. Ask an administrator to approve this connection."
 msgstr "Solo los administradores del sitio pueden conectar aplicaciones. Pide a un administrador que apruebe esta conexión."
 
-#: src/OAuth/Authorize.php:109
+#: src/OAuth/Authorize.php:113
 msgid "There is no AI user yet. Create it in NexoForge → AI access, then connect the app again."
 msgstr "Todavía no hay un usuario de IA. Créalo en NexoForge → Acceso de IA y vuelve a conectar la aplicación."
 
-#: src/OAuth/Authorize.php:112
+#: src/OAuth/Authorize.php:116
 msgid "AI access is switched off on this site, so no app can be connected. Switch it on in NexoForge → AI access and try again."
 msgstr "El acceso de IA está desactivado en este sitio, así que no se puede conectar ninguna aplicación. Actívalo en NexoForge → Acceso de IA e inténtalo de nuevo."
 
-#: src/OAuth/Authorize.php:134
-#: src/OAuth/Authorize.php:145
+#: src/OAuth/Authorize.php:138
+#: src/OAuth/Authorize.php:149
 msgid "This request has expired or is not valid. Go back to the app and start again."
 msgstr "Esta solicitud ha caducado o no es válida. Vuelve a la aplicación y empieza de nuevo."
 
-#: src/OAuth/Authorize.php:217
-#: src/OAuth/Authorize.php:263
+#: src/OAuth/Authorize.php:221
+#: src/OAuth/Authorize.php:267
 msgid "NexoForge sign-in"
 msgstr "Inicio de sesión de NexoForge"
 
 #. translators: %s: app name.
-#: src/OAuth/Authorize.php:242
+#: src/OAuth/Authorize.php:246
 #, php-format
 msgid "Connect %s to this site?"
 msgstr "¿Conectar %s a este sitio?"
 
 #. translators: 1: user login, 2: host of the app's return address.
-#: src/OAuth/Authorize.php:247
+#: src/OAuth/Authorize.php:251
 #, php-format
 msgid "You are signed in as %1$s. If you approve, you will be sent back to %2$s."
 msgstr "Has iniciado sesión como %1$s. Si apruebas, volverás a %2$s."
 
-#: src/OAuth/Authorize.php:251
+#: src/OAuth/Authorize.php:255
 msgid "This app will be able to:"
 msgstr "Esta aplicación podrá:"
 
-#: src/OAuth/Authorize.php:252
+#: src/OAuth/Authorize.php:256
 msgid "Act on this site as the limited “NexoForge AI” user: never as you, and never as an administrator."
 msgstr "Actuar en este sitio como el usuario limitado «NexoForge IA»: nunca como tú y nunca como administrador."
 
-#: src/OAuth/Authorize.php:253
+#: src/OAuth/Authorize.php:257
 msgid "Read your design system and work on pages, posts and Divi projects, and upload images, within what that AI user is allowed to do."
 msgstr "Leer tu sistema de diseño, trabajar en páginas, entradas y proyectos de Divi y subir imágenes, dentro de lo que ese usuario de IA tiene permitido."
 
-#: src/OAuth/Authorize.php:254
+#: src/OAuth/Authorize.php:258
 msgid "Respect your AI access setting: you can switch it off at any time in NexoForge → AI access."
 msgstr "Respetar tu ajuste de acceso de IA: puedes desactivarlo en cualquier momento en NexoForge → Acceso de IA."
 
-#: src/OAuth/Authorize.php:256
+#: src/OAuth/Authorize.php:260
 msgid "Save drafts only: publishing is currently not allowed for the AI user."
 msgstr "Guardar solo borradores: ahora mismo el usuario de IA no puede publicar."
 
-#: src/OAuth/Authorize.php:257
+#: src/OAuth/Authorize.php:261
 msgid "Publish content, unless you require drafts in NexoForge → AI access."
 msgstr "Publicar contenido, salvo que exijas borradores en NexoForge → Acceso de IA."
 
-#: src/OAuth/Authorize.php:258
+#: src/OAuth/Authorize.php:262
 msgid "Only approve if you started this connection from an app you trust."
 msgstr "Aprueba solo si has iniciado esta conexión desde una aplicación de confianza."
 
-#: src/OAuth/Authorize.php:260
+#: src/OAuth/Authorize.php:264
 msgid "Approve"
 msgstr "Aprobar"
 
-#: src/OAuth/Authorize.php:261
+#: src/OAuth/Authorize.php:265
 msgid "Deny"
 msgstr "Denegar"
 
-#: src/Plugin.php:78
+#: src/OAuth/Schema.php:121
+msgid "NexoForge could not create its sign-in (OAuth) database tables, so “Sign in with WordPress” will not work. Check that the database user may create tables; NexoForge will try again on the next page load."
+msgstr "NexoForge no pudo crear las tablas de la base de datos para el inicio de sesión (OAuth), así que «Iniciar sesión con WordPress» no funcionará. Comprueba que el usuario de la base de datos pueda crear tablas; NexoForge lo volverá a intentar en la próxima carga de página."
+
+#: src/Plugin.php:76
 msgid "NexoForge needs the Divi 5 theme (or a child theme of it) to be active."
 msgstr "NexoForge necesita que el tema Divi 5 (o un tema hijo de Divi 5) esté activo."
 

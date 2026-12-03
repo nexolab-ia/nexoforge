@@ -360,4 +360,15 @@ final class AuthorizeTest extends WP_UnitTestCase {
 		$this->assertSame( 400, $result['status'] );
 		$this->assertSame( array(), $this->rows() );
 	}
+
+	/** @return array<string,array{0:string}> */
+	public static function terminating_helpers(): array {
+		return array( array( 'redirect_to_client' ), array( 'error_page' ), array( 'page' ), array( 'consent_page' ) );
+	}
+
+	/** @dataProvider terminating_helpers */
+	public function test_terminating_helpers_declare_that_they_never_return( string $method ): void {
+		$type = ( new \ReflectionMethod( Authorize::class, $method ) )->getReturnType();
+		$this->assertSame( 'never', (string) $type, $method );
+	}
 }

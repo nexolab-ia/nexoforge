@@ -49,8 +49,6 @@ final class Plugin {
 		( new Schema() )->register();
 		( new Authorize() )->register();
 		( new TokenEndpoint() )->register();
-		register_activation_hook( NEXOFORGE_FILE, array( Schema::class, 'activate' ) );
-		register_deactivation_hook( NEXOFORGE_FILE, array( Schema::class, 'unschedule' ) );
 		( new Screen() )->register();
 		add_action( 'admin_notices', array( $this, 'render_environment_notice' ) );
 	}

@@ -14,6 +14,10 @@ use NexoForge\Access\AiUser;
  *  4. no AI user / AI access off → explanation page, nothing is issued.
  *  5. POST only: nonce, then the decision.
  *
+ * The helpers that end the request (error_page, redirect_to_client, page, consent_page and the
+ * $fail closure) are declared `never`, so code after a call to them is unreachable and a future
+ * edit cannot fall through into issuing a code.
+ *
  * Every response carries no-cache and anti-framing headers.
  */
 final class Authorize {
@@ -64,7 +68,7 @@ final class Authorize {
 
 		// 2. Everything else is reported to the app.
 		$state = $this->string( $in, 'state' );
-		$fail  = function ( string $error, string $description ) use ( $redirect_uri, $state ): void {
+		$fail  = function ( string $error, string $description ) use ( $redirect_uri, $state ): never {
 			$this->redirect_to_client( $redirect_uri, array_filter( array(
 				'error'             => $error,
 				'error_description' => $description,
@@ -205,7 +209,7 @@ final class Authorize {
 	}
 
 	/** @param array<string,string> $params */
-	private function redirect_to_client( string $uri, array $params ): void {
+	private function redirect_to_client( string $uri, array $params ): never {
 		$params['iss'] = Endpoints::issuer();
 		$this->status  = 302;
 		$this->send_headers();
@@ -213,18 +217,18 @@ final class Authorize {
 		exit;
 	}
 
-	private function error_page( string $message, int $status ): void {
+	private function error_page( string $message, int $status ): never {
 		$this->page( __( 'NexoForge sign-in', 'nexoforge' ), '<p>' . esc_html( $message ) . '</p>', $status );
 	}
 
-	private function page( string $title, string $html, int $status ): void {
+	private function page( string $title, string $html, int $status ): never {
 		$this->status = $status;
 		$this->send_headers();
 		wp_die( $html, esc_html( $title ), array( 'response' => $status, 'back_link' => false ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts.
 	}
 
 	/** @param array<string,string> $fields */
-	private function consent_page( Client $client, string $redirect_uri, array $fields, string $nonce ): void {
+	private function consent_page( Client $client, string $redirect_uri, array $fields, string $nonce ): never {
 		$user = wp_get_current_user();
 		$host = (string) wp_parse_url( $redirect_uri, PHP_URL_HOST );
 		if ( '' === $host ) {

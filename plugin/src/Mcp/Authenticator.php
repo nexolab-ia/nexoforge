@@ -34,12 +34,17 @@ final class Authenticator {
 			);
 		}
 
-		if ( '' === $key || ! ( ( new ConnectorKey() )->verify( $key ) || $this->is_oauth_access_token( $request ) ) ) {
-			return new \WP_Error(
-				'nexoforge_invalid_key',
-				__( 'Missing or invalid connector key.', 'nexoforge' ),
-				array( 'status' => 401 )
-			);
+		if ( '' === $key ) {
+			return $this->unauthorized( false );
+		}
+
+		if ( ! ( new ConnectorKey() )->verify( $key ) ) {
+			// Not the connector key. An OAuth access token is accepted from the Authorization
+			// header only, never from X-NexoForge-Key or `?key=` (URLs end up in logs).
+			$bearer = $this->bearer_token( $request );
+			if ( '' === $bearer || ! $this->is_oauth_access_token( $bearer ) ) {
+				return $this->unauthorized( '' !== $bearer );
+			}
 		}
 
 		$ai_user = new AiUser();
@@ -61,14 +66,27 @@ final class Authenticator {
 		return true;
 	}
 
-	/** A valid OAuth access token in the Authorization header (never in the URL or X-NexoForge-Key). */
-	private function is_oauth_access_token( \WP_REST_Request $request ): bool {
+	/** The credential was missing or wrong; the message names only what was actually presented. */
+	private function unauthorized( bool $bearer_presented ): \WP_Error {
+		return new \WP_Error(
+			'nexoforge_invalid_key',
+			$bearer_presented
+				? __( 'The credentials are missing, invalid or expired.', 'nexoforge' )
+				: __( 'Missing or invalid connector key.', 'nexoforge' ),
+			array( 'status' => 401 )
+		);
+	}
+
+	/** The token of an `Authorization: Bearer` header, or ''. */
+	private function bearer_token( \WP_REST_Request $request ): string {
 		$auth = (string) $request->get_header( 'authorization' );
-		if ( ! preg_match( '/^Bearer\s+(\S+)$/i', trim( $auth ), $matches ) ) {
-			return false;
-		}
+		return preg_match( '/^Bearer\s+(\S+)$/i', trim( $auth ), $matches ) ? $matches[1] : '';
+	}
+
+	/** An active OAuth access token whose approving admin is still allowed to connect apps. */
+	private function is_oauth_access_token( string $token ): bool {
 		try {
-			return null !== ( new TokenStore() )->find_active_access( $matches[1] );
+			return null !== ( new TokenStore() )->find_active_access( $token );
 		} catch ( \Throwable $e ) {
 			error_log( 'NexoForge: OAuth token check failed internally: ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 			return false;
@@ -89,9 +107,9 @@ final class Authenticator {
 	 * preferred wherever the client supports them.
 	 */
 	private function extract_key( \WP_REST_Request $request ): string {
-		$auth = (string) $request->get_header( 'authorization' );
-		if ( preg_match( '/^Bearer\s+(\S+)$/i', trim( $auth ), $matches ) ) {
-			return $matches[1];
+		$bearer = $this->bearer_token( $request );
+		if ( '' !== $bearer ) {
+			return $bearer;
 		}
 
 		$header = trim( (string) $request->get_header( 'x_nexoforge_key' ) );

@@ -18,8 +18,18 @@ final class TokenEndpoint {
 
 	private TokenStore $store;
 
-	public function __construct() {
-		$this->store = new TokenStore();
+	/** @var callable(string,?string):void Sends (value) or removes (null) one response header. */
+	private $header;
+
+	/** @param callable(string,?string):void|null $header Test seam; defaults to PHP's header()/header_remove(). */
+	public function __construct( ?callable $header = null ) {
+		$this->store  = new TokenStore();
+		$this->header = $header ?? static function ( string $name, ?string $value ): void {
+			if ( headers_sent() ) {
+				return;
+			}
+			null === $value ? header_remove( $name ) : header( $name . ': ' . $value );
+		};
 	}
 
 	public function register(): void {
@@ -58,16 +68,16 @@ final class TokenEndpoint {
 	 * @return mixed
 	 */
 	public function send_cors( $served, $result = null, $request = null ) {
-		if ( ! $request instanceof \WP_REST_Request || headers_sent() ) {
+		if ( ! $request instanceof \WP_REST_Request ) {
 			return $served;
 		}
 		$headers = $this->cors_headers( $request->get_route() );
 		if ( array() === $headers ) {
 			return $served;
 		}
-		header_remove( 'Access-Control-Allow-Credentials' );
+		( $this->header )( 'Access-Control-Allow-Credentials', null );
 		foreach ( $headers as $name => $value ) {
-			header( $name . ': ' . $value );
+			( $this->header )( $name, $value );
 		}
 		return $served;
 	}
@@ -136,12 +146,15 @@ final class TokenEndpoint {
 		if ( ! user_can( (int) $row['user_id'], 'manage_options' ) ) {
 			return $this->error( 'invalid_grant', 'The approving user is no longer allowed to connect apps.' );
 		}
-		if ( ! $this->store->consume( (int) $row['id'] ) ) {
-			$this->store->revoke_family( (string) $row['family_id'] );
-			return $this->error( 'invalid_grant', 'The authorization code was already used.' );
-		}
-
-		return $this->issue( $row, (string) $row['scope'] );
+		// Consume + issue are one unit: if issuing fails the code is not burned and the client can retry.
+		// A code has no retry grace: a second use is always treated as a leak.
+		return $this->store->transaction( function () use ( $row ): \WP_REST_Response {
+			if ( ! $this->store->consume( (int) $row['id'] ) ) {
+				$this->store->revoke_family( (string) $row['family_id'] );
+				return $this->error( 'invalid_grant', 'The authorization code was already used.' );
+			}
+			return $this->issue( $row, (string) $row['scope'] );
+		} );
 	}
 
 	/** @param array<string,mixed> $p */
@@ -159,10 +172,16 @@ final class TokenEndpoint {
 		if ( null === $row || (int) $row['revoked'] || ! hash_equals( (string) $row['client_id'], $client_id ) ) {
 			return $this->error( 'invalid_grant', 'The refresh token is invalid.' );
 		}
+		$stale = null; // Unused successors of a token that is being retried inside the grace window.
 		if ( (int) $row['used'] ) {
-			// An already-rotated token came back: either the app or a thief holds it. Kill the family.
-			$this->store->revoke_family( (string) $row['family_id'] );
-			return $this->error( 'invalid_grant', 'The refresh token was already used.' );
+			// An already-rotated token came back. If it is a prompt retry (lost response) and nothing
+			// built on it was used, replace the unused successors; otherwise the app or a thief holds
+			// a stale token: kill the family.
+			$stale = $this->store->refresh_grace_successors( $row );
+			if ( null === $stale ) {
+				$this->store->revoke_family( (string) $row['family_id'] );
+				return $this->error( 'invalid_grant', 'The refresh token was already used.' );
+			}
 		}
 		if ( (int) $row['expires_at'] < time() ) {
 			return $this->error( 'invalid_grant', 'The refresh token has expired.' );
@@ -185,11 +204,15 @@ final class TokenEndpoint {
 			$scope = implode( ' ', array_values( array_intersect( $granted, $requested ) ) );
 		}
 
-		if ( ! $this->store->consume( (int) $row['id'] ) ) {
-			$this->store->revoke_family( (string) $row['family_id'] );
-			return $this->error( 'invalid_grant', 'The refresh token was already used.' );
-		}
-		return $this->issue( $row, $scope );
+		return $this->store->transaction( function () use ( $row, $scope, $stale ): \WP_REST_Response {
+			if ( null !== $stale ) {
+				$this->store->revoke_rows( $stale );
+			} elseif ( ! $this->store->consume( (int) $row['id'] ) ) {
+				$this->store->revoke_family( (string) $row['family_id'] );
+				return $this->error( 'invalid_grant', 'The refresh token was already used.' );
+			}
+			return $this->issue( $row, $scope );
+		} );
 	}
 
 	/**

@@ -4,7 +4,7 @@ namespace NexoForge\OAuth;
 
 /**
  * Authorization codes, access tokens and refresh tokens. Plaintext values are returned once by
- * the issue_* methods; only their sha256 hashes are stored (they are 256-bit random values, so a
+ * issue(); only their sha256 hashes are stored (they are 256-bit random values, so a
  * fast unsalted hash is enough: there is nothing to brute-force).
  */
 final class TokenStore {
@@ -16,6 +16,9 @@ final class TokenStore {
 	public const CODE_TTL    = 60;
 	public const ACCESS_TTL  = HOUR_IN_SECONDS;
 	public const REFRESH_TTL = 30 * DAY_IN_SECONDS;
+
+	/** Seconds in which a just-rotated refresh token may be retried (lost response), see refresh_grace_successors(). */
+	public const REFRESH_GRACE = 30;
 
 	public static function hash( string $plain ): string {
 		return hash( 'sha256', $plain );
@@ -73,13 +76,88 @@ final class TokenStore {
 		return $row;
 	}
 
-	/** A valid access token row (right type, unexpired, unrevoked, bound to the MCP endpoint), or null. */
+	/**
+	 * A valid access token row (right type, unexpired, unrevoked, bound to the MCP endpoint, and
+	 * its approving user still exists and may manage options), or null. The user rule is the one
+	 * the token endpoint applies on code exchange and refresh; when it fails the whole family is
+	 * revoked, so the tokens stay dead even if the user is promoted again.
+	 */
 	public function find_active_access( string $plain ): ?array {
 		$row = $this->find( $plain, self::ACCESS );
 		if ( null === $row || (int) $row['revoked'] || (int) $row['expires_at'] < time() ) {
 			return null;
 		}
-		return hash_equals( Endpoints::resource(), (string) $row['resource'] ) ? $row : null;
+		if ( ! hash_equals( Endpoints::resource(), (string) $row['resource'] ) ) {
+			return null;
+		}
+		if ( ! get_userdata( (int) $row['user_id'] ) || ! user_can( (int) $row['user_id'], 'manage_options' ) ) {
+			$this->revoke_family( (string) $row['family_id'] );
+			return null;
+		}
+		return $row;
+	}
+
+	/**
+	 * Runs `$work` atomically: committed when it returns, rolled back when it throws (the exception
+	 * is rethrown). Inside a transaction somebody else owns (autocommit off, e.g. the WordPress
+	 * test suite) a savepoint is used instead, so the outer transaction is never committed.
+	 *
+	 * @template T
+	 * @param callable():T $work
+	 * @return T
+	 */
+	public function transaction( callable $work ) {
+		global $wpdb;
+		$nested = 0 === (int) $wpdb->get_var( 'SELECT @@autocommit' );
+		$wpdb->query( $nested ? 'SAVEPOINT nexoforge_oauth' : 'START TRANSACTION' );
+		try {
+			$result = $work();
+		} catch ( \Throwable $e ) {
+			$wpdb->query( $nested ? 'ROLLBACK TO SAVEPOINT nexoforge_oauth' : 'ROLLBACK' );
+			throw $e;
+		}
+		$wpdb->query( $nested ? 'RELEASE SAVEPOINT nexoforge_oauth' : 'COMMIT' );
+		return $result;
+	}
+
+	/**
+	 * Retry grace for a refresh token that was rotated a moment ago (the client may never have
+	 * received the response). Returns the ids of the rotated token's still-unused successors (to be
+	 * revoked) when ALL of these hold, otherwise null (the caller revokes the family):
+	 *  - it was rotated at most REFRESH_GRACE seconds ago;
+	 *  - none of its successor refresh tokens was rotated or revoked, and at least one exists.
+	 * Successors are the rows of the family issued after it (higher id). Access tokens carry no
+	 * usage marker, so "used" means a successor refresh token was exchanged.
+	 *
+	 * @param array<string,mixed> $row The used refresh row presented again.
+	 * @return list<int>|null
+	 */
+	public function refresh_grace_successors( array $row ): ?array {
+		global $wpdb;
+		if ( null === $row['used_at'] || time() - (int) $row['used_at'] > self::REFRESH_GRACE ) {
+			return null;
+		}
+		$successors = (array) $wpdb->get_results( $wpdb->prepare( // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+			'SELECT id, type, used, revoked FROM ' . Schema::tokens_table() . ' WHERE family_id = %s AND id > %d AND type IN (%s, %s)',
+			(string) $row['family_id'],
+			(int) $row['id'],
+			self::ACCESS,
+			self::REFRESH
+		), ARRAY_A );
+		$refresh_seen = false;
+		$ids          = array();
+		foreach ( $successors as $successor ) {
+			if ( self::REFRESH === $successor['type'] ) {
+				if ( (int) $successor['used'] || (int) $successor['revoked'] ) {
+					return null;
+				}
+				$refresh_seen = true;
+			}
+			if ( ! (int) $successor['revoked'] ) {
+				$ids[] = (int) $successor['id'];
+			}
+		}
+		return $refresh_seen ? $ids : null;
 	}
 
 	/**
@@ -89,7 +167,8 @@ final class TokenStore {
 	public function consume( int $id ): bool {
 		global $wpdb;
 		return 1 === $wpdb->query( $wpdb->prepare( // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-			'UPDATE ' . Schema::tokens_table() . ' SET used = 1 WHERE id = %d AND used = 0 AND revoked = 0 AND expires_at >= %d',
+			'UPDATE ' . Schema::tokens_table() . ' SET used = 1, used_at = %d WHERE id = %d AND used = 0 AND revoked = 0 AND expires_at >= %d',
+			time(),
 			$id,
 			time()
 		) );
@@ -103,5 +182,12 @@ final class TokenStore {
 	public function revoke_row( int $id ): void {
 		global $wpdb;
 		$wpdb->update( Schema::tokens_table(), array( 'revoked' => 1 ), array( 'id' => $id ) );
+	}
+
+	/** @param list<int> $ids */
+	public function revoke_rows( array $ids ): void {
+		foreach ( $ids as $id ) {
+			$this->revoke_row( $id );
+		}
 	}
 }

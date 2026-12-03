@@ -22,7 +22,6 @@ final class StorageTest extends WP_UnitTestCase {
 		foreach ( array( 'token_hash', 'type', 'client_id', 'family_id', 'resource', 'scope', 'redirect_uri', 'code_challenge', 'user_id', 'expires_at', 'revoked', 'used', 'created_at' ) as $column ) {
 			$this->assertContains( $column, $tokens );
 		}
-		$this->assertContains( 'token', array( 'token' ) );
 		foreach ( $tokens as $column ) {
 			$this->assertNotSame( 'token', $column, 'no plaintext token column' );
 		}
@@ -106,5 +105,43 @@ final class StorageTest extends WP_UnitTestCase {
 		}, 10, 2 );
 		$this->assertSame( 'CIMD', $repo->find( 'https://cimd.example/c.json' )->name );
 		$this->assertNull( $repo->find( 'https://nope.example/c.json' ) );
+	}
+
+	/** @return array<string,array{0:string,1:bool}> */
+	public static function redirect_uris(): array {
+		return array(
+			'https'                         => array( 'https://app.example/cb', true ),
+			'https with port and path'      => array( 'https://app.example:8443/a/b?x=1', true ),
+			'http on a public host'         => array( 'http://app.example/cb', false ),
+			'http on an ip'                 => array( 'http://203.0.113.5/cb', false ),
+			'http on a lookalike host'      => array( 'http://localhost.evil.example/cb', false ),
+			'http localhost'                => array( 'http://localhost/cb', true ),
+			'http localhost port'           => array( 'http://localhost:54321/cb', true ),
+			'http 127.0.0.1'                => array( 'http://127.0.0.1:8080/cb', true ),
+			'http ipv6 loopback'            => array( 'http://[::1]:8080/cb', true ),
+			'http uppercase loopback'       => array( 'http://LOCALHOST/cb', true ),
+			'private-use scheme with host'  => array( 'cursor://anysphere.cursor-retrieval/oauth/callback', true ),
+			'private-use reverse-dns scheme' => array( 'com.example.app:/cb', true ),
+			'javascript'                    => array( 'javascript:alert(1)', false ),
+			'data'                          => array( 'data:text/html,hi', false ),
+			'vbscript'                      => array( 'vbscript:msgbox(1)', false ),
+			'file'                          => array( 'file:///etc/passwd', false ),
+			'ftp'                           => array( 'ftp://app.example/cb', false ),
+			'credentials'                   => array( 'https://user:pw@app.example/cb', false ),
+			'fragment'                      => array( 'https://app.example/cb#x', false ),
+			'no scheme'                     => array( '//app.example/cb', false ),
+		);
+	}
+
+	/** @dataProvider redirect_uris */
+	public function test_redirect_uri_policy( string $uri, bool $valid ): void {
+		$this->assertSame( $valid, ClientRepository::is_valid_redirect_uri( $uri ), $uri );
+	}
+
+	public function test_clients_source_has_no_default(): void {
+		global $wpdb;
+		$source = $wpdb->get_row( 'SHOW COLUMNS FROM ' . Schema::clients_table() . " LIKE 'source'", ARRAY_A ); // phpcs:ignore
+		$this->assertNull( $source['Default'] );
+		$this->assertSame( 'NO', $source['Null'] );
 	}
 }

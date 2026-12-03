@@ -38,4 +38,9 @@ if ( ! file_exists( __DIR__ . '/vendor/autoload_packages.php' ) ) {
 
 require_once __DIR__ . '/vendor/autoload_packages.php';
 
+// Lifecycle hooks attach here, at load time and from the main file, so they exist before
+// WordPress fires them on (de)activation.
+register_activation_hook( __FILE__, array( \NexoForge\OAuth\Schema::class, 'activate' ) );
+register_deactivation_hook( __FILE__, array( \NexoForge\OAuth\Schema::class, 'unschedule' ) );
+
 \NexoForge\Plugin::instance()->boot();

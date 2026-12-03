@@ -15,9 +15,11 @@ namespace NexoForge\OAuth;
 final class Schema {
 
 	/** Bump when the table definitions change; the check on load re-runs dbDelta. */
-	public const VERSION        = '1';
+	public const VERSION        = '2';
 	public const VERSION_OPTION = 'nexoforge_oauth_db_version';
 	public const PURGE_HOOK     = 'nexoforge_oauth_purge';
+
+	private static bool $install_failed = false;
 
 	public static function clients_table(): string {
 		global $wpdb;
@@ -33,6 +35,7 @@ final class Schema {
 		add_action( 'init', array( self::class, 'maybe_upgrade' ), 1 );
 		add_action( 'init', array( self::class, 'schedule' ) );
 		add_action( self::PURGE_HOOK, array( self::class, 'purge' ) );
+		add_action( 'admin_notices', array( self::class, 'render_install_notice' ) );
 	}
 
 	public static function activate(): void {
@@ -48,7 +51,8 @@ final class Schema {
 		self::install();
 	}
 
-	public static function install(): void {
+	/** @return bool True when both tables exist and the schema version was stored. */
+	public static function install(): bool {
 		global $wpdb;
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 		$charset = $wpdb->get_charset_collate();
@@ -59,7 +63,7 @@ final class Schema {
 			client_id varchar(190) NOT NULL,
 			name varchar(255) NOT NULL,
 			redirect_uris longtext NOT NULL,
-			source varchar(20) NOT NULL DEFAULT 'test',
+			source varchar(20) NOT NULL,
 			created_at bigint(20) unsigned NOT NULL,
 			last_used bigint(20) unsigned DEFAULT NULL,
 			PRIMARY KEY  (client_id)
@@ -79,6 +83,7 @@ final class Schema {
 			expires_at bigint(20) unsigned NOT NULL,
 			revoked tinyint(1) NOT NULL DEFAULT 0,
 			used tinyint(1) NOT NULL DEFAULT 0,
+			used_at bigint(20) unsigned DEFAULT NULL,
 			created_at bigint(20) unsigned NOT NULL,
 			PRIMARY KEY  (id),
 			UNIQUE KEY token_hash (token_hash),
@@ -86,7 +91,35 @@ final class Schema {
 			KEY expires_at (expires_at)
 		) {$charset};" );
 
+		// dbDelta never removes a default, so tables created by schema 1 would keep `DEFAULT 'test'`.
+		$source = self::table_exists( $clients ) ? $wpdb->get_row( "SHOW COLUMNS FROM {$clients} LIKE 'source'", ARRAY_A ) : null; // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		if ( is_array( $source ) && null !== $source['Default'] ) {
+			$wpdb->query( "ALTER TABLE {$clients} ALTER COLUMN source DROP DEFAULT" ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.SchemaChange
+		}
+
+		// dbDelta fails silently (no CREATE privilege, read-only DB...). Only a verified install
+		// stores the version, so a broken one is retried on the next load and an admin hears of it.
+		if ( ! self::table_exists( $clients ) || ! self::table_exists( $tokens ) ) {
+			self::$install_failed = true;
+			return false;
+		}
+		self::$install_failed = false;
 		update_option( self::VERSION_OPTION, self::VERSION );
+		return true;
+	}
+
+	private static function table_exists( string $table ): bool {
+		global $wpdb;
+		return $table === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) );
+	}
+
+	public static function render_install_notice(): void {
+		if ( ! self::$install_failed || ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		echo '<div class="notice notice-error"><p>'
+			. esc_html__( 'NexoForge could not create its sign-in (OAuth) database tables, so “Sign in with WordPress” will not work. Check that the database user may create tables; NexoForge will try again on the next page load.', 'nexoforge' )
+			. '</p></div>';
 	}
 
 	public static function schedule(): void {

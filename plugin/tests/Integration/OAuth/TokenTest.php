@@ -6,6 +6,7 @@ use NexoForge\Access\AiUser;
 use NexoForge\OAuth\ClientRepository;
 use NexoForge\OAuth\Endpoints;
 use NexoForge\OAuth\Schema;
+use NexoForge\OAuth\TokenEndpoint;
 use WP_UnitTestCase;
 
 final class TokenTest extends WP_UnitTestCase {
@@ -30,6 +31,16 @@ final class TokenTest extends WP_UnitTestCase {
 		$this->assertSame( $error, $data['error'] ?? null );
 		$this->assertArrayHasKey( 'error_description', $data );
 		$this->assertSame( 'no-store', $response->get_headers()['Cache-Control'] ?? '' );
+	}
+
+	/** Pretends the used refresh tokens were rotated `$seconds` ago. */
+	private function age_rotation( int $seconds ): void {
+		global $wpdb;
+		$wpdb->query( $wpdb->prepare( 'UPDATE ' . Schema::tokens_table() . ' SET used_at = %d WHERE used = 1 AND type = %s', time() - $seconds, 'refresh' ) ); // phpcs:ignore
+	}
+
+	private function refresh_request( string $token ): \WP_REST_Response {
+		return $this->token_request( array( 'grant_type' => 'refresh_token', 'refresh_token' => $token, 'client_id' => self::CLIENT ) );
 	}
 
 	private function code_request( string $code, string $verifier, array $extra = array() ): \WP_REST_Response {
@@ -101,8 +112,9 @@ final class TokenTest extends WP_UnitTestCase {
 
 	public function test_get_is_not_allowed(): void {
 		$response = rest_get_server()->dispatch( new \WP_REST_Request( 'GET', '/nexoforge/oauth/token' ) );
-		$this->assertSame( 404 === $response->get_status() ? 404 : 405, $response->get_status() );
-		$this->assertNotSame( 200, $response->get_status() );
+		// The route only registers POST, so WordPress answers 404 rest_no_route for other verbs.
+		$this->assertSame( 404, $response->get_status() );
+		$this->assertSame( 'rest_no_route', $response->as_error()->get_error_code() );
 	}
 
 	public function test_request_errors(): void {
@@ -235,6 +247,8 @@ final class TokenTest extends WP_UnitTestCase {
 		$this->assertSame( 3600, $second['expires_in'] );
 		$this->assertSame( 'nexoforge offline_access', $second['scope'] );
 
+		// Past the 30-second retry window the rotated token is dead (see the grace tests).
+		$this->age_rotation( 31 );
 		$old = $this->token_request( array( 'grant_type' => 'refresh_token', 'refresh_token' => $first['refresh_token'], 'client_id' => self::CLIENT ) );
 		$this->assertOAuthError( $old, 400, 'invalid_grant' );
 
@@ -399,5 +413,141 @@ final class TokenTest extends WP_UnitTestCase {
 		}
 		$this->assertSame( array(), $endpoint->cors_headers( '/nexoforge/mcp' ) );
 		$this->assertSame( array(), $endpoint->cors_headers( '/wp/v2/posts' ) );
+	}
+
+	// -- R4-001: retry grace window -------------------------------------------------------------
+
+	public function test_retrying_a_just_rotated_refresh_token_issues_a_fresh_pair_and_revokes_the_unused_successors(): void {
+		$first  = $this->issue_tokens();
+		$second = $this->refresh( $first['refresh_token'] );
+
+		// The client never saw $second (lost response) and retries with the same token.
+		$retry = $this->refresh_request( $first['refresh_token'] );
+		$this->assertSame( 200, $retry->get_status(), (string) wp_json_encode( $retry->get_data() ) );
+		$third = (array) $retry->get_data();
+		$this->assertNotSame( $second['refresh_token'], $third['refresh_token'] );
+		$this->assertNotSame( $second['access_token'], $third['access_token'] );
+
+		// The unused successors are dead, the fresh pair works and keeps rotating.
+		$this->assertOAuthError( $this->refresh_request( $second['refresh_token'] ), 400, 'invalid_grant' );
+		$this->assertSame( array( '1' ), array_unique( wp_list_pluck( $this->rows( 'token_hash IN (' . "'" . hash( 'sha256', $second['access_token'] ) . "','" . hash( 'sha256', $second['refresh_token'] ) . "')" ), 'revoked' ) ) );
+		$this->assertSame( 200, $this->refresh_request( $third['refresh_token'] )->get_status() );
+		$this->assertCount( 1, array_unique( wp_list_pluck( $this->rows(), 'family_id' ) ) );
+	}
+
+	public function test_retry_after_the_grace_window_revokes_the_family(): void {
+		$first  = $this->issue_tokens();
+		$second = $this->refresh( $first['refresh_token'] );
+		$this->age_rotation( 31 );
+
+		$this->assertOAuthError( $this->refresh_request( $first['refresh_token'] ), 400, 'invalid_grant' );
+		foreach ( $this->rows( "type<>'code'" ) as $row ) {
+			$this->assertSame( '1', $row['revoked'], $row['type'] );
+		}
+		$this->assertOAuthError( $this->refresh_request( $second['refresh_token'] ), 400, 'invalid_grant' );
+	}
+
+	public function test_retry_inside_the_window_but_after_the_successor_was_used_revokes_the_family(): void {
+		$first  = $this->issue_tokens();
+		$second = $this->refresh( $first['refresh_token'] );
+		$third  = $this->refresh( $second['refresh_token'] ); // The successor was used.
+
+		$this->assertOAuthError( $this->refresh_request( $first['refresh_token'] ), 400, 'invalid_grant' );
+		foreach ( $this->rows( "type<>'code'" ) as $row ) {
+			$this->assertSame( '1', $row['revoked'], $row['type'] );
+		}
+		$this->assertOAuthError( $this->refresh_request( $third['refresh_token'] ), 400, 'invalid_grant' );
+	}
+
+	public function test_grace_retry_by_another_client_is_refused(): void {
+		( new ClientRepository() )->create( 'https://other.example/c.json', 'Other', array( 'https://other.example/cb' ), 'test' );
+		$first  = $this->issue_tokens();
+		$second = $this->refresh( $first['refresh_token'] );
+		$this->assertOAuthError( $this->token_request( array( 'grant_type' => 'refresh_token', 'refresh_token' => $first['refresh_token'], 'client_id' => 'https://other.example/c.json' ) ), 400, 'invalid_grant' );
+		// The legitimate successor was not touched.
+		$this->assertSame( 200, $this->refresh_request( $second['refresh_token'] )->get_status() );
+	}
+
+	public function test_authorization_codes_have_no_grace(): void {
+		$pkce = $this->pkce();
+		$code = $this->get_code( $pkce['challenge'], array( 'scope' => 'nexoforge offline_access' ) );
+		$this->assertArrayHasKey( 'access_token', $this->exchange( $code, $pkce['verifier'] ) );
+		$this->assertOAuthError( $this->code_request( $code, $pkce['verifier'] ), 400, 'invalid_grant' );
+		foreach ( $this->rows( "type<>'code'" ) as $row ) {
+			$this->assertSame( '1', $row['revoked'] );
+		}
+	}
+
+	// -- R3-001: consume + issue is atomic ------------------------------------------------------
+
+	/** Makes the n-th insert into the tokens table fail at the database. */
+	private function fail_token_insert( int $nth ): void {
+		$count = 0;
+		add_filter( 'query', static function ( $sql ) use ( &$count, $nth ) {
+			if ( 0 === strpos( ltrim( (string) $sql ), 'INSERT INTO `' . Schema::tokens_table() . '`' ) && ++$count === $nth ) {
+				return 'INSERT INTO `nexoforge_no_such_table` ( x ) VALUES ( 1 )';
+			}
+			return $sql;
+		}, 99, 1 );
+	}
+
+	public function test_a_failed_issue_rolls_the_code_consumption_back_so_the_client_can_retry(): void {
+		global $wpdb;
+		$wpdb->suppress_errors( true );
+		$pkce = $this->pkce();
+		$code = $this->get_code( $pkce['challenge'], array( 'scope' => 'nexoforge offline_access' ) );
+		$this->fail_token_insert( 2 ); // access token stored, refresh token fails.
+		$response = $this->code_request( $code, $pkce['verifier'] );
+		$this->assertOAuthError( $response, 500, 'server_error' );
+		remove_all_filters( 'query', 99 );
+		$wpdb->suppress_errors( false );
+
+		$this->assertSame( array(), $this->rows( "type<>'code'" ), 'no orphan tokens' );
+		$this->assertSame( '0', $this->rows( "type='code'" )[0]['used'], 'code not burned' );
+		$this->assertSame( '0', $this->rows( "type='code'" )[0]['revoked'] );
+		$this->assertSame( 200, $this->code_request( $code, $pkce['verifier'] )->get_status(), 'retry works' );
+	}
+
+	public function test_a_failed_issue_rolls_the_refresh_rotation_back(): void {
+		global $wpdb;
+		$first = $this->issue_tokens();
+		$wpdb->suppress_errors( true );
+		$this->fail_token_insert( 2 );
+		$this->assertOAuthError( $this->refresh_request( $first['refresh_token'] ), 500, 'server_error' );
+		remove_all_filters( 'query', 99 );
+		$wpdb->suppress_errors( false );
+
+		$this->assertCount( 1, $this->rows( "type='refresh'" ) );
+		$this->assertSame( '0', $this->rows( "type='refresh'" )[0]['used'] );
+		$this->assertSame( 200, $this->refresh_request( $first['refresh_token'] )->get_status(), 'retry works' );
+	}
+
+	// -- R3-004: CORS headers -------------------------------------------------------------------
+
+	public function test_cors_headers_on_token_and_revoke_are_a_credential_less_wildcard(): void {
+		foreach ( array( '/nexoforge/oauth/token', '/nexoforge/oauth/revoke' ) as $route ) {
+			$emitted = array();
+			$endpoint = new TokenEndpoint( static function ( string $name, ?string $value ) use ( &$emitted ): void {
+				$emitted[] = array( $name, $value );
+			} );
+			$this->assertTrue( $endpoint->send_cors( false, null, new \WP_REST_Request( 'POST', $route ) ) === false );
+
+			$this->assertContains( array( 'Access-Control-Allow-Credentials', null ), $emitted, $route . ' removes the credentials header' );
+			$this->assertContains( array( 'Access-Control-Allow-Origin', '*' ), $emitted, $route );
+			$this->assertContains( array( 'Access-Control-Allow-Methods', 'POST, OPTIONS' ), $emitted, $route );
+			$this->assertContains( array( 'Access-Control-Allow-Headers', 'Content-Type' ), $emitted, $route );
+			foreach ( $emitted as $line ) {
+				$this->assertFalse( 'Access-Control-Allow-Credentials' === $line[0] && null !== $line[1], 'never allows credentials' );
+			}
+		}
+	}
+
+	public function test_cors_is_not_added_to_other_routes(): void {
+		$emitted  = array();
+		$endpoint = new TokenEndpoint( static function ( string $name, ?string $value ) use ( &$emitted ): void {
+			$emitted[] = $name;
+		} );
+		$endpoint->send_cors( false, null, new \WP_REST_Request( 'POST', '/nexoforge/mcp' ) );
+		$this->assertSame( array(), $emitted );
 	}
 }

@@ -75,7 +75,17 @@ final class ClientRepository {
 		$wpdb->delete( Schema::clients_table(), array( 'client_id' => $client_id ) );
 	}
 
-	/** Absolute http(s) URL or private-use scheme (`app.example:/cb`), no fragment, no credentials. */
+	/**
+	 * Redirect URI policy:
+	 *  - `https` on any host;
+	 *  - `http` only on loopback hosts (localhost, 127.0.0.1, [::1]; RFC 8252 §7.3), since a code
+	 *    sent over plain http to a remote host can be read on the network;
+	 *  - private-use schemes (`cursor://…`, `com.example.app:/cb`; RFC 8252 §7.1) because native
+	 *    apps register them, EXCEPT schemes a browser or OS treats as active content or a
+	 *    different protocol (javascript, data, vbscript, file, blob, about, ftp, ws, wss, view-source…).
+	 *    The user still sees the host/scheme on the consent page before anything is sent.
+	 * No fragment, no embedded credentials, no whitespace/backslashes.
+	 */
 	public static function is_valid_redirect_uri( string $uri ): bool {
 		if ( '' === $uri || strlen( $uri ) > 2000 || preg_match( '/[\x00-\x20\x7f#\\\\]/', $uri ) ) {
 			return false;
@@ -85,13 +95,15 @@ final class ClientRepository {
 			return false;
 		}
 		$scheme = strtolower( $parts['scheme'] );
-		if ( in_array( $scheme, array( 'javascript', 'data', 'vbscript', 'file', 'blob', 'about' ), true ) ) {
-			return false;
-		}
-		if ( in_array( $scheme, array( 'http', 'https' ), true ) ) {
+		if ( 'https' === $scheme ) {
 			return ! empty( $parts['host'] );
 		}
-		// Native apps use private-use schemes (RFC 8252 §7.1), e.g. `cursor://...`.
+		if ( 'http' === $scheme ) {
+			return in_array( strtolower( (string) ( $parts['host'] ?? '' ) ), array( 'localhost', '127.0.0.1', '[::1]' ), true );
+		}
+		if ( in_array( $scheme, array( 'javascript', 'data', 'vbscript', 'file', 'blob', 'about', 'ftp', 'ftps', 'ws', 'wss', 'view-source', 'filesystem', 'chrome', 'resource' ), true ) ) {
+			return false;
+		}
 		return (bool) preg_match( '/^[a-z][a-z0-9+.-]*$/', $scheme );
 	}
 

@@ -58,11 +58,6 @@ final class McpOAuthTest extends WP_UnitTestCase {
 		$this->assertSame( 401, $this->initialize( array(), array( 'key' => $tokens['access_token'] ) )->get_status() );
 	}
 
-	/** @return array<string,array{0:string}> */
-	public static function bad_bearers(): array {
-		return array( 'garbage' => array( 'garbage' ), 'empty-ish' => array( 'x' ) );
-	}
-
 	public function test_invalid_unknown_expired_revoked_tokens_get_401_with_invalid_token_challenge(): void {
 		global $wpdb;
 		$tokens   = $this->issue_tokens();
@@ -152,5 +147,58 @@ final class McpOAuthTest extends WP_UnitTestCase {
 		update_option( AiUser::DRAFT_OPTION, '0' );
 		$published = $create( 'publish' );
 		$this->assertNotTrue( $published['result']['isError'] ?? false, (string) wp_json_encode( $published ) );
+	}
+
+	public function test_token_of_a_demoted_admin_is_rejected_and_its_family_revoked(): void {
+		$tokens = $this->issue_tokens();
+		wp_set_current_user( 0 );
+		$this->assertSame( 200, $this->initialize( $this->bearer( $tokens['access_token'] ) )->get_status() );
+
+		( new \WP_User( $this->admin_id ) )->set_role( 'subscriber' );
+		wp_set_current_user( 0 );
+		$response = $this->initialize( $this->bearer( $tokens['access_token'] ) );
+		$this->assertSame( 401, $response->get_status() );
+		$this->assertSame( 'Bearer resource_metadata="' . Endpoints::prm_url() . '", error="invalid_token"', $this->challenge_header( $response ) );
+		$this->assertSame( 0, get_current_user_id() );
+		foreach ( $this->rows( "type<>'code'" ) as $row ) {
+			$this->assertSame( '1', $row['revoked'], $row['type'] );
+		}
+		// Even if the admin gets the role back, the revoked family stays dead.
+		( new \WP_User( $this->admin_id ) )->set_role( 'administrator' );
+		$this->assertSame( 401, $this->initialize( $this->bearer( $tokens['access_token'] ) )->get_status() );
+	}
+
+	public function test_token_of_a_deleted_user_is_rejected(): void {
+		$other  = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		wp_set_current_user( $other );
+		$tokens = $this->issue_tokens();
+		wp_delete_user( $other );
+		wp_set_current_user( 0 );
+		$this->assertSame( 401, $this->initialize( $this->bearer( $tokens['access_token'] ) )->get_status() );
+		foreach ( $this->rows( "type='access'" ) as $row ) {
+			$this->assertSame( '1', $row['revoked'] );
+		}
+	}
+
+	public function test_401_message_names_the_credential_type_that_was_presented(): void {
+		$message = fn( \WP_REST_Response $r ): string => (string) ( $r->get_data()['message'] ?? '' );
+
+		$bearer = $this->initialize( $this->bearer( 'garbage.token' ) );
+		$this->assertSame( 401, $bearer->get_status() );
+		$this->assertStringNotContainsStringIgnoringCase( 'connector key', $message( $bearer ), 'a bearer may be an OAuth token' );
+		$this->assertNotSame( '', $message( $bearer ) );
+
+		$header = $this->initialize( array( 'X-NexoForge-Key' => 'garbage' ) );
+		$this->assertSame( 401, $header->get_status() );
+		$this->assertStringContainsStringIgnoringCase( 'connector key', $message( $header ) );
+	}
+
+	public function test_oauth_token_is_only_accepted_in_the_authorization_header(): void {
+		$tokens = $this->issue_tokens();
+		wp_set_current_user( 0 );
+		update_option( \NexoForge\Mcp\Authenticator::QUERY_KEY_OPTION, '1' );
+		$this->assertSame( 401, $this->initialize( array(), array( 'key' => $tokens['access_token'] ) )->get_status() );
+		$this->assertSame( 401, $this->initialize( array( 'X-NexoForge-Key' => $tokens['access_token'] ) )->get_status() );
+		$this->assertSame( 200, $this->initialize( $this->bearer( $tokens['access_token'] ) )->get_status() );
 	}
 }
