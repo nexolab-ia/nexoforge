@@ -15,6 +15,8 @@ endorsed by Elegant Themes.
 | `docs/` | Technical notes (spikes, architecture) |
 | `odd/tasks/` | Feature specifications and task tracking |
 
+Shipped locales (admin UI and MCP messages): English plus Spanish — `es_ES`, and LATAM `es_MX`, `es_AR`, `es_CO`, `es_CL`, `es_PE`, `es_VE`, `es_UY`, `es_EC` (neutral *tú*; voseo in `es_AR` and `es_UY`).
+
 ## Connecting an AI app
 
 In wp-admin open **NexoForge**:
