@@ -15,6 +15,16 @@ endorsed by Elegant Themes.
 | `docs/` | Technical notes (spikes, architecture) |
 | `odd/tasks/` | Feature specifications and task tracking |
 
+## Connecting an AI app
+
+In wp-admin open **NexoForge**:
+
+1. **AI access** tab → *Create AI user* (a limited `nexoforge_ai` user, never an administrator).
+2. **Connection** tab → *Generate key*. The key is shown once; copy it. *Regenerate* invalidates the old key immediately, *Revoke* removes it.
+3. Copy the endpoint (`/wp-json/nexoforge/mcp`) and follow the guide for your app (Claude Code, Claude Desktop / claude.ai, ChatGPT / Codex, Cursor / generic MCP, Gemini CLI).
+
+The key is sent as `Authorization: Bearer <key>` (or `X-NexoForge-Key: <key>`). Apps that only accept a URL can use `?key=<key>`, but that is **off by default** (setting *Allow the key in the URL*): URLs end up in server and proxy logs, so prefer headers. The **Activity** tab lists the latest snapshots taken before every AI change, with a *Restore* button.
+
 ## Local development
 
 Requirements: Docker (OrbStack on macOS) and a Divi 5 theme zip.

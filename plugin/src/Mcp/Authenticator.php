@@ -18,6 +18,14 @@ final class Authenticator {
 	public function authenticate( \WP_REST_Request $request ) {
 		$key = $this->extract_key( $request );
 
+		if ( '' === $key && $this->has_disabled_query_key( $request ) ) {
+			return new \WP_Error(
+				'nexoforge_query_key_disabled',
+				__( 'Keys in the URL are disabled on this site. Send the key in the Authorization header, or ask the site administrator to allow the key in the URL.', 'nexoforge' ),
+				array( 'status' => 401 )
+			);
+		}
+
 		if ( '' === $key || ! ( new ConnectorKey() )->verify( $key ) ) {
 			return new \WP_Error(
 				'nexoforge_invalid_key',
@@ -46,11 +54,12 @@ final class Authenticator {
 	}
 
 	/**
-	 * Reads the key from the Authorization Bearer header, X-NexoForge-Key, or the `key` query parameter.
+	 * Reads the key from the Authorization Bearer header, X-NexoForge-Key, or (only when the site
+	 * administrator enabled `nexoforge_allow_query_key`) the `key` query parameter.
 	 *
 	 * The query parameter exists for AI apps that only accept a URL. Tradeoff: URLs end up in
-	 * browser history, proxy and server access logs, so headers are preferred wherever the
-	 * client supports them, and the key can be regenerated at any time.
+	 * browser history, proxy and server access logs, so it is off by default and headers are
+	 * preferred wherever the client supports them.
 	 */
 	private function extract_key( \WP_REST_Request $request ): string {
 		$auth = (string) $request->get_header( 'authorization' );
@@ -63,7 +72,15 @@ final class Authenticator {
 			return $header;
 		}
 
+		return '1' === (string) get_option( 'nexoforge_allow_query_key', '0' ) ? $this->query_key( $request ) : '';
+	}
+
+	private function query_key( \WP_REST_Request $request ): string {
 		$query = $request->get_query_params();
 		return isset( $query['key'] ) && is_string( $query['key'] ) ? trim( $query['key'] ) : '';
+	}
+
+	private function has_disabled_query_key( \WP_REST_Request $request ): bool {
+		return '' !== $this->query_key( $request );
 	}
 }

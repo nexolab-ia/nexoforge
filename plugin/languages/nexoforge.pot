@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-03T02:56:16+00:00\n"
+"POT-Creation-Date: 2026-12-03T03:08:17+00:00\n"
 "Project-Id-Version: NexoForge – AI connector for Divi 5 0.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nexoforge\n"
 "X-Domain: nexoforge\n"
@@ -47,6 +47,299 @@ msgstr ""
 
 #: src/Access/AiUser.php:88
 msgid "The AI user could not be deleted."
+msgstr ""
+
+#: src/Admin/Actions.php:45
+msgid "New connector key generated. Copy it now: it is shown only once. The previous key no longer works."
+msgstr ""
+
+#: src/Admin/Actions.php:52
+msgid "Connector key revoked. No AI app can connect until you generate a new one."
+msgstr ""
+
+#: src/Admin/Actions.php:58
+#: src/Admin/Actions.php:73
+#: src/Admin/Actions.php:79
+msgid "Setting saved."
+msgstr ""
+
+#: src/Admin/Actions.php:67
+msgid "AI user ready."
+msgstr ""
+
+#: src/Admin/Actions.php:88
+msgid "AI user deleted. Its content now belongs to you."
+msgstr ""
+
+#: src/Admin/Actions.php:98
+msgid "That snapshot no longer exists."
+msgstr ""
+
+#: src/Admin/Actions.php:101
+msgid "You are not allowed to edit this content."
+msgstr ""
+
+#: src/Admin/Actions.php:120
+msgid "Snapshot restored. The previous state was saved as a new snapshot."
+msgstr ""
+
+#: src/Admin/Actions.php:128
+#: src/Admin/Screen.php:64
+msgid "You are not allowed to do this."
+msgstr ""
+
+#: src/Admin/Guides.php:30
+msgid "Claude Code (CLI)"
+msgstr ""
+
+#: src/Admin/Guides.php:31
+msgid "Run this command in your terminal:"
+msgstr ""
+
+#: src/Admin/Guides.php:39
+msgid "Claude Desktop / claude.ai (custom connector)"
+msgstr ""
+
+#: src/Admin/Guides.php:41
+msgid "Go to Settings → Connectors → Add custom connector and paste this URL (it contains your key, keep it private). Choose \"No sign in\" for authentication:"
+msgstr ""
+
+#: src/Admin/Guides.php:42
+msgid "Go to Settings → Connectors → Add custom connector. Paste the URL below, choose \"No sign in\" and add a request header named X-NexoForge-Key with your key. If your plan has no request headers option, turn on \"Allow the key in the URL\" above (or wait for OAuth sign-in, which is coming) and use the URL with ?key= instead."
+msgstr ""
+
+#: src/Admin/Guides.php:44
+msgid "Custom connectors need request headers, the key in the URL, or OAuth. The key is also accepted as an Authorization: Bearer header."
+msgstr ""
+
+#: src/Admin/Guides.php:50
+msgid "ChatGPT (developer mode)"
+msgstr ""
+
+#: src/Admin/Guides.php:51
+msgid "Template, not verified. In ChatGPT go to Settings → Apps → Create (developer mode) and enter the MCP endpoint. Because this connector uses a key and not OAuth, turn on \"Allow the key in the URL\" and use this URL, or wait for OAuth sign-in:"
+msgstr ""
+
+#: src/Admin/Guides.php:53
+msgid "The available authentication options in ChatGPT change often; check the current ChatGPT developer mode documentation."
+msgstr ""
+
+#: src/Admin/Guides.php:59
+msgid "Codex (CLI)"
+msgstr ""
+
+#: src/Admin/Guides.php:60
+msgid "Add this to ~/.codex/config.toml:"
+msgstr ""
+
+#: src/Admin/Guides.php:68
+msgid "Cursor / generic MCP client (JSON)"
+msgstr ""
+
+#: src/Admin/Guides.php:69
+msgid "Add this to .cursor/mcp.json (or the MCP settings of your client):"
+msgstr ""
+
+#: src/Admin/Guides.php:86
+msgid "Gemini CLI"
+msgstr ""
+
+#: src/Admin/Guides.php:87
+msgid "Add this to ~/.gemini/settings.json:"
+msgstr ""
+
+#: src/Admin/Screen.php:34
+#: src/Admin/Screen.php:35
+#: src/Admin/Screen.php:71
+#: src/Mcp/Server.php:68
+msgid "NexoForge"
+msgstr ""
+
+#: src/Admin/Screen.php:56
+#: src/Admin/Screen.php:135
+msgid "Connection"
+msgstr ""
+
+#: src/Admin/Screen.php:57
+#: src/Admin/Screen.php:200
+msgid "AI access"
+msgstr ""
+
+#: src/Admin/Screen.php:58
+#: src/Admin/Screen.php:246
+msgid "Activity"
+msgstr ""
+
+#: src/Admin/Screen.php:137
+msgid "Endpoint URL"
+msgstr ""
+
+#: src/Admin/Screen.php:138
+msgid "Connector key"
+msgstr ""
+
+#: src/Admin/Screen.php:140
+msgid "Copy your key now. It is shown only once."
+msgstr ""
+
+#: src/Admin/Screen.php:143
+msgid "Status: a key is configured."
+msgstr ""
+
+#: src/Admin/Screen.php:143
+msgid "Status: no key configured."
+msgstr ""
+
+#: src/Admin/Screen.php:145
+msgid "Regenerate key"
+msgstr ""
+
+#: src/Admin/Screen.php:145
+msgid "Generate key"
+msgstr ""
+
+#: src/Admin/Screen.php:148
+msgid "Regenerate the key? The current key stops working immediately."
+msgstr ""
+
+#: src/Admin/Screen.php:156
+msgid "Revoke the key? AI apps using it will stop working."
+msgstr ""
+
+#: src/Admin/Screen.php:157
+msgid "Revoke key"
+msgstr ""
+
+#: src/Admin/Screen.php:163
+msgid "Allow the key in the URL"
+msgstr ""
+
+#: src/Admin/Screen.php:168
+msgid "Accept ?key=… in the endpoint URL"
+msgstr ""
+
+#: src/Admin/Screen.php:170
+#: src/Admin/Screen.php:223
+#: src/Admin/Screen.php:229
+msgid "Save"
+msgstr ""
+
+#: src/Admin/Screen.php:171
+msgid "Warning:"
+msgstr ""
+
+#: src/Admin/Screen.php:172
+msgid "URLs that contain the key end up in server and proxy logs and in browser history. Leave this off unless your AI app can only take a URL. OAuth sign-in (coming) is the safer option for cloud apps."
+msgstr ""
+
+#: src/Admin/Screen.php:176
+msgid "Connect an AI app"
+msgstr ""
+
+#: src/Admin/Screen.php:178
+msgid "The guides show a placeholder instead of your key. Generate a key to see them filled in once."
+msgstr ""
+
+#: src/Admin/Screen.php:183
+msgid "template, not verified"
+msgstr ""
+
+#: src/Admin/Screen.php:189
+msgid "Official documentation"
+msgstr ""
+
+#: src/Admin/Screen.php:202
+msgid "AI user"
+msgstr ""
+
+#. translators: %s: login of the AI user.
+#: src/Admin/Screen.php:205
+#, php-format
+msgid "Status: user \"%s\" exists."
+msgstr ""
+
+#: src/Admin/Screen.php:209
+msgid "Delete the AI user? Its content will be reassigned to you."
+msgstr ""
+
+#: src/Admin/Screen.php:210
+msgid "Delete AI user"
+msgstr ""
+
+#: src/Admin/Screen.php:214
+msgid "Status: there is no AI user yet."
+msgstr ""
+
+#: src/Admin/Screen.php:216
+msgid "Create AI user"
+msgstr ""
+
+#: src/Admin/Screen.php:220
+msgid "AI access enabled"
+msgstr ""
+
+#: src/Admin/Screen.php:222
+msgid "The AI may connect and work on the site"
+msgstr ""
+
+#: src/Admin/Screen.php:224
+msgid "When off, the AI user has no permissions at all and every connection is refused."
+msgstr ""
+
+#: src/Admin/Screen.php:226
+msgid "Require drafts"
+msgstr ""
+
+#: src/Admin/Screen.php:228
+msgid "The AI may only work on drafts"
+msgstr ""
+
+#: src/Admin/Screen.php:230
+msgid "When on, the AI cannot publish, and cannot edit or delete content that is already published. It can still create and change drafts."
+msgstr ""
+
+#: src/Admin/Screen.php:247
+msgid "The most recent snapshots saved before the AI changed your content. Restore one to go back; the current state is saved first."
+msgstr ""
+
+#: src/Admin/Screen.php:249
+msgid "No snapshots yet."
+msgstr ""
+
+#: src/Admin/Screen.php:254
+msgid "Content"
+msgstr ""
+
+#: src/Admin/Screen.php:254
+msgid "Reason"
+msgstr ""
+
+#: src/Admin/Screen.php:254
+msgid "Author"
+msgstr ""
+
+#: src/Admin/Screen.php:254
+msgid "Date"
+msgstr ""
+
+#: src/Admin/Screen.php:254
+msgid "Actions"
+msgstr ""
+
+#: src/Admin/Screen.php:265
+msgid "(no title)"
+msgstr ""
+
+#: src/Admin/Screen.php:271
+msgid "Pinned"
+msgstr ""
+
+#: src/Admin/Screen.php:280
+msgid "Restore this snapshot?"
+msgstr ""
+
+#: src/Admin/Screen.php:281
+msgid "Restore"
 msgstr ""
 
 #: src/Content/Abilities.php:29
@@ -380,15 +673,15 @@ msgid "The Divi 5 APIs NexoForge needs are not available. Make sure the Divi 5 t
 msgstr ""
 
 #: src/Mcp/Authenticator.php:24
+msgid "Keys in the URL are disabled on this site. Send the key in the Authorization header, or ask the site administrator to allow the key in the URL."
+msgstr ""
+
+#: src/Mcp/Authenticator.php:32
 msgid "Missing or invalid connector key."
 msgstr ""
 
-#: src/Mcp/Authenticator.php:37
+#: src/Mcp/Authenticator.php:45
 msgid "AI access is disabled on this site."
-msgstr ""
-
-#: src/Mcp/Server.php:68
-msgid "NexoForge"
 msgstr ""
 
 #: src/Mcp/Server.php:69
@@ -403,7 +696,7 @@ msgstr ""
 msgid "Returns basic information about the site: name, URL, WordPress, Divi and NexoForge versions, and the user the AI is acting as."
 msgstr ""
 
-#: src/Plugin.php:66
+#: src/Plugin.php:68
 msgid "NexoForge needs the Divi 5 theme (or a child theme of it) to be active."
 msgstr ""
 

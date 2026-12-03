@@ -1,0 +1,331 @@
+<?php
+
+namespace NexoForge\Tests\Integration\Admin;
+
+use NexoForge\Access\AiUser;
+use NexoForge\Admin\Screen;
+use NexoForge\Mcp\ConnectorKey;
+use NexoForge\Snapshots\Snapshots;
+use NexoForge\Tests\Integration\Mcp\McpClient;
+use WP_UnitTestCase;
+
+final class AdminScreenTest extends WP_UnitTestCase {
+
+	use McpClient;
+
+	private int $admin_id = 0;
+
+	public function set_up(): void {
+		parent::set_up();
+		$this->set_up_mcp();
+		delete_option( 'nexoforge_allow_query_key' );
+		$this->admin_id = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		wp_set_current_user( $this->admin_id );
+		add_filter( 'wp_redirect', array( $this, 'catch_redirect' ) );
+	}
+
+	public function tear_down(): void {
+		remove_filter( 'wp_redirect', array( $this, 'catch_redirect' ) );
+		$_POST = $_REQUEST = $_GET = array();
+		wp_set_current_user( 0 );
+		parent::tear_down();
+	}
+
+	public function catch_redirect( string $location ): string {
+		throw new \RuntimeException( 'redirect:' . $location );
+	}
+
+	/**
+	 * Runs an admin-post action as the current user with a valid nonce; returns the redirect location.
+	 *
+	 * @param array<string,string> $fields
+	 */
+	private function act( string $name, array $fields = array(), ?string $nonce_action = null, ?string $nonce = null ): string {
+		$action = 'nexoforge_' . $name;
+		$_POST  = $_REQUEST = array_merge(
+			array( 'action' => $action, '_wpnonce' => $nonce ?? wp_create_nonce( $nonce_action ?? $action ) ),
+			$fields
+		);
+		try {
+			do_action( 'admin_post_' . $action );
+		} catch ( \RuntimeException $e ) {
+			$this->assertStringStartsWith( 'redirect:', $e->getMessage() );
+			return substr( $e->getMessage(), 9 );
+		}
+		$this->fail( 'No redirect.' );
+	}
+
+	private function render( string $tab = 'connection' ): string {
+		$_GET = array( 'page' => 'nexoforge', 'tab' => $tab );
+		ob_start();
+		try {
+			( new Screen() )->render();
+			return (string) ob_get_contents();
+		} finally {
+			ob_end_clean();
+		}
+	}
+
+	private function generate_key_via_form(): string {
+		$this->act( 'generate_key' );
+		$html = $this->render();
+		$this->assertSame( 1, preg_match( '#<code class="nexoforge-key">([^<]+)</code>#', $html, $m ), 'key shown' );
+		return $m[1];
+	}
+
+	public function test_menu_is_registered_for_manage_options(): void {
+		global $menu, $submenu;
+		wp_set_current_user( $this->admin_id );
+		( new Screen() )->add_menu();
+
+		$found = null;
+		foreach ( $menu as $item ) {
+			if ( 'nexoforge' === $item[2] ) {
+				$found = $item;
+			}
+		}
+		$this->assertNotNull( $found );
+		$this->assertSame( 'manage_options', $found[1] );
+		$this->assertSame( 'NexoForge', $found[3] );
+		$this->assertStringStartsWith( 'dashicons-', $found[6] );
+		$this->assertNotFalse( has_action( 'admin_post_nexoforge_generate_key' ) );
+	}
+
+	public function test_non_admin_cannot_render_or_run_actions(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		foreach ( array( 'generate_key', 'revoke_key', 'set_query_key', 'create_ai_user', 'set_ai_access', 'set_require_draft', 'delete_ai_user', 'restore_snapshot' ) as $name ) {
+			try {
+				$this->act( $name, array( 'enabled' => '1', 'snapshot_id' => '1' ) );
+				$this->fail( $name . ' ran' );
+			} catch ( \WPDieException $e ) {
+				$this->assertNotSame( '', $e->getMessage(), $name );
+			}
+		}
+		$this->assertFalse( ( new ConnectorKey() )->exists() );
+		$this->expectException( \WPDieException::class );
+		$this->render();
+	}
+
+	public function test_bad_or_missing_nonce_fails_and_changes_nothing(): void {
+		foreach ( array( 'bad', '' ) as $nonce ) {
+			try {
+				$this->act( 'generate_key', array(), null, $nonce );
+				$this->fail( 'ran with nonce "' . $nonce . '"' );
+			} catch ( \WPDieException $e ) {
+				$this->assertFalse( ( new ConnectorKey() )->exists() );
+			}
+		}
+		// A nonce for another action does not work either.
+		try {
+			$this->act( 'revoke_key', array(), 'nexoforge_generate_key' );
+			$this->fail( 'wrong-action nonce accepted' );
+		} catch ( \WPDieException $e ) {
+			$this->assertTrue( true );
+		}
+		try {
+			$this->act( 'set_ai_access', array( 'enabled' => '0' ), null, 'bad' );
+		} catch ( \WPDieException $e ) {
+			$this->assertFalse( get_option( AiUser::ACCESS_OPTION, false ) );
+		}
+	}
+
+	public function test_all_three_tabs_render_in_a_tab_wrapper(): void {
+		$connection = $this->render( 'connection' );
+		$this->assertStringContainsString( 'nav-tab-wrapper', $connection );
+		foreach ( array( 'Connection', 'AI access', 'Activity' ) as $label ) {
+			$this->assertStringContainsString( $label . '</a>', $connection );
+		}
+		$this->assertStringContainsString( esc_html( rest_url( 'nexoforge/mcp' ) ), $connection );
+		$this->assertStringContainsString( 'Status: no key configured.', $connection );
+		$this->assertStringContainsString( 'Generate key', $connection );
+		$this->assertStringContainsString( '<h2>AI access</h2>', $this->render( 'ai' ) );
+		$this->assertStringContainsString( '<h2>Activity</h2>', $this->render( 'activity' ) );
+		$this->assertStringContainsString( '<h2>Connection</h2>', $this->render( 'bogus' ) );
+	}
+
+	public function test_key_is_shown_once_then_never_again(): void {
+		global $wpdb;
+		$location = $this->act( 'generate_key' );
+		$this->assertStringContainsString( 'page=nexoforge', $location );
+		$this->assertStringContainsString( 'tab=connection', $location );
+
+		$first = $this->render();
+		$this->assertSame( 1, preg_match( '#<code class="nexoforge-key">([^<]+)</code>#', $first, $m ) );
+		$key = $m[1];
+		$this->assertTrue( ( new ConnectorKey() )->verify( $key ) );
+		$this->assertStringContainsString( 'shown only once', $first );
+		$this->assertStringContainsString( 'Regenerate key', $first );
+		$this->assertStringContainsString( 'Revoke key', $first );
+		// Guides embed the fresh key.
+		$this->assertStringContainsString( 'Authorization: Bearer ' . $key, $first );
+
+		$second = $this->render();
+		$this->assertStringNotContainsString( $key, $second );
+		$this->assertStringContainsString( '&lt;YOUR_KEY&gt;', $second );
+		$this->assertStringContainsString( 'Status: a key is configured.', $second );
+		// Not left in options or transients.
+		$this->assertSame( 0, (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->options} WHERE option_value LIKE %s", '%' . $wpdb->esc_like( $key ) . '%' ) ) );
+	}
+
+	public function test_regenerate_invalidates_old_key_and_revoke_works(): void {
+		$old = $this->generate_key_via_form();
+		$new = $this->generate_key_via_form();
+		$this->assertNotSame( $old, $new );
+		$connector = new ConnectorKey();
+		$this->assertFalse( $connector->verify( $old ) );
+		$this->assertTrue( $connector->verify( $new ) );
+
+		$this->act( 'revoke_key' );
+		$this->assertFalse( $connector->verify( $new ) );
+		$this->assertFalse( $connector->exists() );
+		$this->assertStringContainsString( 'Status: no key configured.', $this->render() );
+	}
+
+	public function test_revoked_key_is_rejected_by_the_endpoint(): void {
+		$key = $this->generate_key_via_form();
+		$this->assertSame( 200, $this->initialize( $this->bearer( $key ) )->get_status() );
+		wp_set_current_user( $this->admin_id );
+		$this->act( 'revoke_key' );
+		$this->assertSame( 401, $this->initialize( $this->bearer( $key ) )->get_status() );
+	}
+
+	public function test_query_key_setting_stores_exact_values_and_defaults_off(): void {
+		$connection = $this->render();
+		$this->assertStringNotContainsString( 'name="enabled" value="1" checked', $connection );
+		$this->assertStringContainsString( 'server and proxy logs', $connection );
+		$this->assertStringContainsString( 'OAuth', $connection );
+
+		$this->act( 'set_query_key', array( 'enabled' => '1' ) );
+		$this->assertSame( '1', get_option( 'nexoforge_allow_query_key' ) );
+		$this->assertStringContainsString( 'value="1" checked', $this->render() );
+		$this->act( 'set_query_key', array( 'enabled' => 'yes' ) );
+		$this->assertSame( '0', get_option( 'nexoforge_allow_query_key' ) );
+		$this->act( 'set_query_key', array( 'enabled' => '1' ) );
+		$this->act( 'set_query_key' );
+		$this->assertSame( '0', get_option( 'nexoforge_allow_query_key' ) );
+	}
+
+	public function test_query_key_end_to_end_off_401_on_200(): void {
+		$key = $this->generate_key_via_form();
+		$this->assertSame( 401, $this->initialize( array(), array( 'key' => $key ) )->get_status() );
+		wp_set_current_user( $this->admin_id );
+		$this->act( 'set_query_key', array( 'enabled' => '1' ) );
+		wp_set_current_user( 0 );
+		$this->assertSame( 200, $this->initialize( array(), array( 'key' => $key ) )->get_status() );
+	}
+
+	public function test_guides_cover_every_client_and_flag_templates(): void {
+		$html = $this->render();
+		foreach ( array( 'claude mcp add --transport http', 'Claude Desktop / claude.ai', 'ChatGPT', 'mcp_servers.nexoforge', '&quot;mcpServers&quot;', '&quot;httpUrl&quot;', 'Gemini CLI', 'Cursor' ) as $needle ) {
+			$this->assertStringContainsString( $needle, $html );
+		}
+		$this->assertStringContainsString( 'template, not verified', $html );
+		$this->assertStringContainsString( '--header &quot;Authorization: Bearer &lt;YOUR_KEY&gt;&quot;', $html );
+	}
+
+	public function test_ai_user_create_error_and_success_notice(): void {
+		delete_option( AiUser::USER_OPTION );
+		wp_delete_user( $this->ai_id );
+		self::factory()->user->create( array( 'user_login' => AiUser::LOGIN ) );
+		$this->act( 'create_ai_user' );
+		$html = $this->render( 'ai' );
+		$this->assertStringContainsString( 'notice-error', $html );
+		$this->assertStringContainsString( 'already exists and was not created by NexoForge', $html );
+		$this->assertStringContainsString( 'Status: there is no AI user yet.', $html );
+		$this->assertStringNotContainsString( 'already exists and was not created', $this->render( 'ai' ), 'notice shown once' );
+	}
+
+	public function test_ai_user_create_and_delete_reassigns_content(): void {
+		( new AiUser() )->delete_ai_user( $this->admin_id );
+		$this->assertSame( 0, ( new AiUser() )->get_ai_user_id() );
+		$this->act( 'create_ai_user' );
+		$ai = ( new AiUser() )->get_ai_user_id();
+		$this->assertGreaterThan( 0, $ai );
+		$this->assertStringContainsString( 'Status: user &quot;nexoforge-ai&quot; exists.', $this->render( 'ai' ) );
+		$page = self::factory()->post->create( array( 'post_type' => 'page', 'post_author' => $ai ) );
+
+		$this->act( 'delete_ai_user' );
+
+		$this->assertFalse( get_userdata( $ai ) );
+		$this->assertSame( 0, ( new AiUser() )->get_ai_user_id() );
+		$this->assertSame( $this->admin_id, (int) get_post( $page )->post_author );
+		$this->assertStringContainsString( 'Create AI user', $this->render( 'ai' ) );
+	}
+
+	public function test_ai_toggles_store_exact_values_and_explain_require_draft(): void {
+		$this->act( 'set_ai_access', array( 'enabled' => '1' ) );
+		$this->assertSame( '1', get_option( AiUser::ACCESS_OPTION ) );
+		$this->act( 'set_ai_access' );
+		$this->assertSame( '0', get_option( AiUser::ACCESS_OPTION ) );
+		$this->act( 'set_ai_access', array( 'enabled' => 'on' ) );
+		$this->assertSame( '0', get_option( AiUser::ACCESS_OPTION ) );
+
+		$this->act( 'set_require_draft', array( 'enabled' => '1' ) );
+		$this->assertSame( '1', get_option( AiUser::DRAFT_OPTION ) );
+		$this->act( 'set_require_draft', array( 'enabled' => '0' ) );
+		$this->assertSame( '0', get_option( AiUser::DRAFT_OPTION ) );
+
+		$html = $this->render( 'ai' );
+		$this->assertStringContainsString( 'AI access enabled', $html );
+		$this->assertStringContainsString( 'Require drafts', $html );
+		$this->assertStringContainsString( 'cannot publish', $html );
+		$this->assertStringContainsString( 'already published', $html );
+	}
+
+	public function test_activity_lists_snapshots_and_restore_restores_content(): void {
+		$page = self::factory()->post->create( array( 'post_type' => 'page', 'post_title' => 'Original <b>', 'post_status' => 'publish', 'post_content' => 'Contenido original' ) );
+		$snapshots = new Snapshots();
+		$snap      = $snapshots->take( $page, 'before update' );
+		$this->assertIsInt( $snap );
+		wp_update_post( array( 'ID' => $page, 'post_content' => 'Contenido de la IA', 'post_title' => 'Cambiado <i>' ) );
+
+		$html = $this->render( 'activity' );
+		$this->assertStringContainsString( 'Cambiado &lt;i&gt;', $html );
+		$this->assertStringContainsString( 'before update', $html );
+		$this->assertStringContainsString( 'Pinned', $html );
+		$this->assertStringContainsString( esc_url( get_edit_post_link( $page, 'raw' ) ), $html );
+		$this->assertStringContainsString( 'Restore', $html );
+
+		$location = $this->act( 'restore_snapshot', array( 'snapshot_id' => (string) $snap ), 'nexoforge_restore_snapshot' . $snap );
+
+		$this->assertStringContainsString( 'tab=activity', $location );
+		$restored = get_post( $page );
+		$this->assertSame( 'Contenido original', $restored->post_content );
+		$this->assertSame( 'Original <b>', $restored->post_title );
+		$this->assertSame( 'publish', $restored->post_status );
+		$reasons = array_map( static fn( $s ) => get_post_meta( $s->ID, Snapshots::REASON_META, true ), $snapshots->for_post( $page ) );
+		$this->assertContains( 'rollback', $reasons, 'current state saved before restoring' );
+		$this->assertContains( 'before update', $reasons, 'restored snapshot protected' );
+		$this->assertStringContainsString( 'Snapshot restored', $this->render( 'activity' ) );
+	}
+
+	public function test_restore_with_nonce_for_another_snapshot_fails(): void {
+		$page = self::factory()->post->create( array( 'post_type' => 'page', 'post_content' => 'A' ) );
+		$snap = ( new Snapshots() )->take( $page, 'x' );
+		wp_update_post( array( 'ID' => $page, 'post_content' => 'B' ) );
+		$this->expectException( \WPDieException::class );
+		try {
+			$this->act( 'restore_snapshot', array( 'snapshot_id' => (string) $snap ), 'nexoforge_restore_snapshot' . ( $snap + 1 ) );
+		} finally {
+			$this->assertSame( 'B', get_post( $page )->post_content );
+		}
+	}
+
+	public function test_restore_of_missing_snapshot_reports_error(): void {
+		$this->act( 'restore_snapshot', array( 'snapshot_id' => '999999' ), 'nexoforge_restore_snapshot999999' );
+		$this->assertStringContainsString( 'no longer exists', $this->render( 'activity' ) );
+	}
+
+	public function test_activity_shows_at_most_50_newest(): void {
+		$page = self::factory()->post->create( array( 'post_type' => 'page' ) );
+		$ids  = array();
+		for ( $i = 0; $i < 55; $i++ ) {
+			$other = self::factory()->post->create( array( 'post_type' => 'page', 'post_title' => 'P' . $i ) );
+			$ids[] = ( new Snapshots() )->take( $other, 'r' . $i );
+		}
+		$html = $this->render( 'activity' );
+		$this->assertSame( 50, substr_count( $html, 'name="snapshot_id"' ) );
+		$this->assertStringContainsString( '>r54<', str_replace( ' <span', '<', $html ) );
+		$this->assertStringNotContainsString( '>r4<', str_replace( ' <span', '<', $html ) );
+	}
+}

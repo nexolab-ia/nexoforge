@@ -34,6 +34,8 @@ final class McpEndpointTest extends WP_UnitTestCase {
 
 		$this->assertSame( 401, $this->initialize( $this->bearer( 'nope' ) )->get_status() );
 		$this->assertSame( 401, $this->initialize( array(), array( 'key' => 'nope' ) )->get_status() );
+		update_option( 'nexoforge_allow_query_key', '1' );
+		$this->assertSame( 401, $this->initialize( array(), array( 'key' => 'nope' ) )->get_status() );
 		$this->assertSame( 401, $this->initialize( array( 'X-NexoForge-Key' => 'nope' ) )->get_status() );
 	}
 
@@ -74,8 +76,27 @@ final class McpEndpointTest extends WP_UnitTestCase {
 		$this->assertArrayHasKey( 'divi_version', $info );
 	}
 
+	public function test_query_key_is_off_by_default_and_says_so(): void {
+		$key = ( new ConnectorKey() )->generate();
+		$this->assertFalse( get_option( 'nexoforge_allow_query_key', false ) );
+
+		$response = $this->initialize( array(), array( 'key' => $key ) );
+
+		$this->assertSame( 401, $response->get_status() );
+		$this->assertStringContainsString( 'Keys in the URL are disabled', wp_json_encode( $response->get_data() ) );
+		$this->assertSame( 0, get_current_user_id() );
+		foreach ( array( '0', '', 'yes', 'true', '2' ) as $value ) {
+			update_option( 'nexoforge_allow_query_key', $value );
+			$this->assertSame( 401, $this->initialize( array(), array( 'key' => $key ) )->get_status(), 'value ' . $value );
+		}
+		// Headers keep working while the URL key is disabled.
+		update_option( 'nexoforge_allow_query_key', '0' );
+		$this->assertSame( 200, $this->initialize( $this->bearer( $key ) )->get_status() );
+	}
+
 	public function test_alternative_header_and_query_param_work(): void {
 		$key = ( new ConnectorKey() )->generate();
+		update_option( 'nexoforge_allow_query_key', '1' );
 
 		$this->assertSame( 200, $this->initialize( array( 'X-NexoForge-Key' => $key ) )->get_status() );
 		wp_set_current_user( 0 );
