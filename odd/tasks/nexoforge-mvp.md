@@ -42,6 +42,9 @@ Test runner: PHPUnit inside the local Docker (OrbStack) stack; exact command rec
 - S11 — "realicemos el 6-7" (validator follow-ups 6 and 7 as presented: "Links peligrosos disfrazados — rechazar con error en vez de corregir en silencio" and "Textos que empiezan con `data:` — un texto como `data:algo` sin espacios se altera"):
     - S11.1 When a value would be changed by the URL protocol filter (a refused or dangerous scheme, obfuscated or not, in any attribute), create-content/update-content refuse the whole save with a validation error naming the node path and attribute and the reason, instead of silently stripping it; nothing is stored. HTML sanitising of markup (kses on `<…>` content) keeps its current behaviour.
     - S11.2 Plain text that merely starts with `data:` (e.g. `data:algo`, `Data:2024`) under non-URL keys is left byte-identical; only real data URLs (a MIME type such as `data:text/html,…` or `data:image/svg+xml;base64,…`, or `data:,…`) count as dangerous there. Under URL keys `data:` remains refused (not in wp_allowed_protocols).
+- S12 — "realicemos 8" (validator follow-up 8 as presented: "Costo del render de prueba — cada guardado renderiza la página una vez más"):
+    - S12.1 Measure first: time of create-content/update-content broken down by step (validate, unsafe-URL scan, sanitize, serialize, trial render, snapshot, save) for small, medium and large Divi trees (up to the 2000-node limit), recorded in docs/perf-content-save.md with the method so it can be repeated.
+    - S12.2 Optimise only what the numbers show is significant, without removing a safety net: the trial render still guards every save that could break the page; any shortcut must be provably equivalent (e.g. skip it only when the markup is byte-identical to what is already stored and rendered).
 - S7 — Pro (later, separate add-on): write design system, size scale, Theme Builder, menus/site settings, WooCommerce, Figma import, project memory, multisite.
 
 ## Tasks
@@ -66,6 +69,7 @@ Test runner: PHPUnit inside the local Docker (OrbStack) stack; exact command rec
 - T13 — S9.1–S9.3 — worker — Validator: VB null round-trip, third-party warnings in trial render, stray HTML in non-Divi blocks. Risk: item 1 (writes page content) — done (2904cd7, f4fbd8f, f74d64d; 627 with Divi / 510 without)
 - T14 — S10.1, S10.2 — worker — upload-media reuses own attachments; URL protocol filter from schema evidence. Risk: item 2 (sanitization guard) — done (4779c43, 0a73ba4, 161f1cb, 365e818; 647 with Divi / 529 without)
 - T15 — S11.1, S11.2 — worker — Reject dangerous URL values with a validation error; leave `data:` text intact. Risk: item 2 (sanitization guard) — done (cc08f3b, d88dc49; 658 with Divi / 534 without)
+- T16 — S12.1, S12.2 — worker — Measure content save cost, optimise what matters without weakening safety. Risk: item 6 (performance regressions are hard to catch) — in_progress
 
 Forecast: ~3,000–4,500 authored lines → multiple slices; boundaries recorded at commits.
 
