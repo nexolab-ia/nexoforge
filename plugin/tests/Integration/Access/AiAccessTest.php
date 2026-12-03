@@ -37,7 +37,9 @@ final class AiAccessTest extends WP_UnitTestCase {
 	}
 
 	private function ai_user_id(): int {
-		return ( new AiUser() )->create_ai_user();
+		$id = ( new AiUser() )->create_ai_user();
+		$this->assertIsInt( $id );
+		return $id;
 	}
 
 	public function test_role_has_exact_capability_set(): void {
@@ -111,14 +113,15 @@ final class AiAccessTest extends WP_UnitTestCase {
 		$this->assertTrue( user_can( $id, 'edit_pages' ) );
 	}
 
-	public function test_require_draft_removes_only_publishing(): void {
+	public function test_require_draft_removes_publishing_and_published_editing(): void {
 		$id = $this->ai_user_id();
 		update_option( 'nexoforge_require_draft', '1' );
 
 		$this->assertFalse( user_can( $id, 'publish_pages' ) );
 		$this->assertFalse( user_can( $id, 'publish_posts' ) );
 		$this->assertTrue( user_can( $id, 'edit_pages' ) );
-		$this->assertTrue( user_can( $id, 'edit_published_pages' ) );
+		$this->assertFalse( user_can( $id, 'edit_published_pages' ) );
+		$this->assertFalse( user_can( $id, 'delete_published_posts' ) );
 
 		wp_set_current_user( $id );
 		$this->assertFalse( current_user_can( 'publish_pages' ) );
@@ -132,19 +135,130 @@ final class AiAccessTest extends WP_UnitTestCase {
 		$this->assertTrue( user_can( $id, 'publish_posts' ) );
 	}
 
-	public function test_plugin_boot_wires_role_and_capability_filter(): void {
+	public function test_plugin_boot_wires_role_registration_and_capability_filter(): void {
+		global $wp_filter;
+
 		$this->assertNotFalse( has_action( 'init', array( \NexoForge\Plugin::instance(), 'register_access' ) ) );
+		$found = false;
+		foreach ( $wp_filter['user_has_cap']->callbacks as $callbacks ) {
+			foreach ( $callbacks as $callback ) {
+				if ( is_array( $callback['function'] ) && $callback['function'][0] instanceof AiUser && 'filter_capabilities' === $callback['function'][1] ) {
+					$found = true;
+				}
+			}
+		}
+		$this->assertTrue( $found, 'AiUser capability filter is registered on user_has_cap.' );
 	}
 
-	public function test_delete_ai_user_removes_user_and_option(): void {
-		$service = new AiUser();
-		$id      = $service->create_ai_user();
+	public function test_create_ai_user_does_not_adopt_unmarked_account(): void {
+		$admin = self::factory()->user->create( array( 'user_login' => 'nexoforge-ai', 'role' => 'administrator' ) );
 
-		$service->delete_ai_user();
+		$result = ( new AiUser() )->create_ai_user();
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'nexoforge_ai_login_taken', $result->get_error_code() );
+		$this->assertSame( array( 'administrator' ), get_userdata( $admin )->roles );
+		$this->assertSame( 0, ( new AiUser() )->get_ai_user_id() );
+		$this->assertFalse( ( new AiUser() )->is_ai_user( $admin ) );
+	}
+
+	public function test_create_ai_user_readopts_marked_account(): void {
+		$id = $this->ai_user_id();
+		delete_option( 'nexoforge_ai_user_id' );
+
+		$this->assertSame( $id, $this->ai_user_id() );
+		$this->assertSame( $id, ( new AiUser() )->get_ai_user_id() );
+		$this->assertSame( '1', get_user_meta( $id, '_nexoforge_ai_user', true ) );
+	}
+
+	public function test_delete_ai_user_reassigns_content(): void {
+		$service = new AiUser();
+		$id      = $this->ai_user_id();
+		$editor  = self::factory()->user->create( array( 'role' => 'editor' ) );
+		$page    = self::factory()->post->create( array( 'post_type' => 'page', 'post_author' => $id ) );
+
+		$this->assertTrue( $service->delete_ai_user( $editor ) );
 
 		$this->assertFalse( get_userdata( $id ) );
 		$this->assertSame( 0, $service->get_ai_user_id() );
-		$this->assertFalse( $service->is_ai_user( $id ) );
+		$this->assertSame( $editor, (int) get_post( $page )->post_author );
+	}
+
+	public function test_delete_ai_user_rejects_invalid_reassign_target(): void {
+		$service = new AiUser();
+		$id      = $this->ai_user_id();
+
+		foreach ( array( $id, 999999, 0 ) as $target ) {
+			$result = $service->delete_ai_user( $target );
+			$this->assertWPError( $result );
+			$this->assertNotFalse( get_userdata( $id ) );
+			$this->assertSame( $id, $service->get_ai_user_id() );
+		}
+	}
+
+	/**
+	 * @dataProvider disabled_access_values
+	 * @param mixed $value Stored option value.
+	 */
+	public function test_access_fails_closed_on_odd_values( $value ): void {
+		$id = $this->ai_user_id();
+		update_option( 'nexoforge_ai_access', '1' ); // Ensure the option row exists so false is really stored.
+		update_option( 'nexoforge_ai_access', $value );
+
+		$this->assertFalse( user_can( $id, 'read' ) );
+		$this->assertFalse( user_can( $id, 'edit_pages' ) );
+	}
+
+	public static function disabled_access_values(): array {
+		return array(
+			'zero'  => array( '0' ),
+			'empty' => array( '' ),
+			'off'   => array( 'off' ),
+			'false' => array( false ),
+			'no'    => array( 'no' ),
+			'int'   => array( 0 ),
+		);
+	}
+
+	/**
+	 * @dataProvider draft_only_values
+	 * @param mixed $value Stored option value.
+	 */
+	public function test_draft_only_fails_closed_on_odd_values( $value ): void {
+		$id = $this->ai_user_id();
+		update_option( 'nexoforge_require_draft', $value );
+
+		$this->assertFalse( user_can( $id, 'publish_pages' ) );
+	}
+
+	public static function draft_only_values(): array {
+		return array(
+			'one'   => array( '1' ),
+			'empty' => array( '' ),
+			'on'    => array( 'on' ),
+			'yes'   => array( 'yes' ),
+		);
+	}
+
+	public function test_missing_options_use_defaults(): void {
+		$id = $this->ai_user_id();
+
+		$this->assertTrue( user_can( $id, 'edit_pages' ) );
+		$this->assertTrue( user_can( $id, 'publish_pages' ) );
+	}
+
+	public function test_draft_only_limits_ai_to_unpublished_content(): void {
+		$id        = $this->ai_user_id();
+		$published = self::factory()->post->create( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_author' => $id ) );
+		$draft     = self::factory()->post->create( array( 'post_type' => 'page', 'post_status' => 'draft', 'post_author' => $id ) );
+
+		$this->assertTrue( user_can( $id, 'edit_post', $published ) );
+		update_option( 'nexoforge_require_draft', '1' );
+
+		$this->assertFalse( user_can( $id, 'edit_post', $published ) );
+		$this->assertFalse( user_can( $id, 'delete_post', $published ) );
+		$this->assertTrue( user_can( $id, 'edit_post', $draft ) );
+		$this->assertTrue( user_can( $id, 'delete_post', $draft ) );
 	}
 
 	/**

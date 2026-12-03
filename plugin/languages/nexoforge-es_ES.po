@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: \n"
 "Last-Translator: \n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-03T01:58:24+00:00\n"
+"PO-Revision-Date: 2026-12-03T02:01:37+00:00\n"
 "POT-Creation-Date: 2026-12-03T01:51:12+00:00\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Project-Id-Version: NexoForge 0.1.0\n"
@@ -32,10 +32,21 @@ msgstr "NexoLabs"
 msgid "NexoForge is missing its dependencies. Reinstall the plugin from a release package."
 msgstr "A NexoForge le faltan dependencias. Reinstala el plugin desde un paquete de versión."
 
-#: src/Access/AiUser.php:50
-#: src/Access/Role.php:55
+#: src/Access/AiUser.php:49
+msgid "A user named \"nexoforge-ai\" already exists and was not created by NexoForge."
+msgstr "Ya existe un usuario llamado \"nexoforge-ai\" que no fue creado por NexoForge."
+
+#: src/Access/AiUser.php:61
 msgid "NexoForge AI"
 msgstr "NexoForge IA"
+
+#: src/Access/AiUser.php:82
+msgid "Choose an existing user, other than the AI user, to receive its content."
+msgstr "Elige un usuario existente, distinto del usuario de IA, para recibir su contenido."
+
+#: src/Access/AiUser.php:88
+msgid "The AI user could not be deleted."
+msgstr "No se pudo eliminar el usuario de IA."
 
 #: src/Plugin.php:56
 msgid "NexoForge needs the Divi 5 theme (or a child theme of it) to be active."

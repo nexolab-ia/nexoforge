@@ -26,12 +26,13 @@ final class Role {
 	}
 
 	/**
-	 * Capabilities removed while "require draft" is enabled.
+	 * Capabilities removed while "require draft" is enabled: the AI user can then
+	 * only work on unpublished content and cannot publish or touch published content.
 	 *
 	 * @return string[]
 	 */
-	public static function publish_capabilities(): array {
-		return array( 'publish_pages', 'publish_posts' );
+	public static function draft_only_removed_capabilities(): array {
+		return array( 'publish_pages', 'publish_posts', 'edit_published_pages', 'edit_published_posts', 'delete_published_pages', 'delete_published_posts' );
 	}
 
 	/**
@@ -52,7 +53,7 @@ final class Role {
 		}
 
 		remove_role( self::SLUG );
-		add_role( self::SLUG, __( 'NexoForge AI', 'nexoforge' ), $caps );
+		add_role( self::SLUG, 'NexoForge AI', $caps );
 		update_option( self::VERSION_OPTION, $version );
 	}
 }
