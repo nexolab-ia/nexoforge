@@ -25,7 +25,7 @@ Branch per slice; delivery ask-on-risk. Test runner: `bin/test.sh` (with Divi) a
 - T2 — S5.5, S7 — worker — Make the create/update-content pipeline reusable (tree → validated, sanitised, trial-rendered markup) and add an apply-by-markup path with snapshot; no visible behaviour change. Risk: item 1 (writes page content) — done (bae370d, 4dc0e8c)
 - T3 — S2, S3, S5.1, S5.2, S5.3 — worker — Proposal storage (private CPT), 3-level setting replacing drafts-only (migration of the existing option), create/update-content return proposal #N in proposal mode, list-proposals and rejection comments readable by the AI. Risk: item 1 + 2 (data, permissions) — done (866009d, 2df3b9d, 02e3bc2)
 - T4 — S5.4, S7 — worker — Isolated preview (the_preview) for existing pages, hidden draft clone for new pages, per-module change summary engine; no-cache/noindex. Risk: item 2 — done (e9b6be3, d794f78, bbe2c9f, e07dafa, aef784b)
-- T5 — S2, S4, S5.4, S5.5 — worker — Admin Proposals tab: list, preview, summary, approve/reject (edit_post), stale detection, menu counter. Risk: item 2 — pending
+- T5 — S2, S4, S5.4, S5.5 — worker — Admin Proposals tab: list, preview, summary, approve/reject (edit_post), stale detection, menu counter. Risk: item 2 — in_progress (branch feat/proposal-review, stacked on PR #6)
 - T6 — S4 — worker — Email to approvers, review link in the AI response, skill/tool descriptions, translations (9 locales). Risk: none — pending
 - T7 — all — verify — Independent verification + end-to-end test with Claude on the user's test server. — pending
 
