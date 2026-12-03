@@ -73,6 +73,32 @@ Test runner: PHPUnit inside the local Docker (OrbStack) stack; exact command rec
 
 Forecast: ~3,000–4,500 authored lines → multiple slices; boundaries recorded at commits.
 
+### Backlog after the MVP merge (consolidated from L7–L30; none started)
+
+Content validator
+- B1 — Prose such as `Data: input/output, summary` is refused as a data URL (L29). Option: with whitespace after `data:`, count only dangerous MIME types (html, svg, xml, javascript).
+- B2 — Stored component references skip every check; optional hardening: keep post_type/read_post checks for ids that still resolve (L27).
+- B3 — Missing tests: stored reference to an unreadable (not deleted) layout; integer `globalModule` (L27).
+- B4 — `divi/global-slot` has no globalModule check, no null rules (L27).
+
+OAuth
+- B5 — CIMD document unavailable during refresh answers 401 `invalid_client`; 503 + Retry-After is safer for clients that drop credentials on `invalid_client` (L20).
+- B6 — A refreshed CIMD document's grant_types apply one request late (L20).
+- B7 — Untested: IPv4-mapped IPv6 rate-limit bucket (L20); DCR refuses non-string grant entries while CIMD ignores them (L22).
+- B8 — Guides: Claude Desktop guide no longer shows the `?key=` alternative when enabled (A1); ChatGPT guide marked verified without a UI check (A2) (L20).
+- B9 — Periodic checks: bundled Cloudflare IP ranges (copied 2026-12-03) and the `cursor` redirect scheme (L19).
+- B10 — A broken install re-runs dbDelta on every page load (L19); schema 1→2→3 upgrade ALTERs have no automated test (L18).
+
+Platform and quality
+- B11 — Untested environments: WordPress in a subdirectory, sites without pretty permalinks (L17); multisite (super-admin bypass; single-site only for the MVP, L9).
+- B12 — Real-client tests still missing: ChatGPT, Codex, Cursor, Gemini CLI (only claude.ai and Claude Code verified).
+- B13 — Test hygiene from L7: version-floor and child-theme tests, vendor guard for partial installs, missing-dependency path test, `WP_TESTS_DB_NAME` guard, i18n date churn; `DesignSystemTest` empty-site test flaky under `--order-by=random` (L18).
+- B14 — LATAM locales (es_MX, es_AR, …) on top of es_ES (S6, L7).
+
+Release and roadmap
+- B15 — Tag `v0.1.0` and publish a GitHub release with the zip: deferred by the user ("Aun no subas release", L31).
+- B16 — Phase 2+ differentiators (S6): Spanish/LATAM first, proposal mode with human approval, SEO + accessibility + performance audit, agency multi-site mode. Pro add-on (S7).
+
 ## Log
 
 - L1 (2026-12-02) — User request verbatim: "Ahora comenzaremos el proyecto bueno quiero desarrollar un proyecto como plugin de WordPress pero que funcione con Divi y quiero basarme en un proyecto que actualmente se encuentra que tiene características free y a la vez otras características que son profesionales que por eso hay que pagarlos pero quiero crear mi propia versión llamada NexoForge este es el proyecto https://wordpress.org/plugins/wiplink-mcp-for-divi-5/. Analiza primero y muestrame tu propuesta"
@@ -105,3 +131,4 @@ Forecast: ~3,000–4,500 authored lines → multiple slices; boundaries recorded
 - L28 (2026-12-03) — T14 done. 4779c43 (worker): upload-media reuses own image attachments (resized/-scaled variants, read_post) without requests, other same-site URLs refused; URL keys detected from Divi schema evidence (16 divi/upload fields + divi/text url-ish leaves; pinned test), allow-list wp_allowed_protocols(), deny-list + file/blob/filesystem/view-source. Native review review-2cadb72678de28d1: correction R1-001/R3-001 (stacked schemes past 10 rounds left a live javascript:) fixed in 0a73ba4 (12 diff lines; RED reproduced), validator approved after one malformed validator output was re-run. Non-blocking findings fixed in 161f1cb (padding/whitespace obfuscation restored, colons in relative URLs kept, reuse limited to image mimes, '..' only as a segment, trailing-dot host; linear scan after a quadratic DoS risk, RED = 300 s timeout). Review review-db6f76d52defc580: correction (zero-padded / semicolon-less numeric references bypassed the scan) fixed in 365e818 (23 diff lines; RED reproduced), approved after a re-run of a malformed validator output. Timing asserts relaxed to 10 s. Suites 647 / 529.
 - L29 (2026-12-03) — T15 done. cc08f3b (worker): create/update-content refuse unsafe URL values with `nexoforge_unsafe_url` (path + scheme per value, max 50 lines, value never echoed; validated before any snapshot/save); filter and rejection share TreeSerializer::unsafe_urls(); unfiltered_html users unchanged; under text keys only real data URLs count (`data:algo`, `Data:2024` kept). RED: 3 errors + 6 failures. Review review-b8373e1460d5b4ff approved; advisory (data URL head with spaces or '&' slipped through, contradicting S11.2) fixed in d88dc49 with readability items (named caps, no double negation, >50 test). Review review-303f1a8798abd1a6 approved after a re-run of a malformed reliability output. Known trade-off (follow-up): prose like `Data: input/output, summary` or `Data: n/a; pending, TBD` is now refused as a data URL (loud error, nothing lost); option: with whitespace after `data:` only count dangerous MIME types (html/svg/xml/javascript). Suites 658 / 534.
 - L30 (2026-12-03) — T16 done (worker). Measurement (bin/bench-content.sh, docs/perf-content-save.md; PHP 8.3, WP 7.1.5, Divi 5.19.1, OrbStack): the trial render is 63–88% of medium/large saves (large create ~1.07 s, large update ~1.36 s); save (WP core kses + revision) 104–250 ms on large; every other step <2% on medium/large. Change 3a40c15: update-content skips the trial render only when the serialized markup is byte-identical to the stored post_content (large unchanged update 1.46 s → 0.26 s); creates and changed updates still render; validation, unsafe-URL check, kses, snapshot and save always run. RED: identical update rendered 6 blocks instead of 0; deterministic guard counts rendered blocks. Review review-d002d1fc2461d691 approved; bench-tool advisories fixed (tagged cleanup, set -eu, empty-report message, restore state kept, doc consistent). Follow-up: rendering cost of changed large pages is Divi's own render (not optimised).
+- L31 (2026-12-03) — User verbatim: "Realicemos el merge y crear el zip". PR #1 merged into main with a merge commit (1ee6ae2; no squash so every SHA cited here stays reachable); CI on main run 47155136206 green (666 with Divi / 537 without, build OK). Release zip built from main: dist/nexoforge-0.1.0.zip (626 KB, 444 files, no tests/dev/bench; sha256 2787d941efb9c06768cb994d285ec84772960450bb2e6fb13e53e21c5ebfbff7). Then: "Aun no subas release, abre un merge para documentos de tareas y ver lo pendiente" → branch docs/post-merge-backlog with this entry and the consolidated Backlog (B1–B16) under ## Tasks; no tag or GitHub release.
