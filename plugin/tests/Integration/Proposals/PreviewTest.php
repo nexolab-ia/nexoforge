@@ -40,6 +40,16 @@ final class PreviewTest extends WP_UnitTestCase {
 		add_filter( 'translations_api', static fn() => array( 'translations' => array() ) );
 	}
 
+	public function test_register_wires_every_preview_hook(): void {
+		$preview = new \NexoForge\Proposals\Preview();
+		$preview->register();
+
+		$this->assertSame( 1, has_action( 'template_redirect', array( $preview, 'handle_closed' ) ), 'closed page answers before WordPress renders its 404' );
+		$this->assertSame( 20, has_filter( 'the_preview', array( $preview, 'filter_preview' ) ) );
+		$this->assertNotFalse( has_action( 'admin_post_' . \NexoForge\Proposals\Preview::ACTION, array( $preview, 'handle_open' ) ) );
+		$this->assertNotFalse( has_action( 'admin_post_nopriv_' . \NexoForge\Proposals\Preview::ACTION, array( $preview, 'handle_open' ) ) );
+	}
+
 	public function tear_down(): void {
 		remove_all_filters( 'wp_redirect' );
 		remove_all_filters( 'nonce_life' );
