@@ -210,7 +210,9 @@ final class SnapshotsTest extends WP_UnitTestCase {
 		$this->assertSame( self::HUMAN_CONTENT, get_post( $id )->post_content );
 		$this->assertSame( 'et_full_width_page', get_post_meta( $id, '_et_pb_page_layout', true ) );
 		$this->assertSame( '', get_post_meta( $id, '_et_pb_use_divi_5', true ) );
-		$this->assertCount( 1, array_filter( $this->snapshots( $id ), static fn( $s ) => $s['pinned'] ) );
+		$after = $this->snapshots( $id );
+		$this->assertCount( 1, array_filter( $after, static fn( $s ) => $s['pinned'] ) );
+		$this->assertCount( Snapshots::KEEP, array_filter( $after, static fn( $s ) => ! $s['pinned'] ) );
 	}
 
 	public function test_pages_created_by_the_ai_have_no_pinned_snapshot(): void {

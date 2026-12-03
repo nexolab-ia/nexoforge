@@ -65,7 +65,7 @@ final class Abilities {
 		$this->add(
 			'get-content',
 			__( 'Get content', 'nexoforge' ),
-			__( 'Returns a page, post or project with its Divi 5 content as a compact tree of {name, attrs, children} nodes, ready to edit and send back to update-content. Content that is not Divi 5 (classic editor or Gutenberg) comes back with is_divi5 false, an empty tree and its HTML in legacy_html.', 'nexoforge' ),
+			__( 'Returns a page, post or project with its Divi 5 content as a compact tree of {name, attrs, children} nodes, ready to edit and send back to update-content. Content that is not Divi 5 (classic editor or Gutenberg) comes back with is_divi5 false, an empty tree and its HTML in legacy_html. HTML that sits between or around Divi blocks and cannot be part of the tree is also returned in legacy_html, with a warnings list, even when is_divi5 is true.', 'nexoforge' ),
 			array(
 				'type'                 => 'object',
 				'properties'           => array( 'id' => $id ),
@@ -98,7 +98,7 @@ final class Abilities {
 		$this->add(
 			'update-content',
 			__( 'Update content', 'nexoforge' ),
-			__( 'Changes the title, status and/or content tree of a page, post or project. The previous version is saved as a snapshot first, so it can be restored with rollback. A tree replaces the whole content: call get-content first and send the modified tree. Existing non-Divi content (classic editor or Gutenberg) is replaced, not merged: rebuild it in the tree (get-content shows it in legacy_html) and the page is converted to Divi 5.', 'nexoforge' ),
+			__( 'Changes the title, status and/or content tree of a page, post or project. The previous version is saved as a snapshot first, so it can be restored with rollback. A tree replaces the whole content: call get-content first and send the modified tree. Existing non-Divi content (classic editor or Gutenberg) is replaced, not merged: rebuild it in the tree (get-content shows it in legacy_html) and the page is converted to Divi 5. Any legacy_html that should stay on the page must be carried into a text module of the tree, or it is lost (it remains recoverable from the snapshot).', 'nexoforge' ),
 			array(
 				'type'                 => 'object',
 				'properties'           => array(
@@ -270,6 +270,13 @@ final class Abilities {
 		if ( ! $is_divi5 ) {
 			// Classic or Gutenberg content has no Divi tree; update-content with a tree replaces it.
 			$result['legacy_html'] = $post->post_content;
+		} else {
+			// Non-block HTML between Divi blocks is not in the tree and update-content would drop it.
+			$stray = TreeSerializer::stray_html( $post->post_content );
+			if ( '' !== $stray ) {
+				$result['legacy_html'] = $stray;
+				$result['warnings']    = array( __( 'This content has HTML outside the Divi blocks (legacy_html). It is not part of the tree, and update-content replaces the whole content: if it should stay, add it to a text module in the tree.', 'nexoforge' ) );
+			}
 		}
 		return $result;
 	}
@@ -478,16 +485,26 @@ final class Abilities {
 			},
 			E_WARNING | E_NOTICE | E_USER_WARNING | E_USER_NOTICE
 		);
+		$current  = '';
+		$recorder = static function ( $parsed ) use ( &$current ) {
+			$current = (string) ( $parsed['blockName'] ?? '' );
+			return $parsed;
+		};
+		add_filter( 'render_block_data', $recorder, PHP_INT_MAX );
 		try {
 			do_blocks( $markup );
 			return true;
 		} catch ( \Throwable $e ) {
-			return new WP_Error(
-				'nexoforge_render_failed',
-				/* translators: %s: error message from the failed render. */
-				sprintf( __( 'The page would not render: %s', 'nexoforge' ), $e->getMessage() )
-			);
+			// The raw message can hold server paths: log it, never return it.
+			error_log( sprintf( 'NexoForge trial render failed in %s: %s (%s:%d)', '' !== $current ? $current : 'unknown block', $e->getMessage(), $e->getFile(), $e->getLine() ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			$message = __( 'The page would not render. Check the module attributes against get-module-schema.', 'nexoforge' );
+			if ( '' !== $current ) {
+				/* translators: %s: Divi block name, e.g. divi/text. */
+				$message .= ' ' . sprintf( __( 'Failed block: %s.', 'nexoforge' ), $current );
+			}
+			return new WP_Error( 'nexoforge_render_failed', $message );
 		} finally {
+			remove_filter( 'render_block_data', $recorder, PHP_INT_MAX );
 			restore_error_handler();
 			unset( $previous );
 			while ( ob_get_level() > $level ) {

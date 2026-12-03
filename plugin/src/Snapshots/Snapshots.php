@@ -204,7 +204,8 @@ final class Snapshots {
 				fn( int $id ) => ! $this->is_pinned( $id )
 			)
 		);
-		$keep = $protect_id > 0 ? self::KEEP - 1 : self::KEEP;
+		// Only a regular protected snapshot takes one of the KEEP places; the pinned original never does.
+		$keep = $protect_id > 0 && ! $this->is_pinned( $protect_id ) ? self::KEEP - 1 : self::KEEP;
 		foreach ( array_slice( $old, $keep ) as $id ) {
 			wp_delete_post( $id, true );
 		}

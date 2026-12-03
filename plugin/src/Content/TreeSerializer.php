@@ -119,13 +119,23 @@ final class TreeSerializer {
 	}
 
 	/**
+	 * Schemes that run code or embed documents when used as a URL. Anything else that merely
+	 * looks like "word:" (a label such as "Email:" or "Offer:50%") is plain text.
+	 */
+	private const DANGEROUS_SCHEMES = array( 'javascript', 'vbscript', 'livescript', 'mocha', 'data' );
+
+	/**
 	 * Filters dangerous protocols (javascript:, data:, obfuscated with tabs, newlines or
-	 * entity-encoded colons) out of values that are URLs: under a url/link/href/src key, or
-	 * that look like "scheme:rest" without spaces. Everything else, and URLs with an allowed
-	 * plain scheme, relative paths and anchors, is returned untouched (no entity rewriting).
+	 * entity-encoded colons) out of URL values. Applies to (a) any value under a key with
+	 * url, link, href or src as a whole word (linkUrl, image_src, href; not "description"), and
+	 * (b) unnamed values only when the whole value is "scheme:rest" without spaces and the
+	 * scheme is javascript, vbscript or data (after removing the obfuscation). Everything
+	 * else, including text with colons, URLs with an allowed scheme, relative paths and
+	 * anchors, is returned untouched (no entity rewriting).
 	 */
 	private static function sanitize_url( string $value, string $key ): string {
-		$named = (bool) preg_match( '/url|link|href|src/i', $key );
+		$words = preg_split( '/[^a-z0-9]+|(?<=[a-z0-9])(?=[A-Z])/', $key, -1, PREG_SPLIT_NO_EMPTY );
+		$named = array() !== array_intersect( array_map( 'strtolower', (array) $words ), array( 'url', 'link', 'href', 'src' ) );
 		if ( ! preg_match( '/:|&#|&colon;/i', $value ) ) {
 			return $value;
 		}
@@ -133,12 +143,49 @@ final class TreeSerializer {
 			return $value;
 		}
 		if ( ! $named ) {
-			$plain = preg_replace( '/[\t\r\n\0]/', '', wp_kses_decode_entities( $value ) );
-			if ( ! preg_match( '/^[a-z][a-z0-9+.\-]*:/i', (string) $plain ) || preg_match( '/\s/', (string) $plain ) ) {
+			$plain = trim( preg_replace( '/[\t\r\n\0]/', '', str_ireplace( '&colon;', ':', wp_kses_decode_entities( $value ) ) ) ?? '' );
+			if ( ! preg_match( '/^([a-z][a-z0-9+.\-]*):\S/i', $plain, $m ) || ! in_array( strtolower( $m[1] ), self::DANGEROUS_SCHEMES, true ) ) {
 				return $value;
 			}
 		}
 		return wp_kses_bad_protocol( $value, wp_allowed_protocols() );
+	}
+
+	/**
+	 * Top-level HTML that is not a Divi block (text between or around the blocks, which
+	 * to_tree() cannot represent), concatenated in order. Empty when there is none.
+	 */
+	public static function stray_html( string $content ): string {
+		$found = array();
+		self::collect_stray( parse_blocks( $content ), $found );
+		return implode( "\n", $found );
+	}
+
+	/**
+	 * Free HTML is either a top-level freeform block or, inside a block that has children,
+	 * the string pieces of its innerContent that sit between the child placeholders.
+	 *
+	 * @param array<int,array<string,mixed>> $blocks
+	 * @param list<string>                   $found
+	 */
+	private static function collect_stray( array $blocks, array &$found ): void {
+		foreach ( $blocks as $block ) {
+			if ( null === $block['blockName'] ) {
+				if ( '' !== trim( (string) $block['innerHTML'] ) ) {
+					$found[] = trim( (string) $block['innerHTML'] );
+				}
+				continue;
+			}
+			if ( array() === $block['innerBlocks'] ) {
+				continue;
+			}
+			foreach ( (array) $block['innerContent'] as $piece ) {
+				if ( is_string( $piece ) && '' !== trim( $piece ) ) {
+					$found[] = trim( $piece );
+				}
+			}
+			self::collect_stray( $block['innerBlocks'], $found );
+		}
 	}
 
 	/**

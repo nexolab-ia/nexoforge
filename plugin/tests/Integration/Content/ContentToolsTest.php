@@ -428,14 +428,55 @@ final class ContentToolsTest extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'freeform', (string) wp_json_encode( $result ) );
 	}
 
-	public function test_divi_pages_have_no_legacy_html_and_no_freeform_nodes(): void {
-		$id = $this->create()['id'];
-		wp_update_post( array( 'ID' => $id, 'post_content' => get_post( $id )->post_content . "\n<p>stray</p>" ) );
+	public function test_clean_divi_pages_have_no_legacy_html_nor_warnings(): void {
+		$result = $this->tool_ok( 'nexoforge-get-content', array( 'id' => $this->create()['id'] ) );
+
+		$this->assertArrayNotHasKey( 'legacy_html', $result );
+		$this->assertArrayNotHasKey( 'warnings', $result );
+	}
+
+	public function test_stray_html_between_divi_blocks_is_exposed_not_dropped(): void {
+		$id      = $this->create()['id'];
+		$content = get_post( $id )->post_content;
+		$content = preg_replace( '#(<!-- wp:divi/section )#', "<p>Nota humana</p>\n$1", $content, 1 );
+		wp_update_post( wp_slash( array( 'ID' => $id, 'post_content' => $content . "\n<p>Final</p>" ) ) );
 
 		$result = $this->tool_ok( 'nexoforge-get-content', array( 'id' => $id ) );
 
-		$this->assertArrayNotHasKey( 'legacy_html', $result );
+		$this->assertTrue( $result['is_divi5'] );
+		$this->assertStringContainsString( '<p>Nota humana</p>', $result['legacy_html'] );
+		$this->assertStringContainsString( '<p>Final</p>', $result['legacy_html'] );
+		$this->assertNotEmpty( $result['warnings'] );
+		$this->assertStringContainsString( 'update-content', $result['warnings'][0] );
 		$this->assertStringNotContainsString( 'freeform', (string) wp_json_encode( $result['tree'] ) );
+	}
+
+	public function test_descriptions_say_update_replaces_stray_html(): void {
+		$get = wp_get_ability( 'nexoforge/get-content' )->get_description();
+		$this->assertStringContainsString( 'legacy_html', $get );
+		$this->assertStringContainsString( 'warnings', $get );
+		$this->assertStringContainsString( 'text module', wp_get_ability( 'nexoforge/update-content' )->get_description() );
+	}
+
+	public function test_plain_text_with_colons_stays_byte_identical_under_any_key(): void {
+		$texts = array( 'Email:', 'Precios:', 'Offer:50%', 'Horario: 9:00', 'Data: 5' );
+		$tree  = array( array( 'name' => 'divi/text', 'attrs' => array() ) );
+		foreach ( array( 'text', 'title', 'label', 'description', 'innerContent' ) as $key ) {
+			$tree[0]['attrs'] = array( $key => $texts, 'nested' => array( $key => array( 'value' => $texts[0] ) ) );
+			$out              = \NexoForge\Content\TreeSerializer::sanitize( $tree, false );
+			$this->assertSame( $tree[0]['attrs'], $out[0]['attrs'], $key );
+		}
+	}
+
+	public function test_url_keys_are_matched_as_whole_segments(): void {
+		foreach ( array( 'url', 'linkUrl', 'href', 'src', 'image_src', 'link-target' ) as $key ) {
+			$out = \NexoForge\Content\TreeSerializer::sanitize( array( array( 'name' => 'divi/text', 'attrs' => array( $key => 'javascript:alert(1)' ) ) ), false );
+			$this->assertStringNotContainsString( 'javascript:', $out[0]['attrs'][ $key ], $key );
+		}
+		foreach ( array( "java\tscript:alert(1)", 'javascript&#58;alert(1)', 'vbscript:x', 'data:text/html;base64,PHNjcmlwdD4=' ) as $value ) {
+			$out = \NexoForge\Content\TreeSerializer::sanitize( array( array( 'name' => 'divi/text', 'attrs' => array( 'whatever' => $value ) ) ), false );
+			$this->assertDoesNotMatchRegularExpression( '/script\s*(:|&)|^data:|&#/i', $out[0]['attrs']['whatever'], $value );
+		}
 	}
 
 	public function test_update_converts_a_classic_page_and_the_snapshot_restores_it_exactly(): void {
@@ -529,11 +570,36 @@ final class ContentToolsTest extends WP_UnitTestCase {
 		$create = $this->tool_failure( 'nexoforge-create-content', array( 'type' => 'page', 'title' => 'x', 'status' => 'draft', 'tree' => self::hero( 'BOOM-MARKER' ) ) );
 		$update = $this->tool_failure( 'nexoforge-update-content', array( 'id' => $id, 'tree' => self::hero( 'BOOM-MARKER' ) ) );
 
-		$this->assertSame( 'The page would not render: boom from render', $create );
-		$this->assertSame( 'The page would not render: boom from render', $update );
+		$this->assertStringStartsWith( 'The page would not render. Check the module attributes against get-module-schema.', $create );
+		$this->assertStringContainsString( 'divi/text', $create );
+		$this->assertStringContainsString( 'divi/text', $update );
+		$this->assertStringNotContainsString( 'boom from render', $create );
 		$this->assertSame( $count, wp_count_posts( 'page' )->draft );
 		$this->assertSame( $saved, get_post( $id )->post_content );
 		$this->assertSame( 0, $this->snapshots( $id ) );
+		remove_all_filters( 'render_block' );
+	}
+
+	public function test_trial_render_error_does_not_leak_server_paths(): void {
+		add_filter(
+			'render_block',
+			static function ( $content, $block ) {
+				if ( str_contains( wp_json_encode( $block['attrs'] ?? array() ), 'LEAK-MARKER' ) ) {
+					throw new \RuntimeException( 'failed in /var/www/html/secret/path.php on line 3' );
+				}
+				return $content;
+			},
+			10,
+			2
+		);
+		$logged = ini_set( 'error_log', '/dev/null' ); // phpcs:ignore WordPress.PHP.IniSet.Risky
+
+		$error = $this->tool_failure( 'nexoforge-create-content', array( 'type' => 'page', 'title' => 'x', 'status' => 'draft', 'tree' => self::hero( 'LEAK-MARKER' ) ) );
+
+		ini_set( 'error_log', (string) $logged ); // phpcs:ignore WordPress.PHP.IniSet.Risky
+		$this->assertStringNotContainsString( '/var/www/html/secret/path.php', $error );
+		$this->assertStringNotContainsString( 'secret', $error );
+		$this->assertStringContainsString( 'divi/text', $error );
 		remove_all_filters( 'render_block' );
 	}
 
@@ -555,7 +621,8 @@ final class ContentToolsTest extends WP_UnitTestCase {
 
 		$error = $this->tool_failure( 'nexoforge-create-content', array( 'type' => 'page', 'title' => 'x', 'status' => 'draft', 'tree' => self::hero( 'WARN-MARKER' ) ) );
 
-		$this->assertSame( 'The page would not render: careful', $error );
+		$this->assertStringStartsWith( 'The page would not render. Check the module attributes against get-module-schema.', $error );
+		$this->assertStringNotContainsString( 'careful', $error );
 		$this->assertSame( $level, ob_get_level() );
 		$probe = set_error_handler( static fn() => false );
 		restore_error_handler();

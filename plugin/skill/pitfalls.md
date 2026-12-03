@@ -36,6 +36,10 @@ The validator checks module names, nesting, URL schemes, that `innerContent` is 
 - **A `null` value** inside attrs is now **rejected**; omit the key instead.
 - **A global color id the site does not have** (`gcid-brand-blue`) does not resolve to a real color. Use ids from `get-design-system`.
 
+## Content that is not in the tree is replaced
+
+`update-content` with a `tree` replaces the whole content. HTML outside the Divi blocks is reported by `get-content` as `legacy_html` (plus `warnings`), also on pages with `is_divi5: true`; it is **not** in the `tree` and is lost on update unless you carry it into a `divi/text` module. Check `legacy_html` before every update.
+
 ## HTML is sanitized
 
 HTML in text values (`content.innerContent`, answers, quotes…) is filtered like WordPress does for users who cannot post unfiltered HTML: the tags `<script>`, `<style>`, `<iframe>`, `<form>` and `<input>` and event attributes such as `onclick` are removed (text that was inside them stays as plain text); links, headings, lists, images, `strong`, `em`, `br`, `blockquote`, `span` stay. So:

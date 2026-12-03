@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-03T02:51:35+00:00\n"
+"POT-Creation-Date: 2026-12-03T02:56:16+00:00\n"
 "Project-Id-Version: NexoForge – AI connector for Divi 5 0.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nexoforge\n"
 "X-Domain: nexoforge\n"
@@ -95,7 +95,7 @@ msgid "Get content"
 msgstr ""
 
 #: src/Content/Abilities.php:68
-msgid "Returns a page, post or project with its Divi 5 content as a compact tree of {name, attrs, children} nodes, ready to edit and send back to update-content. Content that is not Divi 5 (classic editor or Gutenberg) comes back with is_divi5 false, an empty tree and its HTML in legacy_html."
+msgid "Returns a page, post or project with its Divi 5 content as a compact tree of {name, attrs, children} nodes, ready to edit and send back to update-content. Content that is not Divi 5 (classic editor or Gutenberg) comes back with is_divi5 false, an empty tree and its HTML in legacy_html. HTML that sits between or around Divi blocks and cannot be part of the tree is also returned in legacy_html, with a warnings list, even when is_divi5 is true."
 msgstr ""
 
 #: src/Content/Abilities.php:81
@@ -115,7 +115,7 @@ msgid "Update content"
 msgstr ""
 
 #: src/Content/Abilities.php:101
-msgid "Changes the title, status and/or content tree of a page, post or project. The previous version is saved as a snapshot first, so it can be restored with rollback. A tree replaces the whole content: call get-content first and send the modified tree. Existing non-Divi content (classic editor or Gutenberg) is replaced, not merged: rebuild it in the tree (get-content shows it in legacy_html) and the page is converted to Divi 5."
+msgid "Changes the title, status and/or content tree of a page, post or project. The previous version is saved as a snapshot first, so it can be restored with rollback. A tree replaces the whole content: call get-content first and send the modified tree. Existing non-Divi content (classic editor or Gutenberg) is replaced, not merged: rebuild it in the tree (get-content shows it in legacy_html) and the page is converted to Divi 5. Any legacy_html that should stay on the page must be carried into a text module of the tree, or it is lost (it remains recoverable from the snapshot)."
 msgstr ""
 
 #: src/Content/Abilities.php:106
@@ -157,7 +157,7 @@ msgstr ""
 
 #: src/Content/Abilities.php:192
 #: src/Content/Abilities.php:204
-#: src/Content/Abilities.php:285
+#: src/Content/Abilities.php:292
 msgid "The type must be page, post or project."
 msgstr ""
 
@@ -169,46 +169,54 @@ msgstr ""
 msgid "You are not allowed to create this content type."
 msgstr ""
 
-#: src/Content/Abilities.php:325
+#: src/Content/Abilities.php:278
+msgid "This content has HTML outside the Divi blocks (legacy_html). It is not part of the tree, and update-content replaces the whole content: if it should stay, add it to a text module in the tree."
+msgstr ""
+
+#: src/Content/Abilities.php:332
 msgid "Nothing to update: send a title, a status or a tree."
 msgstr ""
 
-#: src/Content/Abilities.php:328
+#: src/Content/Abilities.php:335
 msgid "This content is in the trash. Restore it with rollback (list-snapshots shows the saved versions) before editing it."
 msgstr ""
 
-#: src/Content/Abilities.php:376
+#: src/Content/Abilities.php:383
 msgid "This content is already in the trash."
 msgstr ""
 
-#: src/Content/Abilities.php:380
+#: src/Content/Abilities.php:387
 msgid "The trash is disabled on this site, so the content was not deleted."
 msgstr ""
 
-#: src/Content/Abilities.php:388
+#: src/Content/Abilities.php:395
 msgid "The content could not be moved to the trash."
 msgstr ""
 
-#: src/Content/Abilities.php:412
+#: src/Content/Abilities.php:419
 msgid "Publishing is not allowed for the AI user on this site: it can only save drafts. Use status \"draft\"."
 msgstr ""
 
 #. translators: %d: number of problems.
-#: src/Content/Abilities.php:435
+#: src/Content/Abilities.php:442
 #, php-format
 msgid "The content tree has %d problem:"
 msgid_plural "The content tree has %d problems:"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Content/Abilities.php:446
+#: src/Content/Abilities.php:453
 msgid "The content is larger than 2 MB. Split it into several pages."
 msgstr ""
 
-#. translators: %s: error message from the failed render.
-#: src/Content/Abilities.php:488
+#: src/Content/Abilities.php:500
+msgid "The page would not render. Check the module attributes against get-module-schema."
+msgstr ""
+
+#. translators: %s: Divi block name, e.g. divi/text.
+#: src/Content/Abilities.php:503
 #, php-format
-msgid "The page would not render: %s"
+msgid "Failed block: %s."
 msgstr ""
 
 #: src/Content/MediaUploader.php:34
@@ -230,31 +238,31 @@ msgid "The file is not a supported image (JPEG, PNG, GIF, WebP or AVIF)."
 msgstr ""
 
 #. translators: %d: post ID.
-#: src/Content/Posts.php:35
+#: src/Content/Posts.php:42
 #, php-format
 msgid "No content found with ID %d."
 msgstr ""
 
 #. translators: %d: post ID.
-#: src/Content/Posts.php:39
+#: src/Content/Posts.php:46
 #, php-format
 msgid "Content %d is not a page, post or project."
 msgstr ""
 
 #. translators: %d: post ID.
-#: src/Content/Posts.php:51
+#: src/Content/Posts.php:58
 #, php-format
 msgid "You are not allowed to read content %d."
 msgstr ""
 
 #. translators: %d: post ID.
-#: src/Content/Posts.php:63
+#: src/Content/Posts.php:70
 #, php-format
 msgid "You are not allowed to edit content %d."
 msgstr ""
 
 #. translators: %d: post ID.
-#: src/Content/Posts.php:75
+#: src/Content/Posts.php:82
 #, php-format
 msgid "You are not allowed to delete content %d."
 msgstr ""

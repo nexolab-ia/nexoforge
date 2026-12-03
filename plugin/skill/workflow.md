@@ -31,5 +31,6 @@
 
 - **Draft-only sites.** An administrator can restrict the AI to drafts. Then `status: "publish"` fails with "Publishing is not allowed"; do not retry, tell the person. A page that is already published cannot be edited either in that mode.
 - **Pages not built with Divi 5.** `get-content` returns `is_divi5: false`, an empty `tree` and the old HTML in `legacy_html`. `update-content` with a tree **replaces** the old content (it is converted to Divi 5, not merged). Rebuild the old content in the tree first, and tell the person.
+- **Stray HTML between Divi blocks.** If a Divi page has HTML outside its blocks (for example a note a person typed), `get-content` returns it in `legacy_html` with a `warnings` entry even though `is_divi5` is true. It is not in the `tree`, and `update-content` replaces the whole content, so it would disappear (the snapshot keeps it). If it should stay, put it into a `divi/text` module in the tree you send; otherwise tell the person.
 - **Validation.** Every tree is validated before anything is saved; an error lists every problem with its node path (`tree[0].children[1]: …`). Fix them all and resend (see `pitfalls`).
 - **Be economical.** Do not call `get-module-schema` for every module: `modules` has the common ones. One page = one `create-content` call; do not create the page empty and add modules one by one.

@@ -14,6 +14,13 @@ final class Posts {
 
 	public const TYPES = array( 'page', 'post', 'project' );
 
+	/**
+	 * Divi 5 stores a layout as WordPress blocks nested in a divi/placeholder wrapper, so this
+	 * opening comment in post_content marks Divi 5 markup (verified in docs/spike-divi5.md);
+	 * Divi 4 and classic content never contain it.
+	 */
+	public const DIVI5_MARKER = '<!-- wp:divi/placeholder';
+
 	public static function type_object( string $type ): ?WP_Post_Type {
 		return in_array( $type, self::TYPES, true ) && post_type_exists( $type ) ? get_post_type_object( $type ) : null;
 	}
@@ -22,7 +29,7 @@ final class Posts {
 	 * Whether the post is built with Divi 5 (builder flag or Divi 5 block markup).
 	 */
 	public static function is_divi5( WP_Post $post ): bool {
-		return 'on' === get_post_meta( $post->ID, '_et_pb_use_divi_5', true ) || str_contains( $post->post_content, '<!-- wp:divi/placeholder' );
+		return 'on' === get_post_meta( $post->ID, '_et_pb_use_divi_5', true ) || str_contains( $post->post_content, self::DIVI5_MARKER );
 	}
 
 	/**
