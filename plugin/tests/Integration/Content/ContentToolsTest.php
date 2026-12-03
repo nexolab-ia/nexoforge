@@ -553,6 +553,14 @@ final class ContentToolsTest extends WP_UnitTestCase {
 		}
 	}
 
+	public function test_stacked_schemes_beyond_the_round_limit_are_cleared_not_left_live(): void {
+		$stacked = str_repeat( 'javascript:', 11 ) . 'alert(1)';
+		foreach ( array( 'linkUrl' => $stacked, 'src' => $stacked, 'srcset' => $stacked . ' 1x', 'title' => $stacked ) as $key => $value ) {
+			$out = \NexoForge\Content\TreeSerializer::sanitize( array( array( 'name' => 'divi/text', 'attrs' => array( $key => $value ) ) ), false );
+			$this->assertStringNotContainsStringIgnoringCase( 'javascript:', $out[0]['attrs'][ $key ], $key );
+		}
+	}
+
 	public function test_url_keys_keep_allowed_relative_anchor_and_query_values(): void {
 		$values = array( 'https://example.com/a.jpg', 'http://example.com/', 'mailto:a@b.c', 'tel:+34123', '/img/a.jpg', 'img/a.jpg', '#top', '?page=2', '../a.jpg', 'HTTPS://EXAMPLE.COM/x' );
 		foreach ( array( 'srcset', 'mp4', 'backgroundImage', 'linkUrl' ) as $key ) {

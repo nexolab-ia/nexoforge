@@ -335,7 +335,9 @@ final class TreeSerializer {
 			}
 			$value = $leading . $rest;
 		}
-		return $value;
+		// Still stripping after the last round: the value never converged (stacked schemes), so
+		// clear it the way wp_kses_bad_protocol() does instead of returning a live remainder.
+		return '';
 	}
 
 	/**
