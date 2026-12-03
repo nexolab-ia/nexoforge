@@ -275,11 +275,11 @@ final class ProposalsTest extends WP_UnitTestCase {
 		$this->assertMatchesRegularExpression( '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+00:00$/', $data['reviewed_at'] );
 	}
 
-	public function test_set_status_accepts_the_four_states_and_refuses_anything_else(): void {
+	public function test_set_status_accepts_the_five_states_and_refuses_anything_else(): void {
 		$repo = new Proposals();
 		$id   = $repo->create( array( 'operation' => 'delete', 'target' => $this->page() ) );
 
-		$this->assertSame( array( 'pending', 'approved', 'rejected', 'stale' ), Proposals::STATUSES );
+		$this->assertSame( array( 'pending', 'applying', 'approved', 'rejected', 'stale' ), Proposals::STATUSES );
 		foreach ( Proposals::STATUSES as $status ) {
 			$this->assertTrue( $repo->set_status( $id, $status ), $status );
 			$this->assertSame( $status, $repo->data( $repo->find( $id ) )['status'] );

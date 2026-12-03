@@ -17,8 +17,17 @@ namespace NexoForge\Proposals;
  * Failure mode: a request that dies while holding the lock (fatal error, killed PHP) leaves the row
  * behind; it stops blocking after TTL seconds, when the next caller takes it over with a compare-and-swap
  * on the old value (so two takers cannot both win). Until then the approvers get a "busy, try again" answer
- * and nothing is applied. A request that runs longer than TTL while holding the lock could be taken over:
- * an approval writes a single post, far below TTL. The row is autoload=no.
+ * and nothing is applied. The row is autoload=no.
+ *
+ * Trade-off (a lock with a TTL, not a lease that is renewed): a request that runs longer than TTL while it
+ * holds the lock can be taken over by a second one, and then both are inside the critical section. An approval
+ * writes a single post, far below TTL, so this is rare, and the design does not depend on the lock alone:
+ * ContentWriter's strict mode compares the stored content with the proposal's fingerprint right before it writes, so
+ * the takeover can only apply a proposal that is still valid, and the proposal is marked `applying` first, so
+ * a second approval of the same proposal is refused (Review). What the lock does not close is the few
+ * milliseconds between ContentWriter's check and its write; renewing the lock would not close them either.
+ * A longer TTL would only make a crashed request block approvals for longer. Tested by
+ * ReviewTest::test_a_lock_taken_over_during_an_apply_cannot_make_a_stale_proposal_apply.
  */
 final class Lock {
 

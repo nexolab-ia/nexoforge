@@ -44,7 +44,9 @@ final class ProposalsScreen {
 		if ( $count <= 0 ) {
 			return '';
 		}
-		return ' <span class="awaiting-mod">' . esc_html( $count > 99 ? '99+' : (string) $count ) . '</span>';
+		// When the scan stopped at its limit the number is "at least": say so instead of under-reporting.
+		$text = Review::pending_capped() ? $count . '+' : ( $count > 99 ? '99+' : (string) $count );
+		return ' <span class="awaiting-mod">' . esc_html( $text ) . '</span>';
 	}
 
 	public function add_menu(): void {
@@ -53,13 +55,7 @@ final class ProposalsScreen {
 		}
 		$label = esc_html__( 'Proposals', 'nexoforge' ) . self::bubble(); // the label is escaped; the bubble is a number
 		if ( current_user_can( 'manage_options' ) ) {
-			add_submenu_page( Screen::SLUG, __( 'Proposals', 'nexoforge' ), $label, 'edit_posts', self::SLUG, array( $this, 'render' ) );
-			global $submenu;
-			foreach ( $submenu[ Screen::SLUG ] ?? array() as $i => $item ) {
-				if ( Screen::SLUG === $item[2] ) {
-					$submenu[ Screen::SLUG ][ $i ][0] = esc_html__( 'NexoForge', 'nexoforge' ); // WordPress copied the parent's title, bubble included
-				}
-			}
+			add_submenu_page( Screen::SLUG, __( 'Proposals', 'nexoforge' ), $label, 'edit_posts', self::SLUG, array( $this, 'render' ) ); // Screen::add_menu already registered the first submenu
 			return;
 		}
 		add_menu_page( __( 'Proposals', 'nexoforge' ), $label, 'edit_posts', self::SLUG, array( $this, 'render' ), 'dashicons-rest-api', 81 );
@@ -122,22 +118,36 @@ final class ProposalsScreen {
 		$repo     = new Proposals();
 		$review   = new Review();
 		$statuses = array(
-			'pending' => array( Proposals::PENDING ),
+			'pending' => array( Proposals::PENDING, Proposals::APPLYING ),
 			'stale'   => array( Proposals::PENDING, Proposals::STALE ),
 			'decided' => array( Proposals::APPROVED, Proposals::REJECTED ),
 		)[ $tab ];
 		$found    = array();
 		foreach ( $statuses as $status ) {
-			foreach ( $repo->list( array( 'status' => $status, 'limit' => Review::SCAN_LIMIT ) ) as $proposal ) {
+			foreach ( $repo->list( array( 'status' => $status, 'limit' => Review::scan_limit() ) ) as $proposal ) {
 				$effective = Review::effective_status( $proposal );
-				$wanted    = 'decided' === $tab ? true : ( 'stale' === $tab ? Proposals::STALE === $effective : Proposals::PENDING === $effective );
-				if ( $wanted && $review->can_decide( $proposal ) ) {
+				if ( $this->in_tab( $tab, $effective ) && $review->can_decide( $proposal ) ) {
 					$found[ $proposal->ID ] = array( 'proposal' => $proposal, 'status' => $effective );
 				}
 			}
 		}
 		krsort( $found );
 		return array_slice( array_values( $found ), 0, self::LIMIT );
+	}
+
+	/** Whether a proposal with this effective status belongs in the tab (a stuck `applying` one needs a person, so it is listed as pending). */
+	private function in_tab( string $tab, string $effective ): bool {
+		return match ( $tab ) {
+			'decided' => in_array( $effective, array( Proposals::APPROVED, Proposals::REJECTED ), true ),
+			'stale'   => Proposals::STALE === $effective,
+			default   => in_array( $effective, array( Proposals::PENDING, Proposals::APPLYING ), true ),
+		};
+	}
+
+	/** The title linked to the editor when the user may edit the post, otherwise the escaped plain title (HTML, escaped). */
+	private function title_html( string $title, ?WP_Post $post ): string {
+		$edit = $post && current_user_can( 'edit_post', $post->ID ) ? get_edit_post_link( $post->ID, 'raw' ) : null;
+		return $edit ? '<a href="' . esc_url( $edit ) . '">' . esc_html( $title ) . '</a>' : esc_html( $title );
 	}
 
 	private function render_row( WP_Post $proposal, string $status, string $tab ): void {
@@ -178,9 +188,7 @@ final class ProposalsScreen {
 		if ( Proposals::CREATE === $data['operation'] ) {
 			$title   = '' !== (string) $data['title'] ? (string) $data['title'] : __( '(no title)', 'nexoforge' );
 			$applied = (int) $data['applied'] > 0 ? get_post( (int) $data['applied'] ) : null;
-			$edit    = $applied && current_user_can( 'edit_post', $applied->ID ) ? get_edit_post_link( $applied->ID, 'raw' ) : null;
-			$name    = $edit ? '<a href="' . esc_url( $edit ) . '">' . esc_html( $title ) . '</a>' : esc_html( $title );
-			return $name . '<br /><span class="description">' . esc_html( sprintf( /* translators: %s: type of content, for example Page. */ __( 'New %s', 'nexoforge' ), $kind ) ) . '</span>';
+			return $this->title_html( $title, $applied ?: null ) . '<br /><span class="description">' . esc_html( sprintf( /* translators: %s: type of content, for example Page. */ __( 'New %s', 'nexoforge' ), $kind ) ) . '</span>';
 		}
 		$target = get_post( (int) $data['target'] );
 		if ( ! $target ) {
@@ -188,9 +196,7 @@ final class ProposalsScreen {
 			return esc_html( sprintf( __( '#%d (no longer exists)', 'nexoforge' ), (int) $data['target'] ) );
 		}
 		$title = '' !== get_the_title( $target ) ? get_the_title( $target ) : __( '(no title)', 'nexoforge' );
-		$edit  = current_user_can( 'edit_post', $target->ID ) ? get_edit_post_link( $target->ID, 'raw' ) : null;
-		$name  = $edit ? '<a href="' . esc_url( $edit ) . '">' . esc_html( $title ) . '</a>' : esc_html( $title );
-		return $name . '<br /><span class="description">' . esc_html( $kind ) . '</span>';
+		return $this->title_html( $title, $target ) . '<br /><span class="description">' . esc_html( $kind ) . '</span>';
 	}
 
 	private function operation_label( string $operation ): string {
@@ -227,18 +233,28 @@ final class ProposalsScreen {
 	private function render_actions( WP_Post $proposal, array $data, string $status ): void {
 		$id = $proposal->ID;
 		$this->render_links( $data, true, $id );
-		if ( Proposals::STALE === $status ) {
+		if ( Proposals::APPLYING === $status ) {
+			echo '<p class="description">' . esc_html( Review::applying_message() ) . '</p>';
+			if ( Proposals::CREATE === $data['operation'] ) {
+				$this->render_approve( $id, $data ); // looks for the page this proposal made and finishes recording it; never creates another
+			}
+		} elseif ( Proposals::STALE === $status ) {
 			echo '<p class="description">' . esc_html__( 'The page changed after this proposal was made, so it cannot be approved. Reject it and ask the AI to prepare it again.', 'nexoforge' ) . '</p>';
 		} else {
-			$this->form_open( 'approve_proposal', $id );
-			$confirm = Proposals::DELETE === $data['operation'] ? ' onclick="' . esc_attr( 'return confirm(' . wp_json_encode( __( 'Move this page to the trash?', 'nexoforge' ) ) . ');' ) . '"' : '';
-			printf( '<button type="submit" class="button button-primary"%s>%s</button></form>', $confirm, esc_html__( 'Approve', 'nexoforge' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the attribute is escaped above.
+			$this->render_approve( $id, $data );
 		}
 		echo '<details class="nexoforge-reject"><summary>' . esc_html__( 'Reject…', 'nexoforge' ) . '</summary>';
 		$this->form_open( 'reject_proposal', $id );
 		echo '<p><label>' . esc_html__( 'Comment for the AI (optional)', 'nexoforge' ) . '<br />'
 			. '<textarea name="comment" rows="3" maxlength="' . esc_attr( (string) Proposals::MAX_COMMENT ) . '" class="large-text"></textarea></label></p>'
 			. '<button type="submit" class="button">' . esc_html__( 'Reject', 'nexoforge' ) . '</button></form></details>';
+	}
+
+	/** @param array<string,mixed> $data */
+	private function render_approve( int $id, array $data ): void {
+		$this->form_open( 'approve_proposal', $id );
+		$confirm = Proposals::DELETE === $data['operation'] ? ' onclick="' . esc_attr( 'return confirm(' . wp_json_encode( __( 'Move this page to the trash?', 'nexoforge' ) ) . ');' ) . '"' : '';
+		printf( '<button type="submit" class="button button-primary"%s>%s</button></form>', $confirm, esc_html__( 'Approve', 'nexoforge' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the attribute is escaped above.
 	}
 
 	/**

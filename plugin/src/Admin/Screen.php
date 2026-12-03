@@ -45,6 +45,8 @@ final class Screen {
 			'dashicons-rest-api',
 			80
 		);
+		// The first submenu, with its own plain label: otherwise WordPress copies the parent's title (bubble included) into it.
+		add_submenu_page( self::SLUG, __( 'NexoForge', 'nexoforge' ), esc_html__( 'NexoForge', 'nexoforge' ), 'manage_options', self::SLUG, array( $this, 'render' ) );
 	}
 
 	public function enqueue( string $hook ): void {

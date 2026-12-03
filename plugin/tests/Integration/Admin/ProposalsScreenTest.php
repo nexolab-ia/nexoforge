@@ -300,6 +300,54 @@ final class ProposalsScreenTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'Create page', $this->row( $html, $create ) );
 	}
 
+	public function test_a_row_in_the_applying_state_says_it_may_already_have_been_applied_and_can_be_rejected(): void {
+		$page = $this->page();
+		$id   = $this->update_for( $page );
+		( new Proposals() )->set_status( $id, Proposals::APPLYING, $this->editor );
+
+		$row = $this->row( $this->render( $this->editor ), $id );
+
+		$this->assertNotSame( '', $row, 'listed under Pending: it needs a person' );
+		$this->assertStringContainsString( 'may already have been applied', $row );
+		$this->assertStringContainsString( 'check the page', strtolower( $row ) );
+		$this->assertStringNotContainsString( 'nexoforge_approve_proposal', $row, 'an update is never approved twice' );
+		$this->assertStringContainsString( 'nexoforge_reject_proposal', $row );
+		$this->assertSame( '', $this->row( $this->render( $this->editor, array( 'status' => 'stale' ) ), $id ) );
+	}
+
+	public function test_a_new_page_in_the_applying_state_can_be_approved_again_to_finalize(): void {
+		$id = $this->proposal( array( 'operation' => 'create', 'type' => 'page', 'title' => 'Fin', 'status' => 'draft' ) );
+		( new Proposals() )->set_status( $id, Proposals::APPLYING, $this->editor );
+
+		$row = $this->row( $this->render( $this->editor ), $id );
+
+		$this->assertStringContainsString( 'nexoforge_approve_proposal', $row, 'the retry looks for the page it made and finalizes' );
+	}
+
+	public function test_the_bubble_says_500_plus_when_the_scan_limit_was_hit(): void {
+		$page = $this->page();
+		$this->update_for( $page );
+		$this->update_for( $page );
+		$this->update_for( $page );
+		add_filter( 'nexoforge_proposal_scan_limit', static fn() => 2 );
+		Review::flush_cache();
+		wp_set_current_user( $this->editor );
+
+		$this->assertStringContainsString( '<span class="awaiting-mod">2+</span>', ProposalsScreen::bubble() );
+	}
+
+	public function test_the_first_submenu_of_nexoforge_is_plain_and_the_bubble_only_sits_on_the_parent_and_proposals(): void {
+		$this->update_for( $this->page() );
+
+		$items = $this->menus_for( $this->admin )['submenu']['nexoforge'];
+
+		$this->assertSame( 'NexoForge', $items[0][0], 'no bubble copied from the parent' );
+		$this->assertSame( 'nexoforge', $items[0][2] );
+		$this->assertSame( ProposalsScreen::SLUG, $items[1][2] );
+		$this->assertStringContainsString( 'awaiting-mod', $items[1][0] );
+		$this->assertCount( 2, $items );
+	}
+
 	public function test_a_stale_row_can_only_be_rejected(): void {
 		$page = $this->page();
 		$id   = $this->update_for( $page );

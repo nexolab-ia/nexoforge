@@ -182,6 +182,7 @@ final class ReviewTest extends WP_UnitTestCase {
 		$data = ( new Proposals() )->data( $this->fresh( $id ) );
 		$this->assertSame( array( 'approved', $this->editor ), array( $data['status'], $data['reviewer'] ) );
 		$this->assertNotSame( '', $data['reviewed_at'] );
+		$this->assertSame( $page->ID, $data['applied'], 'the decided list links to the page that changed' );
 	}
 
 	public function test_approving_a_title_only_update_leaves_the_content_alone(): void {
@@ -274,6 +275,7 @@ final class ReviewTest extends WP_UnitTestCase {
 		$this->assertCount( 1, $snaps );
 		$this->assertSame( self::LIVE, $snaps[0]->post_content );
 		$this->assertSame( 'approved', $this->status( $id ) );
+		$this->assertSame( $page->ID, ( new Proposals() )->data( $this->fresh( $id ) )['applied'] );
 	}
 
 	public function test_a_deletion_is_decided_by_those_who_may_delete_the_page(): void {
@@ -310,6 +312,7 @@ final class ReviewTest extends WP_UnitTestCase {
 		$this->assertSame( array( self::LIVE, 'Live title' ), array( $now->post_content, $now->post_title ) );
 		$this->assertCount( 2, ( new Snapshots() )->for_post( $page->ID ), 'the state before the rollback was saved too' );
 		$this->assertSame( 'approved', $this->status( $id ) );
+		$this->assertSame( $page->ID, ( new Proposals() )->data( $this->fresh( $id ) )['applied'] );
 	}
 
 	public function test_a_rollback_whose_snapshot_is_gone_is_refused_and_nothing_changes(): void {
@@ -438,21 +441,261 @@ final class ReviewTest extends WP_UnitTestCase {
 		$this->assertCount( 1, ( new Snapshots() )->for_post( $page->ID ) );
 	}
 
-	public function test_the_lock_is_released_after_every_outcome(): void {
-		$page = $this->page();
-		$ok   = $this->update_for( $page );
-		$this->approve_as( $this->editor, $ok );
-		$key = Lock::for_target( $page->ID );
-		$token = Lock::acquire( $key );
-		$this->assertNotNull( $token, 'free after a successful approval' );
-		Lock::release( $key, $token );
-
-		$stale = $this->update_for( $this->page() );
-		$this->approve_as( $this->author, $stale ); // refused: forbidden
-		$stale_page = (int) ( new Proposals() )->data( ( new Proposals() )->find( $stale ) )['target'];
-		$token      = Lock::acquire( Lock::for_target( $stale_page ) );
-		$this->assertNotNull( $token, 'free after a refusal' );
+	private function assertLockFree( int $page_id, string $why ): void {
+		$token = Lock::acquire( Lock::for_target( $page_id ) );
+		$this->assertNotNull( $token, 'the lock is free after: ' . $why );
+		Lock::release( Lock::for_target( $page_id ), $token );
 	}
+
+	public function test_the_lock_is_released_after_every_outcome(): void {
+		// success
+		$page = $this->page();
+		$this->assertNotWPError( $this->approve_as( $this->editor, $this->update_for( $page ) ) );
+		$this->assertLockFree( $page->ID, 'a successful approval' );
+
+		// forbidden
+		$page = $this->page();
+		$this->assertWPError( $this->approve_as( $this->author, $this->update_for( $page ) ) );
+		$this->assertLockFree( $page->ID, 'a refusal for lack of permission' );
+
+		// stale
+		$page  = $this->page();
+		$id    = $this->update_for( $page );
+		wp_update_post( wp_slash( array( 'ID' => $page->ID, 'post_content' => 'edited meanwhile' ) ) );
+		$this->assertSame( 'nexoforge_proposal_stale', $this->approve_as( $this->editor, $id )->get_error_code() );
+		$this->assertLockFree( $page->ID, 'a stale refusal' );
+
+		// failed apply: the snapshot to restore is gone (WP_Error from the rollback)
+		$page = $this->page();
+		wp_set_current_user( $this->admin );
+		$snapshot = ( new Snapshots() )->take( $page->ID, 'update' );
+		$id       = $this->proposal( array( 'operation' => 'rollback', 'target' => $page, 'snapshot_id' => $snapshot ) );
+		wp_delete_post( $snapshot, true );
+		$this->assertSame( 'nexoforge_proposal_snapshot_missing', $this->approve_as( $this->editor, $id )->get_error_code() );
+		$this->assertLockFree( $page->ID, 'a failed rollback' );
+
+		// failed apply: the writer is refused the write (WP_Error from the writer)
+		$page = $this->page();
+		$id   = $this->update_for( $page );
+		add_filter( 'wp_insert_post_empty_content', '__return_true' );
+		$result = $this->approve_as( $this->editor, $id );
+		remove_filter( 'wp_insert_post_empty_content', '__return_true' );
+		$this->assertWPError( $result, 'the writer refused the write' );
+		$this->assertLockFree( $page->ID, 'a failed writer' );
+
+		// already decided
+		$page = $this->page();
+		$id   = $this->update_for( $page );
+		$this->approve_as( $this->editor, $id );
+		$this->assertSame( 'nexoforge_proposal_decided', $this->approve_as( $this->editor, $id )->get_error_code() );
+		$this->assertLockFree( $page->ID, 'an already decided refusal' );
+
+		// applying state
+		$page = $this->page();
+		$id   = $this->update_for( $page );
+		( new Proposals() )->set_status( $id, Proposals::APPLYING, $this->editor );
+		$this->assertSame( 'nexoforge_proposal_applying', $this->approve_as( $this->editor, $id )->get_error_code() );
+		$this->assertLockFree( $page->ID, 'an applying-state refusal' );
+
+		// exception inside the apply
+		$page  = $this->page();
+		$id    = $this->update_for( $page );
+		$throw = static function () { throw new \RuntimeException( 'apply blew up' ); };
+		add_action( 'pre_post_update', $throw );
+		try {
+			$this->approve_as( $this->editor, $id );
+			$this->fail( 'the exception must reach the caller' );
+		} catch ( \RuntimeException $e ) {
+			$this->assertSame( 'apply blew up', $e->getMessage() );
+		} finally {
+			remove_action( 'pre_post_update', $throw );
+		}
+		$this->assertLockFree( $page->ID, 'an exception thrown inside the apply' );
+		$this->assertSame( 'applying', $this->status( $id ), 'and the marker stays: the apply may have happened' );
+
+		// reject, also refused when already decided
+		$page = $this->page();
+		$id   = $this->update_for( $page );
+		wp_set_current_user( $this->editor );
+		( new Review() )->reject( $id );
+		( new Review() )->reject( $id );
+		$this->assertLockFree( $page->ID, 'rejections' );
+	}
+
+	/* ---------- an approval never applies twice (applying marker) ---------- */
+
+	/** Makes persisting a meta key with one value fail, as a database error after the page was written would. */
+	private function fail_meta( string $key, string $value, bool $throw = false ): callable {
+		$filter = static function ( $check, $object_id, $meta_key, $meta_value ) use ( $key, $value, $throw ) {
+			if ( $meta_key === '_nexoforge_proposal_' . $key && $meta_value === $value ) {
+				if ( $throw ) {
+					throw new \RuntimeException( 'connection lost' );
+				}
+				return false;
+			}
+			return $check;
+		};
+		add_filter( 'update_post_metadata', $filter, 10, 4 );
+		return static fn() => remove_filter( 'update_post_metadata', $filter, 10 );
+	}
+
+	private function pages_titled( string $title ): int {
+		return count( get_posts( array( 'post_type' => 'page', 'post_status' => 'any', 'title' => $title, 'numberposts' => -1 ) ) );
+	}
+
+	public function test_a_failure_recording_the_approval_of_a_new_page_does_not_let_a_retry_create_a_second_page(): void {
+		$id      = $this->create_for( 'page', 'draft', 'Once only' );
+		$restore = $this->fail_meta( 'status', 'approved' );
+
+		$first = $this->approve_as( $this->editor, $id );
+
+		$this->assertWPError( $first );
+		$this->assertSame( 'nexoforge_proposal_not_recorded', $first->get_error_code() );
+		$this->assertSame( 1, $this->pages_titled( 'Once only' ), 'the page exists' );
+		$this->assertSame( 'applying', $this->status( $id ) );
+		$restore();
+
+		$retry = $this->approve_as( $this->editor2, $id );
+
+		$this->assertNotWPError( $retry, 'the retry finds the page this proposal made and finalizes' );
+		$this->assertSame( 1, $this->pages_titled( 'Once only' ), 'no second page' );
+		$data = ( new Proposals() )->data( $this->fresh( $id ) );
+		$page = get_posts( array( 'post_type' => 'page', 'post_status' => 'any', 'title' => 'Once only', 'numberposts' => 1 ) )[0];
+		$this->assertSame( array( 'approved', $page->ID, $page->ID ), array( $data['status'], $data['applied'], $retry['id'] ) );
+		$this->assertSame( (string) $id, get_post_meta( $page->ID, Proposals::ORIGIN_META, true ), 'the page carries the proposal id, written in the same insert' );
+		$this->assertSame( self::PROPOSED, $page->post_content );
+	}
+
+	public function test_an_exception_after_the_page_was_created_leaves_the_marker_and_a_retry_finalizes(): void {
+		$id      = $this->create_for( 'page', 'draft', 'Crash once' );
+		$restore = $this->fail_meta( 'status', 'approved', true );
+		try {
+			$this->approve_as( $this->editor, $id );
+			$this->fail( 'expected the exception' );
+		} catch ( \RuntimeException $e ) {
+			$this->assertSame( 'connection lost', $e->getMessage() );
+		}
+		$restore();
+		$this->assertSame( 'applying', $this->status( $id ) );
+		$this->assertSame( 1, $this->pages_titled( 'Crash once' ) );
+
+		$this->assertNotWPError( $this->approve_as( $this->editor, $id ) );
+
+		$this->assertSame( 1, $this->pages_titled( 'Crash once' ) );
+		$this->assertSame( 'approved', $this->status( $id ) );
+	}
+
+	public function test_a_failure_recording_an_update_refuses_the_retry_and_never_applies_it_twice(): void {
+		$page    = $this->page();
+		$id      = $this->update_for( $page );
+		$restore = $this->fail_meta( 'status', 'approved' );
+
+		$first = $this->approve_as( $this->editor, $id );
+		$restore();
+
+		$this->assertSame( 'nexoforge_proposal_not_recorded', $first->get_error_code() );
+		$this->assertSame( self::PROPOSED, $this->fresh( $page->ID )->post_content, 'it was applied' );
+		$retry = $this->approve_as( $this->editor2, $id );
+		$this->assertWPError( $retry );
+		$this->assertSame( 'nexoforge_proposal_applying', $retry->get_error_code() );
+		$this->assertStringContainsString( 'may already have been applied', $retry->get_error_message() );
+		$this->assertCount( 1, ( new Snapshots() )->for_post( $page->ID ), 'not applied (or snapshotted) again' );
+		$this->assertSame( 'applying', $this->status( $id ) );
+
+		wp_set_current_user( $this->editor );
+		$this->assertTrue( ( new Review() )->reject( $id, 'checked' ), 'a reviewer can still close it' );
+		$this->assertSame( 'rejected', $this->status( $id ) );
+	}
+
+	public function test_a_failure_recording_the_applied_page_is_reported(): void {
+		$page    = $this->page();
+		$id      = $this->update_for( $page );
+		$restore = $this->fail_meta( 'applied', (string) $page->ID );
+
+		$result = $this->approve_as( $this->editor, $id );
+		$restore();
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'nexoforge_proposal_not_recorded', $result->get_error_code() );
+		$this->assertSame( 'applying', $this->status( $id ) );
+	}
+
+	public function test_when_the_applying_marker_cannot_be_stored_nothing_is_applied(): void {
+		$page    = $this->page();
+		$id      = $this->update_for( $page );
+		$restore = $this->fail_meta( 'status', 'applying' );
+
+		$result = $this->approve_as( $this->editor, $id );
+		$restore();
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'nexoforge_proposal_not_recorded', $result->get_error_code() );
+		$this->assertSame( self::LIVE, $this->fresh( $page->ID )->post_content );
+		$this->assertCount( 0, ( new Snapshots() )->for_post( $page->ID ) );
+		$this->assertSame( 'pending', $this->status( $id ) );
+	}
+
+	public function test_an_applying_new_page_without_its_page_is_refused_not_created_again(): void {
+		$id = $this->create_for( 'page', 'draft', 'Maybe in flight' );
+		( new Proposals() )->set_status( $id, Proposals::APPLYING, $this->editor );
+
+		$result = $this->approve_as( $this->editor, $id );
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'nexoforge_proposal_applying', $result->get_error_code() );
+		$this->assertSame( 0, $this->pages_titled( 'Maybe in flight' ) );
+		$this->assertSame( 'applying', $this->status( $id ) );
+	}
+
+	public function test_a_clean_failure_of_the_apply_puts_the_proposal_back_to_pending(): void {
+		$page = $this->page();
+		wp_set_current_user( $this->admin );
+		$snapshot = ( new Snapshots() )->take( $page->ID, 'update' );
+		$id       = $this->proposal( array( 'operation' => 'rollback', 'target' => $page, 'snapshot_id' => $snapshot ) );
+		wp_delete_post( $snapshot, true );
+
+		$this->assertWPError( $this->approve_as( $this->editor, $id ) );
+
+		$this->assertSame( 'pending', $this->status( $id ), 'nothing was applied, so it can be tried again' );
+	}
+
+	/* ---------- a lock taken over during a slow apply ---------- */
+
+	public function test_a_lock_taken_over_during_an_apply_cannot_make_a_stale_proposal_apply(): void {
+		global $wpdb;
+		$page   = $this->page();
+		$first  = $this->update_for( $page );
+		$second = $this->update_for( $page, array( 'prepared' => new PreparedContent( '<!-- wp:paragraph --><p>SECOND</p><!-- /wp:paragraph -->' ) ) );
+		$self   = $this;
+		$done   = false;
+		$hook   = static function ( $meta_id, $post_id, $key, $value ) use ( &$hook, &$done, $self, $first, $second, $wpdb, $page ) {
+			if ( $done || $post_id !== $first || '_nexoforge_proposal_status' !== $key || 'applying' !== $value ) {
+				return;
+			}
+			$done = true;
+			remove_action( 'updated_post_meta', $hook, 10 );
+			remove_action( 'added_post_meta', $hook, 10 );
+			// The first request is "slow": its lock expires and another reviewer takes it over and applies the second proposal.
+			$wpdb->update( $wpdb->options, array( 'option_value' => 'old|' . ( time() - 1 ) ), array( 'option_name' => Lock::OPTION_PREFIX . Lock::for_target( $page->ID ) ) );
+			$self->takeover_result = $self->approve_as( $self->editor2, $second );
+			wp_set_current_user( $self->editor );
+		};
+		add_action( 'updated_post_meta', $hook, 10, 4 );
+		add_action( 'added_post_meta', $hook, 10, 4 );
+
+		$result = $this->approve_as( $this->editor, $first );
+
+		$this->assertTrue( $done, 'the takeover happened during the apply' );
+		$this->assertNotWPError( $this->takeover_result, 'the second reviewer applied theirs' );
+		$this->assertWPError( $result );
+		$this->assertSame( 'nexoforge_proposal_stale', $result->get_error_code(), 'the strict writer refused the stale proposal' );
+		$this->assertStringContainsString( 'SECOND', $this->fresh( $page->ID )->post_content, 'the takeover winner is kept' );
+		$this->assertSame( 'stale', $this->status( $first ) );
+		$this->assertSame( 'approved', $this->status( $second ) );
+	}
+
+	/** @var mixed Set by the takeover test's hook. */
+	public $takeover_result = null;
 
 	public function test_a_lock_that_was_never_released_expires(): void {
 		global $wpdb;
@@ -620,24 +863,62 @@ final class ReviewTest extends WP_UnitTestCase {
 		( new Proposals() )->set_status( $decided, Proposals::REJECTED, $this->admin );
 		Review::flush_cache();
 
-		$this->assertSame( 1, Review::pending_count( $this->editor ) );
-		$this->assertNotSame( 0, $pending );
+		$this->assertSame( 2, Review::pending_count( $this->editor ), 'the pending one, and the one whose page changed: the bubble does not hash content, the list page tells them apart' );
+		$this->assertSame( 'pending', Review::effective_status( ( new Proposals() )->find( $pending ) ) );
+		$this->assertSame( 'stale', Review::effective_status( ( new Proposals() )->find( $changed ) ) );
 	}
 
-	public function test_the_counter_is_cached_for_the_request_and_refreshed_by_a_decision(): void {
-		$a = $this->update_for( $this->page() );
+	public function test_the_counter_flags_when_the_scan_limit_was_hit_instead_of_under_reporting(): void {
+		$page = $this->page();
+		$this->update_for( $page );
+		$this->update_for( $page );
+		$this->update_for( $page );
+		$this->assertFalse( Review::pending_capped( $this->editor ) );
+
+		$limit = static fn() => 2;
+		add_filter( 'nexoforge_proposal_scan_limit', $limit );
+		Review::flush_cache();
+
+		$this->assertTrue( Review::pending_capped( $this->editor ), 'three pending, two scanned: there may be more' );
+		$this->assertSame( 2, Review::pending_count( $this->editor ) );
+		wp_set_current_user( $this->editor );
+		$this->assertStringContainsString( '2+', \NexoForge\Admin\ProposalsScreen::bubble() );
+		remove_filter( 'nexoforge_proposal_scan_limit', $limit );
+		Review::flush_cache();
+		$this->assertStringNotContainsString( '+', \NexoForge\Admin\ProposalsScreen::bubble() );
+		$this->assertSame( 3, Review::pending_count( $this->editor ) );
+	}
+
+	public function test_the_counter_is_kept_for_a_minute_and_any_create_or_decision_invalidates_it(): void {
+		$page = $this->page();
+		$a    = $this->update_for( $page );
 		$this->assertSame( 1, Review::pending_count( $this->editor ) );
-		$second = $this->page( 'page', 0, self::LIVE, 'publish', 'Second' );
-		wp_set_current_user( $this->ai );
-		( new Proposals() )->create( array( 'operation' => 'update', 'target' => $second, 'prepared' => new PreparedContent( self::PROPOSED ) ) ); // not through the helper: it flushes the cache
+
 		Review::$queries = 0;
-		$this->assertSame( 1, Review::pending_count( $this->editor ), 'cached: the second proposal is not counted yet' );
-		$this->assertSame( 0, Review::$queries, 'and no query was made' );
+		$this->assertSame( 1, Review::pending_count( $this->editor ) );
+		$this->assertSame( 0, Review::$queries, 'served from the transient' );
+		$this->assertNotFalse( get_transient( Review::transient_key( $this->editor ) ) );
+
+		$this->update_for( $this->page( 'page', 0, self::LIVE, 'publish', 'Other' ) );
+		Review::$queries = 0;
+		$this->assertSame( 2, Review::pending_count( $this->editor ), 'a new proposal invalidates it' );
+		$this->assertSame( 1, Review::$queries );
 
 		wp_set_current_user( $this->editor );
-		( new Review() )->reject( $a, '' );
+		( new Review() )->reject( $a );
+		Review::$queries = 0;
+		$this->assertSame( 1, Review::pending_count( $this->editor ), 'so does a decision' );
+		$this->assertSame( 1, Review::$queries );
 
-		$this->assertSame( 1, Review::pending_count( $this->editor ), 'a decision flushes the cache: the new proposal shows, the rejected one does not' );
+		( new Proposals() )->set_status( ( new Proposals() )->list( array( 'status' => 'pending' ) )[0]->ID, Proposals::STALE );
+		$this->assertSame( 0, Review::pending_count( $this->editor ), 'and marking one stale' );
+	}
+
+	public function test_the_counter_includes_proposals_stuck_in_the_applying_state(): void {
+		$id = $this->update_for( $this->page() );
+		( new Proposals() )->set_status( $id, Proposals::APPLYING, $this->editor );
+
+		$this->assertSame( 1, Review::pending_count( $this->editor ) );
 	}
 
 	public function test_the_counter_is_cached_per_user(): void {
