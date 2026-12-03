@@ -1669,3 +1669,15 @@ msgstr ""
 #: src/Snapshots/Snapshots.php:179
 msgid "The snapshot has no usable status, so the content was restored as a draft."
 msgstr ""
+
+#: src/Proposals/Proposals.php
+msgid "The proposal could not be updated in the database. Check the page, then try again or reject the proposal."
+msgstr ""
+
+#: src/Proposals/Review.php
+msgid "This approval may already have been applied, so it was not applied again. Check the page, then reject this proposal; for a new page you can approve it again to finish recording it."
+msgstr ""
+
+#: src/Proposals/Review.php
+msgid "An earlier approval had already created this page, so nothing was created again; the proposal is now marked as approved."
+msgstr ""

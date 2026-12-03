@@ -1668,3 +1668,15 @@ msgstr "La instantánea estaba en la papelera, así que el contenido se restaur�
 #: src/Snapshots/Snapshots.php:179
 msgid "The snapshot has no usable status, so the content was restored as a draft."
 msgstr "La instantánea no tiene un estado válido, así que el contenido se restauró como borrador."
+
+#: src/Proposals/Proposals.php
+msgid "The proposal could not be updated in the database. Check the page, then try again or reject the proposal."
+msgstr "No se pudo actualizar la propuesta en la base de datos. Revisa la página y vuelve a intentarlo o rechaza la propuesta."
+
+#: src/Proposals/Review.php
+msgid "This approval may already have been applied, so it was not applied again. Check the page, then reject this proposal; for a new page you can approve it again to finish recording it."
+msgstr "Es posible que esta aprobación ya se haya aplicado, así que no se aplicó de nuevo. Revisa la página y luego rechaza esta propuesta; si es una página nueva, puedes aprobarla otra vez para terminar de registrarla."
+
+#: src/Proposals/Review.php
+msgid "An earlier approval had already created this page, so nothing was created again; the proposal is now marked as approved."
+msgstr "Una aprobación anterior ya había creado esta página, así que no se creó otra; la propuesta ahora figura como aprobada."
