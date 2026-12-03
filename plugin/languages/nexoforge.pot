@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-03T18:39:35+00:00\n"
+"POT-Creation-Date: 2026-12-03T19:12:46+00:00\n"
 "Project-Id-Version: NexoForge – AI connector for Divi 5 0.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nexoforge\n"
 "X-Domain: nexoforge\n"
@@ -1042,7 +1042,7 @@ msgid "Get proposal"
 msgstr ""
 
 #: src/Proposals/Abilities.php:49
-msgid "Returns one of your proposals: status, what it does, your reason, the reviewer and their comment, and the content tree you proposed (to correct it and send again)."
+msgid "Returns one of your proposals: status, what it does, your reason, the reviewer and their comment, and the content tree you proposed (to correct it and send again). It also returns preview_url, the link where a person previews the proposal rendered with Divi without applying anything (give it to the user so they can review it), and summary, the list of what the proposal changes against the current page: added, removed, changed and moved modules, each with its path and, for a change, the attribute with its before and after."
 msgstr ""
 
 #: src/Proposals/Abilities.php:53
@@ -1053,82 +1053,343 @@ msgstr ""
 msgid "Only the AI user can read proposals."
 msgstr ""
 
-#: src/Proposals/Proposals.php:65
+#: src/Proposals/Diff.php:164
+msgid "No changes."
+msgstr ""
+
+#. translators: 1: attribute (for example "text" or "background color"), 2: the new value.
+#: src/Proposals/Diff.php:181
+#, php-format
+msgid "%1$s added: “%2$s”"
+msgstr ""
+
+#. translators: 1: attribute (for example "text" or "background color"), 2: the previous value.
+#: src/Proposals/Diff.php:184
+#, php-format
+msgid "%1$s removed (was “%2$s”)"
+msgstr ""
+
+#. translators: 1: attribute (for example "text" or "background color"), 2: previous value, 3: new value.
+#: src/Proposals/Diff.php:187
+#, php-format
+msgid "%1$s changed from “%2$s” to “%3$s”"
+msgstr ""
+
+#: src/Proposals/Diff.php:191
+#: src/Proposals/Diff.php:200
+msgid "the page root"
+msgstr ""
+
+#. translators: 1: module (for example “Button” or “Section with 3 modules inside”), 2: where it was added, 3: position.
+#: src/Proposals/Diff.php:195
+#, php-format
+msgid "Added: %1$s in %2$s (position %3$d)"
+msgstr ""
+
+#. translators: 1: module, 2: where it was, 3: position it had.
+#: src/Proposals/Diff.php:198
+#, php-format
+msgid "Removed: %1$s from %2$s (position %3$d)"
+msgstr ""
+
+#. translators: 1: module path, 2: previous position, 3: new position.
+#: src/Proposals/Diff.php:203
+#, php-format
+msgid "Moved: %1$s from position %2$d to %3$d"
+msgstr ""
+
+#. translators: 1: module path, 2: previous place, 3: previous position, 4: new place, 5: new position.
+#: src/Proposals/Diff.php:206
+#, php-format
+msgid "Moved: %1$s from %2$s (position %3$d) to %4$s (position %5$d)"
+msgstr ""
+
+#. translators: 1: module path, 2: what changed.
+#: src/Proposals/Diff.php:209
+#, php-format
+msgid "Changed: %1$s — %2$s"
+msgstr ""
+
+#. translators: 1: module (for example "Section “Hero”"), 2: number of modules inside it.
+#: src/Proposals/Diff.php:635
+#, php-format
+msgid "%1$s with %2$d module inside"
+msgid_plural "%1$s with %2$d modules inside"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Proposals/Diff.php:648
+msgid "Section"
+msgstr ""
+
+#: src/Proposals/Diff.php:650
+msgid "Row"
+msgstr ""
+
+#: src/Proposals/Diff.php:652
+msgid "Column"
+msgstr ""
+
+#: src/Proposals/Diff.php:654
+msgid "Text"
+msgstr ""
+
+#: src/Proposals/Diff.php:656
+msgid "Button"
+msgstr ""
+
+#: src/Proposals/Diff.php:658
+msgid "Heading"
+msgstr ""
+
+#: src/Proposals/Diff.php:660
+msgid "Blurb"
+msgstr ""
+
+#: src/Proposals/Diff.php:662
+msgid "Image"
+msgstr ""
+
+#: src/Proposals/Diff.php:664
+msgid "Testimonial"
+msgstr ""
+
+#: src/Proposals/Diff.php:666
+msgid "Accordion"
+msgstr ""
+
+#: src/Proposals/Diff.php:668
+msgid "Accordion item"
+msgstr ""
+
+#: src/Proposals/Diff.php:670
+msgid "Call to action"
+msgstr ""
+
+#: src/Proposals/Diff.php:672
+msgid "Divider"
+msgstr ""
+
+#: src/Proposals/Diff.php:674
+msgid "Video"
+msgstr ""
+
+#: src/Proposals/Diff.php:676
+msgid "Code"
+msgstr ""
+
+#: src/Proposals/Diff.php:688
+msgid "(mobile)"
+msgstr ""
+
+#: src/Proposals/Diff.php:688
+msgid "(tablet)"
+msgstr ""
+
+#: src/Proposals/Diff.php:691
+msgid "(hover)"
+msgstr ""
+
+#: src/Proposals/Diff.php:694
+msgid "label"
+msgstr ""
+
+#: src/Proposals/Diff.php:697
+msgid "background color"
+msgstr ""
+
+#: src/Proposals/Diff.php:700
+msgid "background image"
+msgstr ""
+
+#. translators: %s: side (top, right, bottom or left).
+#: src/Proposals/Diff.php:704
+#, php-format
+msgid "padding (%s)"
+msgstr ""
+
+#. translators: %s: side (top, right, bottom or left).
+#: src/Proposals/Diff.php:708
+#, php-format
+msgid "margin (%s)"
+msgstr ""
+
+#: src/Proposals/Diff.php:711
+msgid "button text"
+msgstr ""
+
+#: src/Proposals/Diff.php:714
+msgid "link"
+msgstr ""
+
+#: src/Proposals/Diff.php:717
+msgid "text"
+msgstr ""
+
+#: src/Proposals/Diff.php:720
+msgid "structure"
+msgstr ""
+
+#: src/Proposals/Diff.php:723
+msgid "font size"
+msgstr ""
+
+#: src/Proposals/Diff.php:726
+msgid "color"
+msgstr ""
+
+#: src/Proposals/Diff.php:735
+msgid "top"
+msgstr ""
+
+#: src/Proposals/Diff.php:737
+msgid "right"
+msgstr ""
+
+#: src/Proposals/Diff.php:739
+msgid "bottom"
+msgstr ""
+
+#: src/Proposals/Diff.php:741
+msgid "left"
+msgstr ""
+
+#. translators: %s: name of a Divi global color or variable.
+#: src/Proposals/Diff.php:750
+#, php-format
+msgid "global variable %s"
+msgstr ""
+
+#: src/Proposals/Preview.php:134
+msgid "Confirm to create the preview."
+msgstr ""
+
+#: src/Proposals/Preview.php:181
+#: src/Proposals/Preview.php:275
+msgid "Proposal preview"
+msgstr ""
+
+#: src/Proposals/Preview.php:232
+msgid "This confirmation has expired. Open the proposal’s link again."
+msgstr ""
+
+#: src/Proposals/Preview.php:276
+#: src/Proposals/Preview.php:297
+msgid "Preview of a new page"
+msgstr ""
+
+#. translators: 1: proposed title, 2: content type (for example Page).
+#: src/Proposals/Preview.php:279
+#, php-format
+msgid "The AI proposes a new page: “%1$s” (%2$s). Nothing is created on your site until you approve it. To see how it would look, a hidden draft is made for you and removed after the preview."
+msgstr ""
+
+#: src/Proposals/Preview.php:287
+msgid "View preview"
+msgstr ""
+
+#: src/Proposals/Preview.php:333
+msgid "This preview link is not valid or has expired. Open the proposal’s link again to get a new one."
+msgstr ""
+
+#: src/Proposals/Preview.php:383
+msgid "This page would be moved to the trash"
+msgstr ""
+
+#. translators: %s: page title.
+#: src/Proposals/Preview.php:386
+#, php-format
+msgid "If this proposal is approved, “%s” is moved to the trash. Nothing was deleted: this is only a preview."
+msgstr ""
+
+#: src/Proposals/Preview.php:389
+msgid "Deletion preview"
+msgstr ""
+
+#: src/Proposals/Preview.php:521
+msgid "You are not allowed to preview this proposal."
+msgstr ""
+
+#: src/Proposals/Preview.php:525
+msgid "There is nothing to preview for this proposal anymore."
+msgstr ""
+
+#: src/Proposals/Proposals.php:66
 msgid "NexoForge proposals"
 msgstr ""
 
-#: src/Proposals/Proposals.php:105
+#: src/Proposals/Proposals.php:106
 msgid "Unknown proposal operation."
 msgstr ""
 
-#: src/Proposals/Proposals.php:108
+#: src/Proposals/Proposals.php:109
 msgid "This proposal needs an existing target page."
 msgstr ""
 
-#: src/Proposals/Proposals.php:111
+#: src/Proposals/Proposals.php:112
 msgid "Unknown status for the proposal."
 msgstr ""
 
-#: src/Proposals/Proposals.php:114
+#: src/Proposals/Proposals.php:115
 msgid "A proposal to create content needs a type, a title, a status and prepared content."
 msgstr ""
 
-#: src/Proposals/Proposals.php:117
+#: src/Proposals/Proposals.php:118
 msgid "An update proposal needs a title, a status or content."
 msgstr ""
 
-#: src/Proposals/Proposals.php:120
+#: src/Proposals/Proposals.php:121
 msgid "A rollback proposal needs the snapshot to restore."
 msgstr ""
 
-#: src/Proposals/Proposals.php:225
+#: src/Proposals/Proposals.php:226
 msgid "Unknown proposal status."
 msgstr ""
 
 #. translators: %d: proposal ID.
-#: src/Proposals/Proposals.php:281
+#: src/Proposals/Proposals.php:283
 #, php-format
 msgid "Saved as proposal #%1$d. Nothing was changed on the site: a person must review and approve it first. Tell the user that proposal #%1$d is waiting for approval; list-proposals shows its status and any comment from the reviewer."
 msgstr ""
 
 #. translators: 1: content type, 2: title, 3: status.
-#: src/Proposals/Proposals.php:298
+#: src/Proposals/Proposals.php:300
 #, php-format
 msgid "Create %1$s \"%2$s\" (%3$s)."
 msgstr ""
 
 #. translators: 1: content type, 2: ID.
-#: src/Proposals/Proposals.php:301
+#: src/Proposals/Proposals.php:303
 #, php-format
 msgid "Move %1$s #%2$d to the trash."
 msgstr ""
 
 #. translators: 1: content type, 2: ID, 3: snapshot ID.
-#: src/Proposals/Proposals.php:304
+#: src/Proposals/Proposals.php:306
 #, php-format
 msgid "Restore %1$s #%2$d from snapshot #%3$d."
 msgstr ""
 
-#: src/Proposals/Proposals.php:308
+#: src/Proposals/Proposals.php:310
 msgid "content"
 msgstr ""
 
-#: src/Proposals/Proposals.php:311
+#: src/Proposals/Proposals.php:313
 msgid "title"
 msgstr ""
 
-#: src/Proposals/Proposals.php:314
+#: src/Proposals/Proposals.php:316
 msgid "status"
 msgstr ""
 
 #. translators: 1: content type, 2: ID, 3: list of what changes (content, title, status).
-#: src/Proposals/Proposals.php:317
+#: src/Proposals/Proposals.php:319
 #, php-format
 msgid "Update %1$s #%2$d: %3$s."
 msgstr ""
 
 #. translators: %d: proposal ID.
-#: src/Proposals/Proposals.php:332
+#: src/Proposals/Proposals.php:334
 #, php-format
 msgid "No proposal found with ID %d."
 msgstr ""
