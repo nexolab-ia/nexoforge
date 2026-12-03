@@ -120,8 +120,22 @@ final class StorageTest extends WP_UnitTestCase {
 			'http 127.0.0.1'                => array( 'http://127.0.0.1:8080/cb', true ),
 			'http ipv6 loopback'            => array( 'http://[::1]:8080/cb', true ),
 			'http uppercase loopback'       => array( 'http://LOCALHOST/cb', true ),
-			'private-use scheme with host'  => array( 'cursor://anysphere.cursor-retrieval/oauth/callback', true ),
+			'allow-listed scheme with host' => array( 'cursor://anysphere.cursor-retrieval/oauth/callback', true ),
+			'allow-listed scheme uppercase' => array( 'CURSOR://anysphere.cursor-retrieval/oauth/callback', true ),
 			'private-use reverse-dns scheme' => array( 'com.example.app:/cb', true ),
+			'reverse-dns scheme with host'  => array( 'io.github.some-app://callback', true ),
+			'dot-less unknown scheme'       => array( 'myapp://callback', false ),
+			'dot-less unknown scheme path'  => array( 'myapp:/cb', false ),
+			'search-ms'                     => array( 'search-ms:query=evil&crumb=location:\\\\host\\share', false ),
+			'search-ms plain'               => array( 'search-ms:query=x', false ),
+			'ms-msdt'                       => array( 'ms-msdt:/id PCWDiagnostic', false ),
+			'ms-msdt no space'              => array( 'ms-msdt:/cb', false ),
+			'intent'                        => array( 'intent://scan/#Intent;scheme=zxing;end', false ),
+			'intent plain'                  => array( 'intent:/cb', false ),
+			'ms-settings'                   => array( 'ms-settings:privacy', false ),
+			'scheme with a leading dot'     => array( '.example:/cb', false ),
+			'scheme with a trailing dot'    => array( 'com.example.:/cb', false ),
+			'scheme with an empty label'    => array( 'com..example:/cb', false ),
 			'javascript'                    => array( 'javascript:alert(1)', false ),
 			'data'                          => array( 'data:text/html,hi', false ),
 			'vbscript'                      => array( 'vbscript:msgbox(1)', false ),
@@ -136,6 +150,50 @@ final class StorageTest extends WP_UnitTestCase {
 	/** @dataProvider redirect_uris */
 	public function test_redirect_uri_policy( string $uri, bool $valid ): void {
 		$this->assertSame( $valid, ClientRepository::is_valid_redirect_uri( $uri ), $uri );
+	}
+
+	public function test_extra_private_use_schemes_can_be_allow_listed_but_never_dangerous_ones(): void {
+		$this->assertFalse( ClientRepository::is_valid_redirect_uri( 'myapp://callback' ) );
+		add_filter( 'nexoforge_oauth_allowed_redirect_schemes', static fn( $schemes ) => array_merge( $schemes, array( 'myapp', 'javascript', 'intent', 5 ) ) );
+		try {
+			$this->assertTrue( ClientRepository::is_valid_redirect_uri( 'myapp://callback' ) );
+			$this->assertTrue( ClientRepository::is_valid_redirect_uri( 'cursor://anysphere.cursor-retrieval/cb' ), 'the defaults stay' );
+			$this->assertFalse( ClientRepository::is_valid_redirect_uri( 'javascript:alert(1)' ) );
+			$this->assertFalse( ClientRepository::is_valid_redirect_uri( 'intent:/cb' ), 'the deny-list wins over the filter' );
+		} finally {
+			remove_all_filters( 'nexoforge_oauth_allowed_redirect_schemes' );
+		}
+		add_filter( 'nexoforge_oauth_allowed_redirect_schemes', '__return_empty_array' );
+		try {
+			$this->assertFalse( ClientRepository::is_valid_redirect_uri( 'cursor://anysphere.cursor-retrieval/cb' ) );
+			$this->assertTrue( ClientRepository::is_valid_redirect_uri( 'com.example.app:/cb' ), 'reverse-DNS never needs listing' );
+		} finally {
+			remove_all_filters( 'nexoforge_oauth_allowed_redirect_schemes' );
+		}
+		add_filter( 'nexoforge_oauth_allowed_redirect_schemes', static fn() => 'not-a-list' );
+		try {
+			$this->assertFalse( ClientRepository::is_valid_redirect_uri( 'cursor://x/cb' ), 'a broken filter fails closed' );
+		} finally {
+			remove_all_filters( 'nexoforge_oauth_allowed_redirect_schemes' );
+		}
+	}
+
+	public function test_stored_grant_types_round_trip_and_default_to_both(): void {
+		$repo = new ClientRepository();
+		$repo->create( 'g-both', 'B', array( 'https://app.example/cb' ), 'test' );
+		$repo->create( 'g-code', 'C', array( 'https://app.example/cb' ), 'test', array( 'authorization_code' ) );
+		$repo->create( 'g-junk', 'J', array( 'https://app.example/cb' ), 'test', array( 'password', 'implicit' ) );
+		$this->assertSame( array( 'authorization_code', 'refresh_token' ), $repo->find_stored( 'g-both' )->grant_types );
+		$this->assertSame( array( 'authorization_code' ), $repo->find_stored( 'g-code' )->grant_types );
+		$this->assertSame( array( 'authorization_code', 'refresh_token' ), $repo->find_stored( 'g-junk' )->grant_types, 'unknown grants are never stored; nothing left means the default' );
+		$this->assertTrue( $repo->find_stored( 'g-both' )->allows_grant( 'refresh_token' ) );
+		$this->assertFalse( $repo->find_stored( 'g-code' )->allows_grant( 'refresh_token' ) );
+	}
+
+	public function test_the_new_columns_exist(): void {
+		global $wpdb;
+		$this->assertContains( 'grant_types', $wpdb->get_col( 'SHOW COLUMNS FROM ' . Schema::clients_table() ) ); // phpcs:ignore
+		$this->assertContains( 'grace_used', $wpdb->get_col( 'SHOW COLUMNS FROM ' . Schema::tokens_table() ) ); // phpcs:ignore
 	}
 
 	public function test_clients_source_has_no_default(): void {

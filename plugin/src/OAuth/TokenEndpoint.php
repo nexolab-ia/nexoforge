@@ -116,8 +116,9 @@ final class TokenEndpoint {
 		if ( ! preg_match( self::VERIFIER_PATTERN, $verifier ) ) {
 			return $this->error( 'invalid_request', 'code_verifier must be 43-128 characters from [A-Za-z0-9-._~].' );
 		}
-		$clients = new ClientRepository();
-		if ( null === $clients->find( $client_id ) ) {
+		// Stored clients only: this endpoint is unauthenticated and must never make the server fetch a URL.
+		$client = ( new ClientRepository() )->find_stored( $client_id );
+		if ( null === $client ) {
 			return $this->error( 'invalid_client', 'Unknown client.', 401 );
 		}
 
@@ -148,12 +149,16 @@ final class TokenEndpoint {
 		}
 		// Consume + issue are one unit: if issuing fails the code is not burned and the client can retry.
 		// A code has no retry grace: a second use is always treated as a leak.
-		return $this->store->transaction( function () use ( $row ): \WP_REST_Response {
+		return $this->store->transaction( function () use ( $row, $client ): \WP_REST_Response {
 			if ( ! $this->store->consume( (int) $row['id'] ) ) {
 				$this->store->revoke_family( (string) $row['family_id'] );
 				return $this->error( 'invalid_grant', 'The authorization code was already used.' );
 			}
-			return $this->issue( $row, (string) $row['scope'] );
+			// A client that did not register the refresh_token grant gets no refresh token, and the scope says so.
+			$scope = $client->allows_grant( 'refresh_token' )
+				? (string) $row['scope']
+				: implode( ' ', array_diff( explode( ' ', (string) $row['scope'] ), array( Endpoints::SCOPE_OFFLINE ) ) );
+			return $this->issue( $row, $scope );
 		} );
 	}
 
@@ -164,24 +169,31 @@ final class TokenEndpoint {
 		if ( null === $client_id || null === $token ) {
 			return $this->error( 'invalid_request', 'client_id and refresh_token are required.' );
 		}
-		if ( null === ( new ClientRepository() )->find( $client_id ) ) {
+		$client = ( new ClientRepository() )->find_stored( $client_id );
+		if ( null === $client ) {
 			return $this->error( 'invalid_client', 'Unknown client.', 401 );
+		}
+		if ( ! $client->allows_grant( 'refresh_token' ) ) {
+			return $this->error( 'unauthorized_client', 'This client did not register the refresh_token grant type.' );
 		}
 
 		$row = $this->store->find( $token, TokenStore::REFRESH );
-		if ( null === $row || (int) $row['revoked'] || ! hash_equals( (string) $row['client_id'], $client_id ) ) {
+		if ( null === $row || ! hash_equals( (string) $row['client_id'], $client_id ) ) {
 			return $this->error( 'invalid_grant', 'The refresh token is invalid.' );
 		}
-		$stale = null; // Unused successors of a token that is being retried inside the grace window.
-		if ( (int) $row['used'] ) {
-			// An already-rotated token came back. If it is a prompt retry (lost response) and nothing
-			// built on it was used, replace the unused successors; otherwise the app or a thief holds
-			// a stale token: kill the family.
-			$stale = $this->store->refresh_grace_successors( $row );
-			if ( null === $stale ) {
+		if ( (int) $row['revoked'] ) {
+			if ( TokenStore::GRACE_SUPERSEDED === (int) $row['grace_used'] ) {
+				// Revoked by a grace replacement: the app never received this token, so a copy is out there.
 				$this->store->revoke_family( (string) $row['family_id'] );
-				return $this->error( 'invalid_grant', 'The refresh token was already used.' );
 			}
+			return $this->error( 'invalid_grant', 'The refresh token is invalid.' );
+		}
+		$grace = (bool) (int) $row['used'];
+		if ( $grace && null === $this->store->refresh_grace_successors( $row ) ) {
+			// An already-rotated token came back and it is not a first, prompt retry (lost response)
+			// of a token nothing was built on: the app or a thief holds a stale token.
+			$this->store->revoke_family( (string) $row['family_id'] );
+			return $this->error( 'invalid_grant', 'The refresh token was already used.' );
 		}
 		if ( (int) $row['expires_at'] < time() ) {
 			return $this->error( 'invalid_grant', 'The refresh token has expired.' );
@@ -204,12 +216,21 @@ final class TokenEndpoint {
 			$scope = implode( ' ', array_values( array_intersect( $granted, $requested ) ) );
 		}
 
-		return $this->store->transaction( function () use ( $row, $scope, $stale ): \WP_REST_Response {
-			if ( null !== $stale ) {
-				$this->store->revoke_rows( $stale );
-			} elseif ( ! $this->store->consume( (int) $row['id'] ) ) {
-				$this->store->revoke_family( (string) $row['family_id'] );
-				return $this->error( 'invalid_grant', 'The refresh token was already used.' );
+		return $this->store->transaction( function () use ( $row, $scope, $grace ): \WP_REST_Response {
+			// Losing the consume race to a concurrent request with the same unused token is the same
+			// situation as a lost response: one retry, within the window.
+			if ( ! $grace && ! $this->store->consume( (int) $row['id'] ) ) {
+				$grace = true;
+			}
+			if ( $grace ) {
+				$fresh = $this->store->find_by_id( (int) $row['id'] );
+				$stale = null === $fresh ? null : $this->store->refresh_grace_successors( $fresh );
+				// The claim is the atomic part: of two simultaneous retries only one can win it.
+				if ( null === $stale || ! $this->store->claim_grace( (int) $row['id'] ) ) {
+					$this->store->revoke_family( (string) $row['family_id'] );
+					return $this->error( 'invalid_grant', 'The refresh token was already used.' );
+				}
+				$this->store->supersede_rows( $stale );
 			}
 			return $this->issue( $row, $scope );
 		} );

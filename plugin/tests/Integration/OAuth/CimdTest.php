@@ -4,6 +4,7 @@ namespace NexoForge\Tests\Integration\OAuth;
 
 use NexoForge\OAuth\Cimd;
 use NexoForge\OAuth\ClientRepository;
+use NexoForge\OAuth\RateLimiter;
 use NexoForge\OAuth\Schema;
 use WP_UnitTestCase;
 
@@ -28,6 +29,9 @@ final class CimdTest extends WP_UnitTestCase {
 	/** @var array<string,list<string>> */
 	private array $dns = array();
 
+	/** @var callable|null Runs inside the faked HTTP call (it is where WordPress would fire `http_api_curl`). */
+	private $during_request = null;
+
 	public function set_up(): void {
 		parent::set_up();
 		rest_get_server();
@@ -35,6 +39,7 @@ final class CimdTest extends WP_UnitTestCase {
 		$this->calls    = array();
 		$this->response = null;
 		$this->dns      = array( self::HOST => array( '93.184.216.34' ) );
+		$this->during_request = null;
 		add_filter( 'pre_http_request', array( $this, 'fake_http' ), 10, 3 );
 		add_filter( 'nexoforge_oauth_cimd_resolve_host', array( $this, 'fake_dns' ), 10, 2 );
 	}
@@ -43,6 +48,8 @@ final class CimdTest extends WP_UnitTestCase {
 		remove_filter( 'pre_http_request', array( $this, 'fake_http' ), 10 );
 		remove_filter( 'nexoforge_oauth_cimd_resolve_host', array( $this, 'fake_dns' ), 10 );
 		remove_all_filters( 'nexoforge_oauth_cimd_allow_private' );
+		remove_all_filters( 'http_api_curl' );
+		Cimd::reset_seams();
 		$this->tear_down_oauth();
 		parent::tear_down();
 	}
@@ -50,6 +57,9 @@ final class CimdTest extends WP_UnitTestCase {
 	/** @param mixed $pre */
 	public function fake_http( $pre, array $args, string $url ) {
 		$this->calls[] = array( 'url' => $url, 'args' => $args );
+		if ( null !== $this->during_request ) {
+			( $this->during_request )( $url );
+		}
 		return $this->response ?? new \WP_Error( 'no_fake', 'no fake response set' );
 	}
 
@@ -190,6 +200,8 @@ final class CimdTest extends WP_UnitTestCase {
 			'backslash'            => array( 'https://metadata.cimd-host.test/oauth\\client.json' ),
 			'ftp'                  => array( 'ftp://metadata.cimd-host.test/oauth/client.json' ),
 			'too long'             => array( 'https://metadata.cimd-host.test/' . str_repeat( 'a', 200 ) ),
+			'trailing dot host'    => array( 'https://metadata.cimd-host.test./oauth/client.json' ),
+			'trailing dot + port'  => array( 'https://metadata.cimd-host.test.:443/oauth/client.json' ),
 		);
 	}
 
@@ -550,5 +562,333 @@ final class CimdTest extends WP_UnitTestCase {
 		$consent = $this->authorize( $this->auth_params( $pkce['challenge'], array( 'client_id' => self::URL, 'redirect_uri' => 'https://app.example/callback' ) ) );
 		$this->assertSame( 'page', $consent['kind'] );
 		$this->assertSame( 400, $consent['status'] );
+	}
+
+	// -- R1-003 / R3-003: who may make the server fetch ----------------------------------------------
+
+	public function test_an_unknown_client_is_only_fetched_for_a_logged_in_administrator(): void {
+		$this->respond_with( $this->document() );
+
+		wp_set_current_user( 0 );
+		$this->assertNull( $this->find(), 'anonymous' );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		$this->assertNull( $this->find(), 'logged in, but cannot manage options' );
+		$this->assertCount( 0, $this->calls );
+		$this->assertNull( $this->stored() );
+
+		wp_set_current_user( $this->admin_id );
+		$this->assertNotNull( $this->find() );
+		$this->assertCount( 1, $this->calls );
+	}
+
+	public function test_the_token_endpoint_never_fetches_an_unknown_client(): void {
+		$this->respond_with( $this->document() );
+		wp_set_current_user( 0 );
+
+		$code = $this->token_request( array( 'grant_type' => 'authorization_code', 'code' => 'x', 'client_id' => self::URL, 'redirect_uri' => 'https://app.example/callback', 'code_verifier' => str_repeat( 'a', 43 ) ) );
+		$this->assertSame( 401, $code->get_status() );
+		$this->assertSame( 'invalid_client', $code->get_data()['error'] );
+		$refresh = $this->token_request( array( 'grant_type' => 'refresh_token', 'refresh_token' => 'x', 'client_id' => self::URL ) );
+		$this->assertSame( 401, $refresh->get_status() );
+		$this->assertCount( 0, $this->calls );
+		$this->assertNull( $this->stored() );
+	}
+
+	public function test_the_token_endpoint_uses_the_stored_copy_of_a_stale_cimd_client_without_fetching(): void {
+		$this->respond_with( $this->document() );
+		$pkce = $this->pkce();
+		$over = array( 'client_id' => self::URL, 'redirect_uri' => 'https://app.example/callback' );
+		$code = $this->get_code( $pkce['challenge'], $over + array( 'scope' => 'nexoforge offline_access' ) );
+		$this->assertCount( 1, $this->calls );
+
+		$this->expire_cache( true ); // Long past freshness AND the hard bound; a fetch would now be needed.
+		wp_set_current_user( 0 );
+		$data = $this->exchange( $code, $pkce['verifier'], $over );
+		$this->assertArrayHasKey( 'refresh_token', $data, (string) wp_json_encode( $data ) );
+		$refreshed = $this->token_request( array( 'grant_type' => 'refresh_token', 'refresh_token' => $data['refresh_token'], 'client_id' => self::URL ) );
+		$this->assertSame( 200, $refreshed->get_status() );
+		$this->assertCount( 1, $this->calls, 'no fetch from the token endpoint' );
+	}
+
+	public function test_the_authorize_page_does_not_fetch_before_login_and_sends_the_user_to_wp_login(): void {
+		$this->respond_with( $this->document() );
+		wp_set_current_user( 0 );
+		$pkce   = $this->pkce();
+		$result = $this->authorize( $this->auth_params( $pkce['challenge'], array( 'client_id' => self::URL, 'redirect_uri' => 'https://app.example/callback' ) ) );
+
+		$this->assertSame( 'redirect', $result['kind'] );
+		$this->assertStringContainsString( 'wp-login.php', $result['location'] );
+		$this->assertCount( 0, $this->calls );
+		$this->assertNull( $this->stored() );
+	}
+
+	public function test_the_authorize_page_does_not_fetch_for_a_user_who_cannot_manage_options(): void {
+		$this->respond_with( $this->document() );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		$pkce   = $this->pkce();
+		$result = $this->authorize( $this->auth_params( $pkce['challenge'], array( 'client_id' => self::URL, 'redirect_uri' => 'https://app.example/callback' ) ) );
+
+		$this->assertSame( 'page', $result['kind'] );
+		$this->assertSame( 403, $result['status'] );
+		$this->assertCount( 0, $this->calls );
+	}
+
+	public function test_a_stale_stored_client_is_not_refreshed_before_login_but_is_after_it(): void {
+		$this->respond_with( $this->document() );
+		$this->find();
+		$this->expire_cache( false );
+		$pkce   = $this->pkce();
+		$params = $this->auth_params( $pkce['challenge'], array( 'client_id' => self::URL, 'redirect_uri' => 'https://app.example/callback' ) );
+
+		wp_set_current_user( 0 );
+		$this->assertSame( 'redirect', $this->authorize( $params )['kind'] );
+		$this->assertCount( 1, $this->calls, 'logged out: stored copy only' );
+
+		// The app changed its redirect URI; after login the refreshed document is what counts.
+		wp_set_current_user( $this->admin_id );
+		$this->respond_with( $this->document( array( 'redirect_uris' => array( 'https://app.example/moved' ) ) ) );
+		$result = $this->authorize( $params );
+		$this->assertCount( 2, $this->calls );
+		$this->assertSame( 'page', $result['kind'] );
+		$this->assertSame( 400, $result['status'], 'the old redirect URI is no longer registered' );
+	}
+
+	public function test_resolving_is_bounded_by_the_global_bucket_but_refreshing_a_stored_client_is_not(): void {
+		$this->respond_with( $this->document() );
+		$this->find();
+		$this->expire_cache( false );
+		for ( $i = 0; $i < Cimd::GLOBAL_LIMIT; $i++ ) {
+			RateLimiter::hit( 'cimd_all', Cimd::GLOBAL_LIMIT, Cimd::GLOBAL_WINDOW );
+		}
+		$this->assertGreaterThan( 0, RateLimiter::hit( 'cimd_all', Cimd::GLOBAL_LIMIT, Cimd::GLOBAL_WINDOW ), 'bucket is full' );
+		$calls = count( $this->calls );
+
+		$other = 'https://other.cimd-host.test/new.json';
+		$this->dns['other.cimd-host.test'] = array( '93.184.216.35' );
+		$this->respond_with( $this->document( array(), $other ) );
+		$this->assertRefused( $other );
+		$this->assertCount( $calls, $this->calls, 'a new client waits for the bucket' );
+
+		$this->respond_with( $this->document( array( 'client_name' => 'Renamed' ) ) );
+		$this->assertSame( 'Renamed', $this->find()->name, 'a stored client still refreshes' );
+		$this->assertCount( $calls + 1, $this->calls );
+	}
+
+	public function test_refreshing_a_stored_client_still_respects_the_per_host_bucket(): void {
+		$this->respond_with( $this->document() );
+		$this->find();
+		$this->expire_cache( false );
+		for ( $i = 0; $i < Cimd::HOST_LIMIT; $i++ ) {
+			RateLimiter::hit( 'cimd_host_' . self::HOST, Cimd::HOST_LIMIT, Cimd::HOST_WINDOW );
+		}
+		$calls = count( $this->calls );
+		$this->respond_with( $this->document( array( 'client_name' => 'Renamed' ) ) );
+		$this->assertSame( 'Metadata App', $this->find()->name, 'served from the stored copy while the host is limited' );
+		$this->assertCount( $calls, $this->calls );
+	}
+
+	// -- R1-004 / R3-006 / R4-002: the real resolution path and the pin -----------------------------------
+
+	private function use_real_resolver(): void {
+		remove_filter( 'nexoforge_oauth_cimd_resolve_host', array( $this, 'fake_dns' ), 10 );
+	}
+
+	public function test_dns_collects_a_and_aaaa_records_without_duplicates(): void {
+		$seen = array();
+		Cimd::seam( 'dns_get_record', static function ( $host, $type ) use ( &$seen ) {
+			$seen[] = array( $host, $type );
+			return array( array( 'ip' => '93.184.216.34' ), array( 'ipv6' => '2606:4700:4700::1111' ), array( 'ip' => '93.184.216.34' ), array( 'target' => 'alias.example' ) );
+		} );
+		$this->assertSame( array( '93.184.216.34', '2606:4700:4700::1111' ), Cimd::dns( self::HOST ) );
+		$this->assertSame( array( array( self::HOST, DNS_A | DNS_AAAA ) ), $seen );
+	}
+
+	public function test_dns_falls_back_to_gethostbynamel_and_gives_up_cleanly(): void {
+		Cimd::seam( 'dns_get_record', static fn() => array() );
+		Cimd::seam( 'gethostbynamel', static fn( $host ) => self::HOST === $host ? array( '93.184.216.34' ) : false );
+		$this->assertSame( array( '93.184.216.34' ), Cimd::dns( self::HOST ) );
+
+		Cimd::seam( 'dns_get_record', static fn() => false );
+		Cimd::seam( 'gethostbynamel', static fn() => false );
+		$this->assertSame( array(), Cimd::dns( self::HOST ) );
+	}
+
+	public function test_the_real_resolution_path_fetches_public_hosts_and_refuses_private_answers(): void {
+		$this->use_real_resolver();
+		$this->respond_with( $this->document() );
+
+		Cimd::seam( 'dns_get_record', static fn() => array( array( 'ip' => '93.184.216.34' ), array( 'ip' => '10.0.0.8' ) ) );
+		$this->assertRefused( self::URL, 'one private address poisons the answer' );
+		$this->assertCount( 0, $this->calls );
+
+		Cimd::seam( 'dns_get_record', static fn() => array() );
+		Cimd::seam( 'gethostbynamel', static fn() => array( '169.254.169.254' ) );
+		$this->assertRefused( self::URL, 'the fallback answer is checked too' );
+		$this->assertCount( 0, $this->calls );
+
+		Cimd::seam( 'dns_get_record', static fn() => array() );
+		Cimd::seam( 'gethostbynamel', static fn() => false );
+		$this->assertRefused( self::URL, 'no answer, no fetch' );
+		$this->assertCount( 0, $this->calls );
+
+		Cimd::seam( 'dns_get_record', static fn() => array( array( 'ip' => '93.184.216.34' ) ) );
+		$this->assertNotNull( $this->find() );
+		$this->assertCount( 1, $this->calls );
+	}
+
+	public function test_the_connection_is_pinned_to_the_validated_addresses_with_curlopt_resolve(): void {
+		$this->use_real_resolver();
+		Cimd::seam( 'dns_get_record', static fn() => array( array( 'ip' => '93.184.216.34' ), array( 'ipv6' => '2606:4700:4700::1111' ) ) );
+		$set = array();
+		Cimd::seam( 'curl_setopt', static function ( $handle, $option, $value ) use ( &$set ) {
+			$set[] = array( $handle, $option, $value );
+			return true;
+		} );
+		$active = array();
+		$this->during_request = function ( string $url ) use ( &$active ): void {
+			$active[] = false !== has_action( 'http_api_curl' );
+			$handle = curl_init( $url ); // The very action WordPress fires with its real handle.
+			do_action_ref_array( 'http_api_curl', array( &$handle, array(), $url ) );
+		};
+		$this->respond_with( $this->document() );
+
+		$this->assertNotNull( $this->find() );
+
+		$this->assertSame( array( true ), $active, 'the pin hook is installed for the request' );
+		$this->assertFalse( has_action( 'http_api_curl' ), 'and removed again afterwards' );
+		$this->assertCount( 1, $set );
+		$this->assertInstanceOf( \CurlHandle::class, $set[0][0] );
+		$this->assertSame( CURLOPT_RESOLVE, $set[0][1] );
+		$this->assertSame( array( self::HOST . ':443:93.184.216.34,[2606:4700:4700::1111]' ), $set[0][2] );
+	}
+
+	public function test_no_pin_is_installed_when_the_resolver_filter_supplies_the_addresses(): void {
+		$active = array();
+		$this->during_request = static function () use ( &$active ): void {
+			$active[] = has_action( 'http_api_curl' );
+		};
+		$this->respond_with( $this->document() );
+		$this->assertNotNull( $this->find() );
+		$this->assertSame( array( false ), $active );
+	}
+
+	public function test_the_fetch_is_refused_when_wordpress_will_not_use_curl(): void {
+		$this->use_real_resolver();
+		Cimd::seam( 'dns_get_record', static fn() => array( array( 'ip' => '93.184.216.34' ) ) );
+		Cimd::seam( 'curl_transport', static fn() => false );
+		$this->respond_with( $this->document() );
+
+		$this->assertRefused( self::URL, 'without cURL the pin cannot be applied, so nothing is fetched' );
+		$this->assertCount( 0, $this->calls );
+
+		Cimd::seam( 'curl_transport', static fn() => true );
+		$this->assertNotNull( $this->find() );
+	}
+
+	public function test_this_installation_uses_curl_as_the_transport(): void {
+		$this->use_real_resolver();
+		Cimd::seam( 'dns_get_record', static fn() => array( array( 'ip' => '93.184.216.34' ) ) );
+		$this->respond_with( $this->document() );
+		$this->assertNotNull( $this->find(), 'the real transport probe accepts the stack the tests run on' );
+	}
+
+	/**
+	 * Fetches `/doc.json` from a local socket through a real cURL handle that only the pin can
+	 * point there: the host name does not resolve anywhere.
+	 *
+	 * @return array{body:string,error:int,primary_ip:string,request:string}
+	 */
+	private function pinned_get( string $bind, string $pin_ip, bool $pinned = true ): array {
+		$server = @stream_socket_server( 'tcp://' . $bind . ':0', $errno, $errstr );
+		if ( false === $server ) {
+			$this->markTestSkipped( 'Cannot listen on ' . $bind . ': ' . $errstr );
+		}
+		$name = (string) stream_socket_get_name( $server, false );
+		$port = (int) substr( $name, (int) strrpos( $name, ':' ) + 1 );
+		stream_set_blocking( $server, false );
+
+		$host = 'pinned.cimd-host.test';
+		$ch   = curl_init( 'http://' . $host . ':' . $port . '/doc.json' );
+		curl_setopt_array( $ch, array( CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 6, CURLOPT_CONNECTTIMEOUT => 4 ) );
+		if ( $pinned ) {
+			( Cimd::pin_hook( $host, $port, array( $pin_ip ) ) )( $ch );
+		}
+		$multi = curl_multi_init();
+		curl_multi_add_handle( $multi, $ch );
+
+		$conn     = null;
+		$request  = '';
+		$errno    = -1;
+		$running  = 1;
+		$deadline = microtime( true ) + 8;
+		do {
+			curl_multi_exec( $multi, $running );
+			if ( null === $conn ) {
+				$accepted = @stream_socket_accept( $server, 0 );
+				if ( false !== $accepted ) {
+					$conn = $accepted;
+					stream_set_blocking( $conn, false );
+				}
+			}
+			if ( null !== $conn ) {
+				$request .= (string) fread( $conn, 4096 );
+				if ( str_contains( $request, "\r\n\r\n" ) ) {
+					fwrite( $conn, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}" );
+					fclose( $conn );
+					$conn = null;
+				}
+			}
+			while ( false !== ( $done = curl_multi_info_read( $multi ) ) ) {
+				$errno = (int) $done['result'];
+			}
+			if ( $running ) {
+				curl_multi_select( $multi, 0.05 );
+			}
+		} while ( $running && microtime( true ) < $deadline );
+
+		$result = array(
+			'body'       => (string) curl_multi_getcontent( $ch ),
+			'error'      => $errno,
+			'primary_ip' => (string) curl_getinfo( $ch, CURLINFO_PRIMARY_IP ),
+			'request'    => $request,
+		);
+		curl_multi_remove_handle( $multi, $ch );
+		curl_multi_close( $multi );
+		fclose( $server );
+		return $result;
+	}
+
+	public function test_the_pin_format_really_redirects_a_curl_connection_ipv4(): void {
+		$control = $this->pinned_get( '127.0.0.1', '127.0.0.1', false );
+		$this->assertSame( CURLE_COULDNT_RESOLVE_HOST, $control['error'], 'without the pin the name leads nowhere' );
+
+		$result = $this->pinned_get( '127.0.0.1', '127.0.0.1' );
+		$this->assertSame( 0, $result['error'], 'curl error ' . $result['error'] );
+		$this->assertSame( '{}', $result['body'] );
+		$this->assertSame( '127.0.0.1', $result['primary_ip'] );
+		$this->assertMatchesRegularExpression( '/^Host: pinned\.cimd-host\.test:\d+\r$/mi', $result['request'], 'the Host header keeps the name' );
+	}
+
+	public function test_the_pin_format_really_redirects_a_curl_connection_ipv6(): void {
+		$result = $this->pinned_get( '[::1]', '::1' );
+		$this->assertSame( 0, $result['error'], 'curl error ' . $result['error'] );
+		$this->assertSame( '{}', $result['body'] );
+		$this->assertSame( '::1', $result['primary_ip'] );
+	}
+
+	// -- R3-002: grant types from the document -----------------------------------------------------------
+
+	public function test_declared_grant_types_are_stored_and_absent_ones_default_to_both(): void {
+		$this->respond_with( $this->document() );
+		$this->assertSame( array( 'authorization_code', 'refresh_token' ), $this->find()->grant_types, 'documented default' );
+
+		$other = 'https://metadata.cimd-host.test/no-refresh.json';
+		$this->respond_with( $this->document( array( 'grant_types' => array( 'authorization_code' ) ), $other ) );
+		$this->assertSame( array( 'authorization_code' ), $this->find( $other )->grant_types );
+		$this->assertSame( 'authorization_code', $this->stored( $other )['grant_types'] );
+
+		$this->expire_cache( false );
+		$this->respond_with( $this->document( array( 'grant_types' => array( 'authorization_code', 'refresh_token' ) ), $other ) );
+		$this->assertSame( array( 'authorization_code', 'refresh_token' ), $this->find( $other )->grant_types, 'a refresh picks up the change' );
 	}
 }

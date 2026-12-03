@@ -9,9 +9,14 @@ namespace NexoForge\OAuth;
  * step is defensive:
  *
  *  - URL: https, host, a path, no fragment / userinfo / dot segments / whitespace; ≤190 chars.
+ *  - Who: only the authorize page makes the server fetch, and only after the user is logged in
+ *    and may manage options (resolve() and refresh() re-check it themselves). The token endpoint
+ *    and every unauthenticated path use stored clients only. A host written with a trailing dot is
+ *    refused outright.
  *  - Host: IP literals, numeric tricks (decimal/hex/short IPv4), single-label names and
- *    `localhost` are refused; the name is resolved here (and the answer pinned for the request
- *    when the default resolver is used) and EVERY address must be public. Loopback, private,
+ *    `localhost` are refused; the name is resolved here and the answer pinned for the request
+ *    (`CURLOPT_RESOLVE` through `http_api_curl`; the fetch is refused when cURL is not the transport
+ *    WordPress will use, since without it the pin cannot be applied) and EVERY address must be public. Loopback, private,
  *    link-local (incl. 169.254.169.254), CGNAT, multicast, reserved, documentation, NAT64, 6to4,
  *    Teredo, ULA and IPv4-mapped forms are refused. WordPress' own `wp_safe_remote_get` check
  *    runs on top. Local development opts out with the `nexoforge_oauth_cimd_allow_private` filter.
@@ -19,6 +24,8 @@ namespace NexoForge\OAuth;
  *  - Document: `client_id` equal to the URL, `redirect_uris` valid, public client only (no
  *    secret, `token_endpoint_auth_method` absent or "none", grant/response types ⊆ ours).
  *  - Rate limit: HOST_LIMIT fetches per host and GLOBAL_LIMIT overall per window; failed fetches count.
+ *    Refreshing a client that is already stored only spends the per-host budget, so a flood of new
+ *    client_ids cannot keep known clients from refreshing.
  *
  * Caching: a resolved client is stored (source `cimd`) and its freshness is kept in the
  * CACHE_OPTION. `Cache-Control: max-age` is honoured clamped to [5 min, 24 h] (1 h without it).
@@ -26,8 +33,10 @@ namespace NexoForge\OAuth;
  * 429, rate limited) the stored copy is used only while it is younger than 24 h, after which the
  * client is refused. A refetch that returns an invalid or missing document removes the client.
  *
- * Test seams: `pre_http_request` (WordPress) and the `nexoforge_oauth_cimd_resolve_host` filter,
- * which receives (null, host) and returns the list of IP addresses to use instead of DNS.
+ * Test seams: `pre_http_request` (WordPress), the `nexoforge_oauth_cimd_resolve_host` filter, which
+ * receives (null, host) and returns the list of IP addresses to use instead of DNS (no pin then),
+ * and seam(), which replaces dns_get_record, gethostbynamel, curl_setopt and the cURL transport
+ * probe so the real resolution and pin code can run in tests.
  */
 final class Cimd {
 
@@ -82,6 +91,32 @@ final class Cimd {
 		array( 'ff00::', 8 ),       // multicast
 	);
 
+	/** @var array<string,callable> */
+	private static array $seams = array();
+
+	/** Test seam: replace one of dns_get_record, gethostbynamel, curl_setopt, curl_transport (null restores it). */
+	public static function seam( string $name, ?callable $replacement ): void {
+		if ( null === $replacement ) {
+			unset( self::$seams[ $name ] );
+			return;
+		}
+		self::$seams[ $name ] = $replacement;
+	}
+
+	public static function reset_seams(): void {
+		self::$seams = array();
+	}
+
+	/** True when the current user may make the server fetch a client metadata document. */
+	private static function may_fetch(): bool {
+		return is_user_logged_in() && current_user_can( 'manage_options' );
+	}
+
+	/** Whether `$client_id` is an https URL that could be a CIMD client_id (no network use). */
+	public static function is_client_id_url( string $client_id ): bool {
+		return str_starts_with( strtolower( $client_id ), 'https://' ) && null !== self::parse_url( $client_id );
+	}
+
 	public function register(): void {
 		add_filter( ClientRepository::RESOLVE_FILTER, array( $this, 'resolve' ), 10, 2 );
 		add_filter( ClientRepository::REFRESH_FILTER, array( $this, 'refresh' ), 10, 1 );
@@ -96,13 +131,10 @@ final class Cimd {
 	 * @return mixed
 	 */
 	public function resolve( $client, string $client_id ) {
-		if ( $client instanceof Client || ! str_starts_with( strtolower( $client_id ), 'https://' ) ) {
+		if ( $client instanceof Client || ! self::is_client_id_url( $client_id ) || ! self::may_fetch() ) {
 			return $client;
 		}
-		if ( null === self::parse_url( $client_id ) ) {
-			return $client;
-		}
-		$result = $this->fetch( $client_id );
+		$result = $this->fetch( $client_id, false );
 		if ( 'ok' !== $result['status'] ) {
 			return $client;
 		}
@@ -127,9 +159,12 @@ final class Cimd {
 		if ( null !== $entry && $now < (int) $entry['fresh_until'] ) {
 			return $client;
 		}
+		if ( ! self::may_fetch() ) {
+			return $client; // Stored copy only: nobody who may not make us fetch gets a fetch.
+		}
 		$hard_until = null !== $entry ? (int) $entry['hard_until'] : $client->created_at + self::MAX_TTL;
 
-		$result = $this->fetch( $client->client_id );
+		$result = $this->fetch( $client->client_id, true );
 		if ( 'ok' === $result['status'] ) {
 			$stored = $this->store( $client->client_id, $result, $client );
 			if ( null !== $stored ) {
@@ -167,10 +202,11 @@ final class Cimd {
 	// -- Fetch ------------------------------------------------------------------------------------
 
 	/**
+	 * @param bool $refresh True for a client that is already stored (exempt from the global budget).
 	 * @return array{status:string,document?:array<string,mixed>,ttl?:int}
 	 *         status: ok | invalid (refuse for good) | unavailable (maybe temporary).
 	 */
-	private function fetch( string $url ): array {
+	private function fetch( string $url, bool $refresh ): array {
 		$parts = self::parse_url( $url );
 		if ( null === $parts ) {
 			return array( 'status' => 'invalid' );
@@ -182,7 +218,7 @@ final class Cimd {
 			return array( 'status' => 'invalid' );
 		}
 		if ( RateLimiter::hit( 'cimd_host_' . $host, self::HOST_LIMIT, self::HOST_WINDOW ) > 0
-			|| RateLimiter::hit( 'cimd_all', self::GLOBAL_LIMIT, self::GLOBAL_WINDOW ) > 0 ) {
+			|| ( ! $refresh && RateLimiter::hit( 'cimd_all', self::GLOBAL_LIMIT, self::GLOBAL_WINDOW ) > 0 ) ) {
 			return array( 'status' => 'unavailable' );
 		}
 
@@ -204,6 +240,11 @@ final class Cimd {
 					return array( 'status' => 'invalid' );
 				}
 			}
+			// The pin is what stops WordPress/cURL from resolving the name again to something else
+			// (DNS rebinding). Without cURL there is no pin, so there is no safe fetch.
+			if ( null !== $pin && ! self::curl_is_the_transport() ) {
+				return array( 'status' => 'unavailable' );
+			}
 		}
 
 		$args = array(
@@ -217,13 +258,7 @@ final class Cimd {
 
 		$pinner = null;
 		if ( null !== $pin && array() !== $pin ) {
-			$port   = $parts['port'];
-			$pinner = static function ( $handle ) use ( $host, $port, $pin ): void {
-				$addresses = array_map( static fn( $ip ) => str_contains( $ip, ':' ) ? '[' . $ip . ']' : $ip, $pin );
-				if ( is_object( $handle ) || is_resource( $handle ) ) {
-					curl_setopt( $handle, CURLOPT_RESOLVE, array( $host . ':' . $port . ':' . implode( ',', $addresses ) ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_setopt
-				}
-			};
+			$pinner = self::pin_hook( $host, $parts['port'], $pin );
 			add_action( 'http_api_curl', $pinner );
 		}
 		try {
@@ -264,10 +299,44 @@ final class Cimd {
 	}
 
 	/**
-	 * Name and redirect URIs of a document that follows the rules, or null.
+	 * The `http_api_curl` callback that makes cURL connect to the validated addresses only
+	 * (`CURLOPT_RESOLVE` entry `host:port:addr1,addr2`, IPv6 in brackets).
+	 *
+	 * @param list<string> $ips
+	 */
+	public static function pin_hook( string $host, int $port, array $ips ): \Closure {
+		return static function ( $handle ) use ( $host, $port, $ips ): void {
+			$addresses = array_map( static fn( $ip ) => str_contains( $ip, ':' ) ? '[' . $ip . ']' : $ip, $ips );
+			if ( $handle instanceof \CurlHandle || is_resource( $handle ) ) {
+				$setopt = self::$seams['curl_setopt'] ?? 'curl_setopt';
+				$setopt( $handle, CURLOPT_RESOLVE, array( $host . ':' . $port . ':' . implode( ',', $addresses ) ) );
+			}
+		};
+	}
+
+	/** True when WordPress (Requests) will make its HTTP requests with cURL, the only transport that can be pinned. */
+	private static function curl_is_the_transport(): bool {
+		if ( isset( self::$seams['curl_transport'] ) ) {
+			return (bool) ( self::$seams['curl_transport'] )();
+		}
+		if ( ! function_exists( 'curl_init' ) ) {
+			return false;
+		}
+		// Requests tries cURL first and uses it whenever its test passes.
+		if ( class_exists( '\WpOrg\Requests\Transport\Curl' ) ) {
+			return \WpOrg\Requests\Transport\Curl::test( array( \WpOrg\Requests\Capability::SSL => true ) );
+		}
+		return class_exists( 'WP_Http_Curl' ) && \WP_Http_Curl::test( array( 'ssl' => true ) );
+	}
+
+	/**
+	 * Name, redirect URIs and grant types of a document that follows the rules, or null.
+	 * `grant_types` absent means Client::DEFAULT_GRANTS (authorization_code + refresh_token): CIMD
+	 * clients are public clients that typically refresh, and RFC 7591's authorization_code-only
+	 * default would silently strip them of refresh tokens.
 	 *
 	 * @param array<string,mixed> $d
-	 * @return array{name:string,redirect_uris:list<string>}|null
+	 * @return array{name:string,redirect_uris:list<string>,grant_types:list<string>}|null
 	 */
 	private static function check_document( array $d, string $url ): ?array {
 		if ( ( $d['client_id'] ?? null ) !== $url ) {
@@ -295,7 +364,11 @@ final class Cimd {
 			return null;
 		}
 		$name = isset( $d['client_name'] ) ? mb_substr( sanitize_text_field( $d['client_name'] ), 0, 100 ) : '';
-		return array( 'name' => $name, 'redirect_uris' => array_values( $uris ) );
+		return array(
+			'name'          => $name,
+			'redirect_uris' => array_values( $uris ),
+			'grant_types'   => array_key_exists( 'grant_types', $d ) ? array_values( array_intersect( Client::DEFAULT_GRANTS, $d['grant_types'] ) ) : Client::DEFAULT_GRANTS,
+		);
 	}
 
 	/**
@@ -312,7 +385,7 @@ final class Cimd {
 		$repo = new ClientRepository();
 
 		if ( null === $existing ) {
-			$client = $repo->create( $url, $name, $checked['redirect_uris'], 'cimd' );
+			$client = $repo->create( $url, $name, $checked['redirect_uris'], 'cimd', $checked['grant_types'] );
 			if ( is_wp_error( $client ) ) {
 				// Someone else stored it between our read and write: serve what is there.
 				$client = $repo->find_stored( $url );
@@ -321,7 +394,7 @@ final class Cimd {
 				}
 			}
 		} else {
-			$client = $repo->update( $url, $name, $checked['redirect_uris'] );
+			$client = $repo->update( $url, $name, $checked['redirect_uris'], $checked['grant_types'] );
 			if ( is_wp_error( $client ) ) {
 				return null;
 			}
@@ -410,8 +483,13 @@ final class Cimd {
 				return null;
 			}
 		}
+		// `host.` and `host` are the same name to a resolver but different strings to everything
+		// else (rate-limit keys, the pin, the identity shown to the user): refuse the dotted form.
+		if ( str_ends_with( (string) $parts['host'], '.' ) ) {
+			return null;
+		}
 		return array(
-			'host' => strtolower( rtrim( (string) $parts['host'], '.' ) ),
+			'host' => strtolower( (string) $parts['host'] ),
 			'port' => (int) ( $parts['port'] ?? 443 ),
 			'path' => $path,
 		);
@@ -438,9 +516,10 @@ final class Cimd {
 	}
 
 	/** @return list<string> */
-	private static function dns( string $host ): array {
-		$ips = array();
-		$records = function_exists( 'dns_get_record' ) ? @dns_get_record( $host, DNS_A | DNS_AAAA ) : false; // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+	public static function dns( string $host ): array {
+		$ips     = array();
+		$lookup  = self::$seams['dns_get_record'] ?? ( function_exists( 'dns_get_record' ) ? 'dns_get_record' : null );
+		$records = null !== $lookup ? @$lookup( $host, DNS_A | DNS_AAAA ) : false; // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 		foreach ( is_array( $records ) ? $records : array() as $record ) {
 			if ( isset( $record['ip'] ) ) {
 				$ips[] = (string) $record['ip'];
@@ -449,7 +528,8 @@ final class Cimd {
 			}
 		}
 		if ( array() === $ips ) {
-			$v4 = @gethostbynamel( $host ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+			$byname = self::$seams['gethostbynamel'] ?? 'gethostbynamel';
+			$v4     = @$byname( $host ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 			$ips = is_array( $v4 ) ? $v4 : array();
 		}
 		return array_values( array_unique( $ips ) );

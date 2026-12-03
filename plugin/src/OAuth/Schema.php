@@ -15,7 +15,7 @@ namespace NexoForge\OAuth;
 final class Schema {
 
 	/** Bump when the table definitions change; the check on load re-runs dbDelta. */
-	public const VERSION        = '2';
+	public const VERSION        = '3';
 	public const VERSION_OPTION = 'nexoforge_oauth_db_version';
 	public const PURGE_HOOK     = 'nexoforge_oauth_purge';
 
@@ -64,9 +64,11 @@ final class Schema {
 			name varchar(255) NOT NULL,
 			redirect_uris longtext NOT NULL,
 			source varchar(20) NOT NULL,
+			grant_types varchar(100) NOT NULL DEFAULT 'authorization_code refresh_token',
 			created_at bigint(20) unsigned NOT NULL,
 			last_used bigint(20) unsigned DEFAULT NULL,
-			PRIMARY KEY  (client_id)
+			PRIMARY KEY  (client_id),
+			KEY unused (source,last_used,created_at)
 		) {$charset};" );
 
 		dbDelta( "CREATE TABLE {$tokens} (
@@ -84,6 +86,7 @@ final class Schema {
 			revoked tinyint(1) NOT NULL DEFAULT 0,
 			used tinyint(1) NOT NULL DEFAULT 0,
 			used_at bigint(20) unsigned DEFAULT NULL,
+			grace_used tinyint(1) NOT NULL DEFAULT 0,
 			created_at bigint(20) unsigned NOT NULL,
 			PRIMARY KEY  (id),
 			UNIQUE KEY token_hash (token_hash),
@@ -97,15 +100,24 @@ final class Schema {
 			$wpdb->query( "ALTER TABLE {$clients} ALTER COLUMN source DROP DEFAULT" ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.SchemaChange
 		}
 
-		// dbDelta fails silently (no CREATE privilege, read-only DB...). Only a verified install
-		// stores the version, so a broken one is retried on the next load and an admin hears of it.
-		if ( ! self::table_exists( $clients ) || ! self::table_exists( $tokens ) ) {
+		// dbDelta fails silently (no CREATE privilege, read-only DB, an ALTER that was refused...).
+		// Only a verified install stores the version, so a broken one is retried on the next load and
+		// an admin hears of it. Checking the tables is not enough: a table created by an older schema
+		// whose new column could not be added would pass, and every query touching that column would
+		// then fail for good because the version says the upgrade is done.
+		if ( ! self::table_exists( $clients ) || ! self::table_exists( $tokens )
+			|| ! self::column_exists( $clients, 'grant_types' ) || ! self::column_exists( $tokens, 'grace_used' ) ) {
 			self::$install_failed = true;
 			return false;
 		}
 		self::$install_failed = false;
 		update_option( self::VERSION_OPTION, self::VERSION );
 		return true;
+	}
+
+	private static function column_exists( string $table, string $column ): bool {
+		global $wpdb;
+		return null !== $wpdb->get_row( $wpdb->prepare( "SHOW COLUMNS FROM {$table} LIKE %s", $column ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	}
 
 	private static function table_exists( string $table ): bool {
@@ -133,7 +145,7 @@ final class Schema {
 	}
 
 	/**
-	 * Deletes rows past their expiry, DCR clients that never got a token in 30 days and CIMD
+	 * Deletes rows past their expiry, DCR clients that never got a token in 24 hours and CIMD
 	 * clients beyond their cache bound. Rotated refresh tokens are kept until their own expiry on
 	 * purpose: they are what lets us detect reuse of a stolen, already-rotated token.
 	 */
@@ -151,6 +163,7 @@ final class Schema {
 		$wpdb->query( 'DROP TABLE IF EXISTS ' . self::clients_table() ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.SchemaChange
 		delete_option( self::VERSION_OPTION );
 		delete_option( Cimd::CACHE_OPTION );
+		RateLimiter::purge_all();
 		self::unschedule();
 	}
 }

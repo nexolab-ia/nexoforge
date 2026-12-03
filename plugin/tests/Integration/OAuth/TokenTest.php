@@ -428,11 +428,122 @@ final class TokenTest extends WP_UnitTestCase {
 		$this->assertNotSame( $second['refresh_token'], $third['refresh_token'] );
 		$this->assertNotSame( $second['access_token'], $third['access_token'] );
 
-		// The unused successors are dead, the fresh pair works and keeps rotating.
-		$this->assertOAuthError( $this->refresh_request( $second['refresh_token'] ), 400, 'invalid_grant' );
+		// The unused successors are dead, the fresh pair is live and keeps rotating.
 		$this->assertSame( array( '1' ), array_unique( wp_list_pluck( $this->rows( 'token_hash IN (' . "'" . hash( 'sha256', $second['access_token'] ) . "','" . hash( 'sha256', $second['refresh_token'] ) . "')" ), 'revoked' ) ) );
+		$this->assertSame( array( '0' ), array_unique( wp_list_pluck( $this->rows( 'token_hash IN (' . "'" . hash( 'sha256', $third['access_token'] ) . "','" . hash( 'sha256', $third['refresh_token'] ) . "')" ), 'revoked' ) ) );
 		$this->assertSame( 200, $this->refresh_request( $third['refresh_token'] )->get_status() );
 		$this->assertCount( 1, array_unique( wp_list_pluck( $this->rows(), 'family_id' ) ) );
+	}
+
+	// -- R1-001: one grace replacement per rotated token ----------------------------------------
+
+	private function assertFamilyDead(): void {
+		foreach ( $this->rows( "type<>'code'" ) as $row ) {
+			$this->assertSame( '1', $row['revoked'], $row['type'] );
+		}
+	}
+
+	public function test_a_second_retry_of_the_same_rotated_token_inside_the_window_revokes_the_family(): void {
+		$first = $this->issue_tokens();
+		$this->refresh( $first['refresh_token'] );
+		$third = $this->refresh_request( $first['refresh_token'] ); // The one allowed retry.
+		$this->assertSame( 200, $third->get_status() );
+
+		$this->assertOAuthError( $this->refresh_request( $first['refresh_token'] ), 400, 'invalid_grant' );
+		$this->assertFamilyDead();
+		$this->assertOAuthError( $this->refresh_request( ( (array) $third->get_data() )['refresh_token'] ), 400, 'invalid_grant' );
+	}
+
+	// -- R3-001: a successor revoked by a grace replacement is a reuse signal -------------------
+
+	public function test_presenting_a_successor_that_a_grace_replacement_revoked_revokes_the_family(): void {
+		$first  = $this->issue_tokens();
+		$second = $this->refresh( $first['refresh_token'] );
+		$third  = (array) $this->refresh_request( $first['refresh_token'] )->get_data(); // Replaces $second.
+		$this->assertArrayHasKey( 'refresh_token', $third );
+
+		// $second was never delivered to the app, so whoever presents it holds a copy that should not exist.
+		$this->assertOAuthError( $this->refresh_request( $second['refresh_token'] ), 400, 'invalid_grant' );
+		$this->assertFamilyDead();
+		$this->assertOAuthError( $this->refresh_request( $third['refresh_token'] ), 400, 'invalid_grant' );
+	}
+
+	public function test_a_refresh_token_revoked_by_the_user_is_still_just_invalid_grant_without_touching_the_family(): void {
+		$first  = $this->issue_tokens();
+		$second = $this->refresh( $first['refresh_token'] );
+		$this->token_request( array( 'token' => $first['access_token'], 'client_id' => self::CLIENT ), false, '/nexoforge/oauth/revoke' );
+		$this->assertSame( 200, $this->refresh_request( $second['refresh_token'] )->get_status() );
+	}
+
+	// -- R3-007: the loser of a concurrent double submit -----------------------------------------
+
+	/**
+	 * Runs `$winner` just before the first SQL statement that matches `$needle`, once: the point where
+	 * a concurrent request gets in first.
+	 */
+	private function race_before( string $needle, callable $winner ): void {
+		$done = false;
+		add_filter( 'query', static function ( $sql ) use ( $needle, $winner, &$done ) {
+			if ( ! $done && str_contains( (string) $sql, $needle ) ) {
+				$done = true;
+				$winner();
+			}
+			return $sql;
+		}, 98, 1 );
+	}
+
+	public function test_the_loser_of_a_concurrent_double_submit_is_a_one_time_grace_retry_and_does_not_kill_the_family(): void {
+		$first = $this->issue_tokens();
+		$id    = (int) $this->rows( "type='refresh'" )[0]['id'];
+		$won   = array();
+		$this->race_before( 'SET used = 1, used_at', function () use ( $id, &$won ): void {
+			// The winner consumes the token and stores its fresh pair before our UPDATE runs.
+			$store = new \NexoForge\OAuth\TokenStore();
+			$this->assertTrue( $store->consume( $id ) );
+			$base = array( 'client_id' => self::CLIENT, 'family_id' => $this->rows()[0]['family_id'], 'resource' => Endpoints::resource(), 'scope' => 'nexoforge offline_access', 'user_id' => $this->admin_id );
+			$won  = array(
+				'access'  => $store->issue( \NexoForge\OAuth\TokenStore::ACCESS, $base, 3600 ),
+				'refresh' => $store->issue( \NexoForge\OAuth\TokenStore::REFRESH, $base, 3600 ),
+			);
+		} );
+
+		$loser = $this->refresh_request( $first['refresh_token'] );
+		remove_all_filters( 'query', 98 );
+
+		$this->assertSame( 200, $loser->get_status(), (string) wp_json_encode( $loser->get_data() ) );
+		$data = (array) $loser->get_data();
+		$this->assertArrayHasKey( 'refresh_token', $data );
+		$this->assertNotSame( $won['refresh'], $data['refresh_token'] );
+		$this->assertSame( 200, $this->refresh_request( $data['refresh_token'] )->get_status(), 'the family lives on through the loser\'s pair' );
+
+		// One-time: the same token again is reuse.
+		$this->assertOAuthError( $this->refresh_request( $first['refresh_token'] ), 400, 'invalid_grant' );
+		$this->assertFamilyDead();
+	}
+
+	public function test_the_loser_of_a_double_submit_outside_the_grace_window_revokes_the_family(): void {
+		$first = $this->issue_tokens();
+		$id    = (int) $this->rows( "type='refresh'" )[0]['id'];
+		$this->race_before( 'SET used = 1, used_at', function () use ( $id ): void {
+			global $wpdb;
+			// Somebody consumed it a long time ago (its used_at is old), then we show up.
+			$wpdb->update( Schema::tokens_table(), array( 'used' => 1, 'used_at' => time() - 3600 ), array( 'id' => $id ) );
+		} );
+		$this->assertOAuthError( $this->refresh_request( $first['refresh_token'] ), 400, 'invalid_grant' );
+		remove_all_filters( 'query', 98 );
+		$this->assertFamilyDead();
+	}
+
+	public function test_two_concurrent_grace_retries_only_one_gets_a_pair(): void {
+		$first = $this->issue_tokens();
+		$id    = (int) $this->rows( "type='refresh'" )[0]['id'];
+		$this->refresh( $first['refresh_token'] );
+		$this->race_before( 'SET grace_used = 1', function () use ( $id ): void {
+			$this->assertTrue( ( new \NexoForge\OAuth\TokenStore() )->claim_grace( $id ), 'the other retry claimed the grace first' );
+		} );
+		$this->assertOAuthError( $this->refresh_request( $first['refresh_token'] ), 400, 'invalid_grant' );
+		remove_all_filters( 'query', 98 );
+		$this->assertFamilyDead();
 	}
 
 	public function test_retry_after_the_grace_window_revokes_the_family(): void {
@@ -476,6 +587,31 @@ final class TokenTest extends WP_UnitTestCase {
 		foreach ( $this->rows( "type<>'code'" ) as $row ) {
 			$this->assertSame( '1', $row['revoked'] );
 		}
+	}
+
+	// -- R3-002: grant types are enforced --------------------------------------------------------
+
+	public function test_a_client_without_the_refresh_token_grant_gets_no_refresh_token_and_cannot_use_the_grant(): void {
+		$id   = 'https://norefresh.example/client.json';
+		$over = array( 'client_id' => $id, 'redirect_uri' => 'https://norefresh.example/cb' );
+		( new ClientRepository() )->create( $id, 'No refresh', array( 'https://norefresh.example/cb' ), 'dcr', array( 'authorization_code' ) );
+
+		$pkce = $this->pkce();
+		$code = $this->get_code( $pkce['challenge'], $over + array( 'scope' => 'nexoforge offline_access' ) );
+		$data = $this->exchange( $code, $pkce['verifier'], $over );
+		$this->assertArrayHasKey( 'access_token', $data, (string) wp_json_encode( $data ) );
+		$this->assertArrayNotHasKey( 'refresh_token', $data );
+		$this->assertSame( 'nexoforge', $data['scope'], 'the response does not promise offline access' );
+
+		// Even a refresh token that exists (here another client\'s) cannot be used by it.
+		$other = $this->issue_tokens();
+		$this->assertOAuthError( $this->token_request( array( 'grant_type' => 'refresh_token', 'refresh_token' => $other['refresh_token'], 'client_id' => $id ) ), 400, 'unauthorized_client' );
+		$this->assertSame( 200, $this->refresh_request( $other['refresh_token'] )->get_status(), 'the other client is untouched' );
+	}
+
+	public function test_clients_that_registered_both_grants_or_none_stated_keep_working(): void {
+		$this->assertSame( array( 'authorization_code', 'refresh_token' ), ( new ClientRepository() )->find_stored( self::CLIENT )->grant_types );
+		$this->assertArrayHasKey( 'refresh_token', $this->issue_tokens() );
 	}
 
 	// -- R3-001: consume + issue is atomic ------------------------------------------------------

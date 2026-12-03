@@ -20,6 +20,10 @@ final class TokenStore {
 	/** Seconds in which a just-rotated refresh token may be retried (lost response), see refresh_grace_successors(). */
 	public const REFRESH_GRACE = 30;
 
+	/** `grace_used` values: on a rotated token, its one retry was spent; on a successor, it was revoked by that retry. */
+	public const GRACE_CLAIMED    = 1;
+	public const GRACE_SUPERSEDED = 2;
+
 	public static function hash( string $plain ): string {
 		return hash( 'sha256', $plain );
 	}
@@ -76,6 +80,13 @@ final class TokenStore {
 		return $row;
 	}
 
+	/** @return array<string,mixed>|null */
+	public function find_by_id( int $id ): ?array {
+		global $wpdb;
+		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . Schema::tokens_table() . ' WHERE id = %d', $id ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		return is_array( $row ) ? $row : null;
+	}
+
 	/**
 	 * A valid access token row (right type, unexpired, unrevoked, bound to the MCP endpoint, and
 	 * its approving user still exists and may manage options), or null. The user rule is the one
@@ -109,22 +120,30 @@ final class TokenStore {
 	public function transaction( callable $work ) {
 		global $wpdb;
 		$nested = 0 === (int) $wpdb->get_var( 'SELECT @@autocommit' );
-		$wpdb->query( $nested ? 'SAVEPOINT nexoforge_oauth' : 'START TRANSACTION' );
+		if ( false === $wpdb->query( $nested ? 'SAVEPOINT nexoforge_oauth' : 'START TRANSACTION' ) ) {
+			throw new \RuntimeException( 'NexoForge: could not start an OAuth transaction.' );
+		}
 		try {
 			$result = $work();
 		} catch ( \Throwable $e ) {
 			$wpdb->query( $nested ? 'ROLLBACK TO SAVEPOINT nexoforge_oauth' : 'ROLLBACK' );
 			throw $e;
 		}
-		$wpdb->query( $nested ? 'RELEASE SAVEPOINT nexoforge_oauth' : 'COMMIT' );
+		// A failed COMMIT means nothing was stored: reporting success would hand the client tokens
+		// (or burn its code) that do not exist.
+		if ( false === $wpdb->query( $nested ? 'RELEASE SAVEPOINT nexoforge_oauth' : 'COMMIT' ) ) {
+			$wpdb->query( $nested ? 'ROLLBACK TO SAVEPOINT nexoforge_oauth' : 'ROLLBACK' );
+			throw new \RuntimeException( 'NexoForge: could not commit an OAuth transaction.' );
+		}
 		return $result;
 	}
 
 	/**
 	 * Retry grace for a refresh token that was rotated a moment ago (the client may never have
 	 * received the response). Returns the ids of the rotated token's still-unused successors (to be
-	 * revoked) when ALL of these hold, otherwise null (the caller revokes the family):
-	 *  - it was rotated at most REFRESH_GRACE seconds ago;
+	 * superseded) when ALL of these hold, otherwise null (the caller revokes the family):
+	 *  - it was rotated at most REFRESH_GRACE seconds ago and its one retry is not spent yet
+	 *    (claim_grace() makes "one" atomic);
 	 *  - none of its successor refresh tokens was rotated or revoked, and at least one exists.
 	 * Successors are the rows of the family issued after it (higher id). Access tokens carry no
 	 * usage marker, so "used" means a successor refresh token was exchanged.
@@ -134,7 +153,7 @@ final class TokenStore {
 	 */
 	public function refresh_grace_successors( array $row ): ?array {
 		global $wpdb;
-		if ( null === $row['used_at'] || time() - (int) $row['used_at'] > self::REFRESH_GRACE ) {
+		if ( ! (int) $row['used'] || (int) $row['grace_used'] || null === $row['used_at'] || time() - (int) $row['used_at'] > self::REFRESH_GRACE ) {
 			return null;
 		}
 		$successors = (array) $wpdb->get_results( $wpdb->prepare( // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
@@ -161,6 +180,31 @@ final class TokenStore {
 	}
 
 	/**
+	 * Atomically spends the one retry of a rotated refresh token. False when it was spent already
+	 * (a second retry, or a concurrent one that got there first): the caller revokes the family.
+	 */
+	public function claim_grace( int $id ): bool {
+		global $wpdb;
+		return 1 === $wpdb->query( $wpdb->prepare( // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+			'UPDATE ' . Schema::tokens_table() . ' SET grace_used = ' . self::GRACE_CLAIMED . ' WHERE id = %d AND used = 1 AND revoked = 0 AND grace_used = 0',
+			$id
+		) );
+	}
+
+	/**
+	 * Revokes the successors a grace retry replaces and marks them as such: presenting one of them
+	 * later is a reuse signal (the app never received it, so only a copy that leaked can come back).
+	 *
+	 * @param list<int> $ids
+	 */
+	public function supersede_rows( array $ids ): void {
+		global $wpdb;
+		foreach ( $ids as $id ) {
+			$wpdb->update( Schema::tokens_table(), array( 'revoked' => 1, 'grace_used' => self::GRACE_SUPERSEDED ), array( 'id' => $id ) );
+		}
+	}
+
+	/**
 	 * Atomically marks a code/refresh row as used. False when somebody else got there first, or the
 	 * row is revoked or expired: exactly one caller can ever consume a row.
 	 */
@@ -182,12 +226,5 @@ final class TokenStore {
 	public function revoke_row( int $id ): void {
 		global $wpdb;
 		$wpdb->update( Schema::tokens_table(), array( 'revoked' => 1 ), array( 'id' => $id ) );
-	}
-
-	/** @param list<int> $ids */
-	public function revoke_rows( array $ids ): void {
-		foreach ( $ids as $id ) {
-			$this->revoke_row( $id );
-		}
 	}
 }

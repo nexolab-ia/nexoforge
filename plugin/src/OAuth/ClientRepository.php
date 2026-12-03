@@ -10,8 +10,12 @@ namespace NexoForge\OAuth;
  *    stored; the callback fetches/validates the metadata document and returns the Client it
  *    stored with `create( $url, $name, $uris, 'cimd' )` (or the incoming null to refuse).
  *
- * Stored CIMD clients are re-checked through `REFRESH_FILTER` every time they are read, so the
+ * Stored CIMD clients are re-checked through `REFRESH_FILTER` every time `find()` reads them, so the
  * resolver can serve them from its cache, refresh them or drop them.
+ *
+ * `find()` may therefore make the server fetch an attacker-chosen URL: only the authorize page
+ * calls it, after the user is logged in and may manage options (Cimd refuses to fetch otherwise).
+ * Every other path (token endpoint, anything unauthenticated) uses `find_stored()`.
  *
  * `create()` validates what every source must satisfy: non-empty id, at least one redirect URI,
  * each an absolute http(s) URL (or a private-use scheme) without a fragment. It never overwrites.
@@ -22,7 +26,18 @@ final class ClientRepository {
 	public const REFRESH_FILTER = 'nexoforge_oauth_refresh_client';
 
 	/** DCR clients that never got a token are removed after this long. */
-	public const UNUSED_DCR_TTL = 30 * DAY_IN_SECONDS;
+	public const UNUSED_DCR_TTL = DAY_IN_SECONDS;
+
+	/** Filter: private-use URI schemes without a dot that may be registered (reverse-DNS ones never need listing). */
+	public const ALLOWED_SCHEMES_FILTER = 'nexoforge_oauth_allowed_redirect_schemes';
+
+	/**
+	 * Default allow-list of dot-less private-use schemes: exact known MCP client schemes. Cursor
+	 * registers `cursor://anysphere.cursor-retrieval/oauth/…/callback` (its MCP documentation;
+	 * could not be re-verified when this was written, so it is the only entry). Anything else
+	 * without a dot has to be added through the filter.
+	 */
+	public const DEFAULT_ALLOWED_SCHEMES = array( 'cursor' );
 
 	public function find( string $client_id ): ?Client {
 		$stored = $this->find_stored( $client_id );
@@ -53,38 +68,42 @@ final class ClientRepository {
 
 	/**
 	 * @param list<string> $redirect_uris
+	 * @param list<string>|null $grant_types Null: Client::DEFAULT_GRANTS.
 	 * @return Client|\WP_Error
 	 */
-	public function create( string $client_id, string $name, array $redirect_uris, string $source ) {
+	public function create( string $client_id, string $name, array $redirect_uris, string $source, ?array $grant_types = null ) {
 		global $wpdb;
 		$invalid = self::validate( $client_id, $redirect_uris );
 		if ( null !== $invalid ) {
 			return $invalid;
 		}
 
-		$name = self::clean_name( $name, $client_id );
-		$now  = time();
-		$ok   = $wpdb->query( $wpdb->prepare( // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-			'INSERT IGNORE INTO ' . Schema::clients_table() . ' (client_id, name, redirect_uris, source, created_at) VALUES (%s, %s, %s, %s, %d)',
+		$name   = self::clean_name( $name, $client_id );
+		$grants = self::clean_grants( $grant_types );
+		$now    = time();
+		$ok     = $wpdb->query( $wpdb->prepare( // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+			'INSERT IGNORE INTO ' . Schema::clients_table() . ' (client_id, name, redirect_uris, source, grant_types, created_at) VALUES (%s, %s, %s, %s, %s, %d)',
 			$client_id,
 			$name,
 			(string) wp_json_encode( array_values( $redirect_uris ), JSON_UNESCAPED_SLASHES ),
 			substr( $source, 0, 20 ),
+			implode( ' ', $grants ),
 			$now
 		) );
 		if ( 1 !== $ok ) {
 			return new \WP_Error( 'nexoforge_oauth_client_exists', 'A client with this id already exists.' );
 		}
-		return new Client( $client_id, $name, array_values( $redirect_uris ), substr( $source, 0, 20 ), $now );
+		return new Client( $client_id, $name, array_values( $redirect_uris ), substr( $source, 0, 20 ), $now, null, $grants );
 	}
 
 	/**
 	 * Replaces the name and redirect URIs of a stored client (CIMD refresh). Same validation as create().
 	 *
 	 * @param list<string> $redirect_uris
+	 * @param list<string>|null $grant_types Null: Client::DEFAULT_GRANTS.
 	 * @return Client|\WP_Error
 	 */
-	public function update( string $client_id, string $name, array $redirect_uris ) {
+	public function update( string $client_id, string $name, array $redirect_uris, ?array $grant_types = null ) {
 		global $wpdb;
 		$invalid = self::validate( $client_id, $redirect_uris );
 		if ( null !== $invalid ) {
@@ -94,6 +113,7 @@ final class ClientRepository {
 		$wpdb->update( Schema::clients_table(), array(
 			'name'          => $name,
 			'redirect_uris' => (string) wp_json_encode( array_values( $redirect_uris ), JSON_UNESCAPED_SLASHES ),
+			'grant_types'   => implode( ' ', self::clean_grants( $grant_types ) ),
 		), array( 'client_id' => $client_id ) );
 		$client = $this->find_stored( $client_id );
 		return $client ?? new \WP_Error( 'nexoforge_oauth_client_missing', 'The client does not exist.' );
@@ -103,6 +123,18 @@ final class ClientRepository {
 	public function count_unused( string $source ): int {
 		global $wpdb;
 		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . Schema::clients_table() . ' WHERE source = %s AND last_used IS NULL', $source ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+	}
+
+	/**
+	 * Deletes the `$count` oldest DCR clients that never got a token (registration is open, so when
+	 * the cap is reached the newest registration wins over the stalest one instead of being refused).
+	 * Served by the (source, last_used, created_at) index.
+	 */
+	public function evict_oldest_unused_dcr( int $count ): void {
+		global $wpdb;
+		if ( $count > 0 ) {
+			$wpdb->query( $wpdb->prepare( 'DELETE FROM ' . Schema::clients_table() . " WHERE source = 'dcr' AND last_used IS NULL ORDER BY created_at ASC, client_id ASC LIMIT %d", $count ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		}
 	}
 
 	/** Daily cron: DCR clients that never got a token and are older than UNUSED_DCR_TTL. */
@@ -122,13 +154,15 @@ final class ClientRepository {
 	}
 
 	/**
-	 * Redirect URI policy:
+	 * Redirect URI policy (an allow-list):
 	 *  - `https` on any host;
 	 *  - `http` only on loopback hosts (localhost, 127.0.0.1, [::1]; RFC 8252 §7.3), since a code
 	 *    sent over plain http to a remote host can be read on the network;
-	 *  - private-use schemes (`cursor://…`, `com.example.app:/cb`; RFC 8252 §7.1) because native
-	 *    apps register them, EXCEPT schemes a browser or OS treats as active content or a
-	 *    different protocol (javascript, data, vbscript, file, blob, about, ftp, ws, wss, view-source…).
+	 *  - private-use schemes (RFC 8252 §7.1) only in reverse-DNS form, i.e. with at least one dot
+	 *    (`com.example.app:/cb`), or when listed in `nexoforge_oauth_allowed_redirect_schemes`
+	 *    (default: DEFAULT_ALLOWED_SCHEMES). Dot-less schemes such as `search-ms`, `ms-msdt` or
+	 *    `intent` therefore never qualify by construction; the explicit deny-list below also
+	 *    covers the browser-side schemes should a site add one to the filter by mistake.
 	 *    The user still sees the host/scheme on the consent page before anything is sent.
 	 * No fragment, no embedded credentials, no whitespace/backslashes.
 	 */
@@ -147,10 +181,14 @@ final class ClientRepository {
 		if ( 'http' === $scheme ) {
 			return in_array( strtolower( (string) ( $parts['host'] ?? '' ) ), array( 'localhost', '127.0.0.1', '[::1]' ), true );
 		}
-		if ( in_array( $scheme, array( 'javascript', 'data', 'vbscript', 'file', 'blob', 'about', 'ftp', 'ftps', 'ws', 'wss', 'view-source', 'filesystem', 'chrome', 'resource' ), true ) ) {
+		if ( in_array( $scheme, array( 'javascript', 'data', 'vbscript', 'file', 'blob', 'about', 'ftp', 'ftps', 'ws', 'wss', 'view-source', 'filesystem', 'chrome', 'resource', 'search-ms', 'ms-msdt', 'intent' ), true ) ) {
 			return false;
 		}
-		return (bool) preg_match( '/^[a-z][a-z0-9+.-]*$/', $scheme );
+		if ( preg_match( '/^[a-z][a-z0-9-]*(?:\.[a-z0-9-]+)+$/', $scheme ) ) {
+			return true;
+		}
+		$allowed = apply_filters( self::ALLOWED_SCHEMES_FILTER, self::DEFAULT_ALLOWED_SCHEMES );
+		return is_array( $allowed ) && in_array( $scheme, array_map( static fn( $s ) => is_string( $s ) ? strtolower( $s ) : '', $allowed ), true );
 	}
 
 	/** @param list<string> $redirect_uris */
@@ -169,6 +207,15 @@ final class ClientRepository {
 		return null;
 	}
 
+	/**
+	 * @param list<string>|null $grants
+	 * @return list<string>
+	 */
+	private static function clean_grants( ?array $grants ): array {
+		$clean = null === $grants ? array() : array_values( array_intersect( Client::DEFAULT_GRANTS, $grants ) );
+		return array() === $clean ? Client::DEFAULT_GRANTS : $clean;
+	}
+
 	private static function clean_name( string $name, string $fallback ): string {
 		return '' === trim( $name ) ? $fallback : mb_substr( trim( wp_strip_all_tags( $name ) ), 0, 100 );
 	}
@@ -183,7 +230,8 @@ final class ClientRepository {
 			$uris,
 			(string) $row['source'],
 			(int) $row['created_at'],
-			null === $row['last_used'] ? null : (int) $row['last_used']
+			null === $row['last_used'] ? null : (int) $row['last_used'],
+			self::clean_grants( preg_split( '/ +/', trim( (string) ( $row['grant_types'] ?? '' ) ), -1, PREG_SPLIT_NO_EMPTY ) ?: null )
 		);
 	}
 }

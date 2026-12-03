@@ -9,6 +9,9 @@ use NexoForge\Access\AiUser;
  *
  * Order of checks (all fail closed):
  *  1. client_id known and redirect_uri registered → otherwise an error PAGE, never a redirect.
+ *     Only STORED clients are looked up here: a client_id that is an unknown CIMD URL (or a stored
+ *     CIMD client that needs refreshing) makes the server fetch a URL the requester chose, so that
+ *     happens only once the user is logged in and may manage options (see below).
  *  2. other request errors → redirect to the (now trusted) redirect_uri with RFC 6749 error params.
  *  3. not logged in → wp-login and back; logged in without manage_options → access_denied page.
  *  4. no AI user / AI access off → explanation page, nothing is issued.
@@ -56,8 +59,23 @@ final class Authorize {
 		$in      = is_array( $in ) ? $in : array();
 
 		// 1. Client and redirect URI: the only things we trust before anything else is checked.
+		$repo      = new ClientRepository();
 		$client_id = $this->string( $in, 'client_id' );
-		$client    = null !== $client_id ? ( new ClientRepository() )->find( $client_id ) : null;
+		$client    = null !== $client_id ? $repo->find_stored( $client_id ) : null;
+		$deferred  = null === $client && null !== $client_id && Cimd::is_client_id_url( $client_id );
+		if ( $deferred ) {
+			// An unknown client_id that is an https URL: resolving it means fetching it. Not for
+			// anonymous visitors or users who cannot approve anything anyway.
+			if ( ! is_user_logged_in() ) {
+				$this->send_headers();
+				auth_redirect();
+				return;
+			}
+			if ( ! current_user_can( 'manage_options' ) ) {
+				$this->error_page( __( 'Only site administrators can connect apps. Ask an administrator to approve this connection.', 'nexoforge' ), 403 );
+			}
+			$client = $repo->find( $client_id );
+		}
 		if ( null === $client ) {
 			$this->error_page( __( 'This sign-in link is not valid: the app is not registered on this site. Nothing was sent to the app.', 'nexoforge' ), 400 );
 		}
@@ -102,6 +120,14 @@ final class Authorize {
 		}
 		if ( ! current_user_can( 'manage_options' ) ) {
 			$this->error_page( __( 'Only site administrators can connect apps. Ask an administrator to approve this connection.', 'nexoforge' ), 403 );
+		}
+		if ( ! $deferred && 'cimd' === $client->source ) {
+			// A stored CIMD client may be stale: refresh it now that the approver is known, and
+			// check the return address against what the app says today.
+			$client = $repo->find( $client->client_id );
+			if ( null === $client || ! RedirectUri::matches( $redirect_uri, $client->redirect_uris ) ) {
+				$this->error_page( __( 'This sign-in link is not valid: the return address is not registered for this app. Nothing was sent to the app.', 'nexoforge' ), 400 );
+			}
 		}
 
 		$restore = switch_to_user_locale( get_current_user_id() );

@@ -2,6 +2,8 @@
 
 namespace NexoForge\Tests\Integration\OAuth;
 
+use NexoForge\OAuth\Cimd;
+use NexoForge\OAuth\RateLimiter;
 use NexoForge\OAuth\Schema;
 use WP_UnitTestCase;
 
@@ -53,6 +55,27 @@ final class LifecycleTest extends WP_UnitTestCase {
 		$this->assertSame( '', $this->notice_for( 'administrator' ), 'notice gone after a good install' );
 	}
 
+	public function test_install_does_not_store_the_version_when_a_column_added_by_an_upgrade_is_missing(): void {
+		// dbDelta that could not ALTER an existing table leaves it without the new column; the tables
+		// still exist, so a table check alone would store the version and never try again.
+		foreach ( array( 'grace_used', 'grant_types' ) as $column ) {
+			delete_option( Schema::VERSION_OPTION );
+			add_filter( 'query', static function ( $sql ) use ( $column ) {
+				return str_contains( (string) $sql, 'SHOW COLUMNS FROM' ) && str_contains( (string) $sql, "'" . $column . "'" )
+					? str_replace( "'" . $column . "'", "'nexoforge_no_such_column'", (string) $sql )
+					: $sql;
+			}, 99 );
+
+			Schema::maybe_upgrade();
+
+			$this->assertFalse( get_option( Schema::VERSION_OPTION ), $column . ': version not stored' );
+			$this->assertStringContainsString( 'notice-error', $this->notice_for( 'administrator' ), $column );
+			remove_all_filters( 'query', 99 );
+			Schema::maybe_upgrade();
+			$this->assertSame( Schema::VERSION, get_option( Schema::VERSION_OPTION ), $column . ': retried and stored' );
+		}
+	}
+
 	public function test_install_stores_the_version_when_both_tables_exist(): void {
 		delete_option( Schema::VERSION_OPTION );
 		Schema::install();
@@ -76,10 +99,27 @@ final class LifecycleTest extends WP_UnitTestCase {
 		}
 	}
 
+	/** Leftovers a used site has: the CIMD cache, rate-limit counters and an unrelated transient. */
+	private function seed_leftovers(): void {
+		update_option( Cimd::CACHE_OPTION, array( 'abc' => array( 'fetched_at' => 1, 'fresh_until' => 2, 'hard_until' => 3 ) ), false );
+		RateLimiter::hit( 'dcr_ip_203.0.113.7', 10, HOUR_IN_SECONDS );
+		RateLimiter::hit( 'cimd_host_example.test', 10, 600 );
+		set_transient( 'unrelated_nexoforge_test', 'keep me', HOUR_IN_SECONDS );
+	}
+
+	private function assertLeftoversGone(): void {
+		global $wpdb;
+		$this->assertFalse( get_option( Cimd::CACHE_OPTION ), 'CIMD cache option removed' );
+		$this->assertSame( array(), $wpdb->get_col( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE '\\_transient\\_nf\\_rl\\_%' OR option_name LIKE '\\_transient\\_timeout\\_nf\\_rl\\_%'" ), 'rate-limit transients removed' ); // phpcs:ignore
+		$this->assertSame( 'keep me', get_transient( 'unrelated_nexoforge_test' ), 'other transients are not touched' );
+	}
+
 	public function test_drop_removes_tables_option_and_cron(): void {
 		$this->with_real_tables( function (): void {
 			Schema::install();
 			Schema::schedule();
+			$this->seed_leftovers();
+			$this->assertNotSame( array(), $GLOBALS['wpdb']->get_col( "SELECT option_name FROM {$GLOBALS['wpdb']->options} WHERE option_name LIKE '\\_transient\\_nf\\_rl\\_%'" ), 'the counters exist before' ); // phpcs:ignore
 			$this->assertTrue( $this->table_exists( Schema::tokens_table() ) );
 			$this->assertNotFalse( wp_next_scheduled( Schema::PURGE_HOOK ) );
 
@@ -89,6 +129,7 @@ final class LifecycleTest extends WP_UnitTestCase {
 			$this->assertFalse( $this->table_exists( Schema::clients_table() ) );
 			$this->assertFalse( get_option( Schema::VERSION_OPTION ) );
 			$this->assertFalse( wp_next_scheduled( Schema::PURGE_HOOK ) );
+			$this->assertLeftoversGone();
 		} );
 		$this->assertTrue( $this->table_exists( Schema::tokens_table() ), 'real tables restored for the other tests' );
 	}
@@ -102,12 +143,14 @@ final class LifecycleTest extends WP_UnitTestCase {
 			$this->with_real_tables( function () use ( $file ): void {
 				Schema::install();
 				Schema::schedule();
+				$this->seed_leftovers();
 				define_uninstall_constant();
 				include $file; // __DIR__ has no vendor/ here.
 				$this->assertFalse( $this->table_exists( Schema::tokens_table() ) );
 				$this->assertFalse( $this->table_exists( Schema::clients_table() ) );
 				$this->assertFalse( get_option( Schema::VERSION_OPTION ) );
 				$this->assertFalse( wp_next_scheduled( Schema::PURGE_HOOK ) );
+				$this->assertLeftoversGone();
 			} );
 		} finally {
 			unlink( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions
@@ -119,11 +162,13 @@ final class LifecycleTest extends WP_UnitTestCase {
 		$this->with_real_tables( function (): void {
 			Schema::install();
 			Schema::schedule();
+			$this->seed_leftovers();
 			define_uninstall_constant();
 			include dirname( __DIR__, 3 ) . '/uninstall.php';
 			$this->assertFalse( $this->table_exists( Schema::tokens_table() ) );
 			$this->assertFalse( get_option( Schema::VERSION_OPTION ) );
 			$this->assertFalse( wp_next_scheduled( Schema::PURGE_HOOK ) );
+			$this->assertLeftoversGone();
 		} );
 	}
 }

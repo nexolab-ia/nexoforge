@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-03T12:24:49+00:00\n"
+"POT-Creation-Date: 2026-12-03T12:43:54+00:00\n"
 "Project-Id-Version: NexoForge – AI connector for Divi 5 0.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nexoforge\n"
 "X-Domain: nexoforge\n"
@@ -716,95 +716,97 @@ msgstr ""
 msgid "Returns basic information about the site: name, URL, WordPress, Divi and NexoForge versions, and the user the AI is acting as."
 msgstr ""
 
-#: src/OAuth/Authorize.php:62
-msgid "This sign-in link is not valid: the app is not registered on this site. Nothing was sent to the app."
-msgstr ""
-
-#: src/OAuth/Authorize.php:66
-msgid "This sign-in link is not valid: the return address is not registered for this app. Nothing was sent to the app."
-msgstr ""
-
-#: src/OAuth/Authorize.php:104
+#: src/OAuth/Authorize.php:75
+#: src/OAuth/Authorize.php:122
 msgid "Only site administrators can connect apps. Ask an administrator to approve this connection."
 msgstr ""
 
-#: src/OAuth/Authorize.php:113
+#: src/OAuth/Authorize.php:80
+msgid "This sign-in link is not valid: the app is not registered on this site. Nothing was sent to the app."
+msgstr ""
+
+#: src/OAuth/Authorize.php:84
+#: src/OAuth/Authorize.php:129
+msgid "This sign-in link is not valid: the return address is not registered for this app. Nothing was sent to the app."
+msgstr ""
+
+#: src/OAuth/Authorize.php:139
 msgid "There is no AI user yet. Create it in NexoForge → AI access, then connect the app again."
 msgstr ""
 
-#: src/OAuth/Authorize.php:116
+#: src/OAuth/Authorize.php:142
 msgid "AI access is switched off on this site, so no app can be connected. Switch it on in NexoForge → AI access and try again."
 msgstr ""
 
-#: src/OAuth/Authorize.php:138
-#: src/OAuth/Authorize.php:149
+#: src/OAuth/Authorize.php:164
+#: src/OAuth/Authorize.php:175
 msgid "This request has expired or is not valid. Go back to the app and start again."
 msgstr ""
 
-#: src/OAuth/Authorize.php:221
-#: src/OAuth/Authorize.php:274
+#: src/OAuth/Authorize.php:247
+#: src/OAuth/Authorize.php:300
 msgid "NexoForge sign-in"
 msgstr ""
 
 #. translators: %s: app name.
-#: src/OAuth/Authorize.php:246
+#: src/OAuth/Authorize.php:272
 #, php-format
 msgid "Connect %s to this site?"
 msgstr ""
 
 #. translators: 1: user login, 2: host of the app's return address.
-#: src/OAuth/Authorize.php:251
+#: src/OAuth/Authorize.php:277
 #, php-format
 msgid "You are signed in as %1$s. If you approve, you will be sent back to %2$s."
 msgstr ""
 
 #. translators: %s: host of the app's client ID address.
-#: src/OAuth/Authorize.php:258
+#: src/OAuth/Authorize.php:284
 #, php-format
 msgid "The name and identity of this app come from %s (the address of its client ID), not from this site."
 msgstr ""
 
-#: src/OAuth/Authorize.php:262
+#: src/OAuth/Authorize.php:288
 msgid "This app will be able to:"
 msgstr ""
 
-#: src/OAuth/Authorize.php:263
+#: src/OAuth/Authorize.php:289
 msgid "Act on this site as the limited “NexoForge AI” user: never as you, and never as an administrator."
 msgstr ""
 
-#: src/OAuth/Authorize.php:264
+#: src/OAuth/Authorize.php:290
 msgid "Read your design system and work on pages, posts and Divi projects, and upload images, within what that AI user is allowed to do."
 msgstr ""
 
-#: src/OAuth/Authorize.php:265
+#: src/OAuth/Authorize.php:291
 msgid "Respect your AI access setting: you can switch it off at any time in NexoForge → AI access."
 msgstr ""
 
-#: src/OAuth/Authorize.php:267
+#: src/OAuth/Authorize.php:293
 msgid "Save drafts only: publishing is currently not allowed for the AI user."
 msgstr ""
 
-#: src/OAuth/Authorize.php:268
+#: src/OAuth/Authorize.php:294
 msgid "Publish content, unless you require drafts in NexoForge → AI access."
 msgstr ""
 
-#: src/OAuth/Authorize.php:269
+#: src/OAuth/Authorize.php:295
 msgid "Only approve if you started this connection from an app you trust."
 msgstr ""
 
-#: src/OAuth/Authorize.php:271
+#: src/OAuth/Authorize.php:297
 msgid "Approve"
 msgstr ""
 
-#: src/OAuth/Authorize.php:272
+#: src/OAuth/Authorize.php:298
 msgid "Deny"
 msgstr ""
 
-#: src/OAuth/Registration.php:107
+#: src/OAuth/Registration.php:108
 msgid "Unnamed app"
 msgstr ""
 
-#: src/OAuth/Schema.php:121
+#: src/OAuth/Schema.php:133
 msgid "NexoForge could not create its sign-in (OAuth) database tables, so “Sign in with WordPress” will not work. Check that the database user may create tables; NexoForge will try again on the next page load."
 msgstr ""
 

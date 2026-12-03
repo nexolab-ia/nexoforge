@@ -2,6 +2,7 @@
 
 namespace NexoForge\Tests\Integration\OAuth;
 
+use NexoForge\OAuth\ClientIp;
 use NexoForge\OAuth\ClientRepository;
 use NexoForge\OAuth\Endpoints;
 use NexoForge\OAuth\Metadata;
@@ -212,33 +213,57 @@ final class RegistrationTest extends WP_UnitTestCase {
 		$this->assertSame( array(), $wpdb->get_col( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE '%203.0.113.7%'" ) ); // phpcs:ignore
 	}
 
-	public function test_unused_dcr_clients_are_capped_globally(): void {
+	public function test_at_the_unused_cap_the_oldest_never_used_dcr_clients_are_evicted_instead_of_refusing(): void {
+		global $wpdb;
 		$repo = new ClientRepository();
+		$base = time() - 5000;
 		for ( $i = 0; $i < Registration::UNUSED_CAP; $i++ ) {
 			$repo->create( 'dcr-' . $i, 'App ' . $i, array( 'https://app.example/cb' ), 'dcr' );
+			$wpdb->update( Schema::clients_table(), array( 'created_at' => $base + $i ), array( 'client_id' => 'dcr-' . $i ) );
 		}
-		$this->assertRejected( $this->register( $this->metadata() ), 'temporarily_unavailable', 503 );
-		$this->assertSame( Registration::UNUSED_CAP, $this->count_clients() );
-
-		// A client that has been used no longer counts as unused; clients of other sources never do.
-		$repo->touch( 'dcr-0' );
+		$repo->touch( 'dcr-0' ); // Used: never evicted, and no longer counts.
 		$repo->create( 'cimd-x', 'C', array( 'https://app.example/cb' ), 'cimd' );
-		$this->assertSame( 201, $this->register( $this->metadata() )->get_status() );
-		$this->assertSame( 503, $this->register( $this->metadata() )->get_status() );
+		$repo->create( 'dcr-extra', 'Extra', array( 'https://app.example/cb' ), 'dcr' ); // Back at the cap.
+		$wpdb->update( Schema::clients_table(), array( 'created_at' => $base + 1000 ), array( 'client_id' => 'dcr-extra' ) );
+
+		$response = $this->register( $this->metadata() );
+
+		$this->assertSame( 201, $response->get_status(), (string) wp_json_encode( $response->get_data() ) );
+		$this->assertSame( Registration::UNUSED_CAP, $repo->count_unused( 'dcr' ), 'the cap holds' );
+		$this->assertNull( $repo->find_stored( 'dcr-1' ), 'the oldest never-used client went' );
+		$this->assertNotNull( $repo->find_stored( 'dcr-0' ), 'a used client is never evicted' );
+		$this->assertNotNull( $repo->find_stored( 'cimd-x' ), 'other sources are never evicted' );
+		$this->assertNotNull( $repo->find_stored( 'dcr-extra' ) );
+		$this->assertNotNull( $repo->find_stored( ( (array) $response->get_data() )['client_id'] ) );
 	}
 
-	public function test_the_daily_purge_removes_only_dcr_clients_never_used_for_30_days(): void {
+	public function test_an_unused_cap_overshoot_is_evicted_down_to_the_cap(): void {
+		$repo = new ClientRepository();
+		for ( $i = 0; $i < Registration::UNUSED_CAP + 3; $i++ ) {
+			$repo->create( 'dcr-' . $i, 'App ' . $i, array( 'https://app.example/cb' ), 'dcr' );
+		}
+		$this->assertSame( 201, $this->register( $this->metadata() )->get_status() );
+		$this->assertSame( Registration::UNUSED_CAP, $repo->count_unused( 'dcr' ) );
+	}
+
+	public function test_the_unused_index_exists_so_the_cap_count_and_eviction_do_not_scan_the_table(): void {
+		global $wpdb;
+		$columns = $wpdb->get_col( 'SHOW INDEX FROM ' . Schema::clients_table() . " WHERE Key_name = 'unused'", 4 ); // phpcs:ignore
+		$this->assertSame( array( 'source', 'last_used', 'created_at' ), $columns );
+	}
+
+	public function test_the_daily_purge_removes_only_dcr_clients_never_used_for_24_hours(): void {
 		global $wpdb;
 		$repo = new ClientRepository();
 		foreach ( array( 'old-unused', 'old-used', 'new-unused', 'old-cimd', 'old-test' ) as $id ) {
 			$repo->create( $id, $id, array( 'https://app.example/cb' ), 'old-cimd' === $id ? 'cimd-x' : ( 'old-test' === $id ? 'test' : 'dcr' ) );
 		}
 		$repo->touch( 'old-used' );
-		$old = time() - 31 * DAY_IN_SECONDS;
+		$old = time() - 25 * HOUR_IN_SECONDS;
 		foreach ( array( 'old-unused', 'old-used', 'old-test' ) as $id ) {
 			$wpdb->update( Schema::clients_table(), array( 'created_at' => $old ), array( 'client_id' => $id ) );
 		}
-		$wpdb->update( Schema::clients_table(), array( 'created_at' => time() - 29 * DAY_IN_SECONDS ), array( 'client_id' => 'new-unused' ) );
+		$wpdb->update( Schema::clients_table(), array( 'created_at' => time() - 23 * HOUR_IN_SECONDS ), array( 'client_id' => 'new-unused' ) );
 
 		Schema::purge();
 
@@ -247,6 +272,120 @@ final class RegistrationTest extends WP_UnitTestCase {
 		$this->assertNotNull( $repo->find( 'new-unused' ) );
 		$this->assertNotNull( $repo->find( 'old-test' ) );
 		$this->assertNotNull( $repo->find_stored( 'old-cimd' ), 'only DCR clients are purged by this rule' );
+	}
+
+	// -- Grant types are stored (R3-002) -----------------------------------------------------------
+
+	public function test_the_requested_grant_types_are_stored_and_default_to_authorization_code(): void {
+		$repo = new ClientRepository();
+		$both = (array) $this->register( $this->metadata( array( 'grant_types' => array( 'authorization_code', 'refresh_token' ) ) ) )->get_data();
+		$this->assertSame( array( 'authorization_code', 'refresh_token' ), $repo->find_stored( $both['client_id'] )->grant_types );
+
+		$only = (array) $this->register( $this->metadata( array( 'grant_types' => array( 'authorization_code' ) ) ) )->get_data();
+		$this->assertSame( array( 'authorization_code' ), $repo->find_stored( $only['client_id'] )->grant_types );
+
+		$none = (array) $this->register( $this->metadata() )->get_data();
+		$this->assertSame( array( 'authorization_code' ), $none['grant_types'], 'RFC 7591 default' );
+		$this->assertSame( array( 'authorization_code' ), $repo->find_stored( $none['client_id'] )->grant_types );
+	}
+
+	// -- Client address (R3-004) ---------------------------------------------------------------------
+
+	public function test_the_client_ip_is_remote_addr_and_forwarding_headers_are_ignored(): void {
+		$_SERVER['HTTP_X_FORWARDED_FOR']  = '198.51.100.9';
+		$_SERVER['HTTP_CF_CONNECTING_IP'] = '198.51.100.9';
+		$_SERVER['HTTP_X_REAL_IP']        = '198.51.100.9';
+		try {
+			$this->assertSame( '203.0.113.7', ClientIp::resolve() );
+			for ( $i = 1; $i <= Registration::IP_LIMIT; $i++ ) {
+				$_SERVER['HTTP_X_FORWARDED_FOR'] = '198.51.100.' . $i; // Spoofing must not buy a new budget.
+				$this->assertSame( 201, $this->register( $this->metadata() )->get_status() );
+			}
+			$_SERVER['HTTP_X_FORWARDED_FOR'] = '198.51.100.99';
+			$this->assertSame( 429, $this->register( $this->metadata() )->get_status() );
+		} finally {
+			unset( $_SERVER['HTTP_X_FORWARDED_FOR'], $_SERVER['HTTP_CF_CONNECTING_IP'], $_SERVER['HTTP_X_REAL_IP'] );
+		}
+	}
+
+	/** @return array<string,array{0:string,1:string,2:string}> remote, header, expected */
+	public static function cloudflare_cases(): array {
+		return array(
+			'cloudflare IPv4 uses the header'           => array( '173.245.48.5', '198.51.100.20', '198.51.100.20' ),
+			'cloudflare 104.16/13 edge'                  => array( '104.23.255.254', '198.51.100.20', '198.51.100.20' ),
+			'cloudflare IPv6 uses the header'            => array( '2606:4700::1111', '2001:db8::5', '2001:db8::5' ),
+			'cloudflare with an IPv6 visitor'            => array( '162.158.1.1', '2a02:1234::1', '2a02:1234::1' ),
+			'just outside 104.24/14 ignores the header'  => array( '104.28.0.0', '198.51.100.20', '104.28.0.0' ),
+			'not cloudflare ignores the header'          => array( '203.0.113.7', '198.51.100.20', '203.0.113.7' ),
+			'cloudflare without the header'              => array( '173.245.48.5', '', '173.245.48.5' ),
+			'cloudflare with a garbage header'           => array( '173.245.48.5', 'not-an-ip', '173.245.48.5' ),
+			'cloudflare with a list in the header'       => array( '173.245.48.5', '198.51.100.20, 10.0.0.1', '173.245.48.5' ),
+			'IPv6 outside the cloudflare ranges'         => array( '2a00:1450::1', '198.51.100.20', '2a00:1450::1' ),
+		);
+	}
+
+	/** @dataProvider cloudflare_cases */
+	public function test_cf_connecting_ip_is_trusted_only_from_cloudflare_addresses( string $remote, string $header, string $expected ): void {
+		$_SERVER['REMOTE_ADDR'] = $remote;
+		unset( $_SERVER['HTTP_CF_CONNECTING_IP'] );
+		if ( '' !== $header ) {
+			$_SERVER['HTTP_CF_CONNECTING_IP'] = $header;
+		}
+		try {
+			$this->assertSame( $expected, ClientIp::resolve() );
+		} finally {
+			unset( $_SERVER['HTTP_CF_CONNECTING_IP'] );
+		}
+	}
+
+	public function test_visitors_behind_cloudflare_get_separate_registration_budgets(): void {
+		$_SERVER['REMOTE_ADDR'] = '173.245.48.5';
+		try {
+			$_SERVER['HTTP_CF_CONNECTING_IP'] = '198.51.100.1';
+			for ( $i = 1; $i <= Registration::IP_LIMIT; $i++ ) {
+				$this->assertSame( 201, $this->register( $this->metadata() )->get_status() );
+			}
+			$this->assertSame( 429, $this->register( $this->metadata() )->get_status() );
+			$_SERVER['HTTP_CF_CONNECTING_IP'] = '198.51.100.2';
+			$this->assertSame( 201, $this->register( $this->metadata() )->get_status(), 'another visitor, same Cloudflare edge' );
+		} finally {
+			unset( $_SERVER['HTTP_CF_CONNECTING_IP'] );
+		}
+	}
+
+	public function test_the_trusted_proxy_ranges_are_filterable(): void {
+		$_SERVER['REMOTE_ADDR']           = '192.0.2.50';
+		$_SERVER['HTTP_CF_CONNECTING_IP'] = '198.51.100.20';
+		try {
+			$this->assertSame( '192.0.2.50', ClientIp::resolve() );
+			add_filter( 'nexoforge_trusted_proxy_ranges', static fn( $ranges ) => array_merge( $ranges, array( '192.0.2.0/24' ) ) );
+			$this->assertSame( '198.51.100.20', ClientIp::resolve() );
+			add_filter( 'nexoforge_trusted_proxy_ranges', '__return_empty_array', 20 );
+			$this->assertSame( '192.0.2.50', ClientIp::resolve(), 'an empty list trusts nobody' );
+		} finally {
+			remove_all_filters( 'nexoforge_trusted_proxy_ranges' );
+			unset( $_SERVER['HTTP_CF_CONNECTING_IP'] );
+		}
+	}
+
+	public function test_the_client_ip_filter_has_the_last_word_and_bad_values_fall_back(): void {
+		$_SERVER['HTTP_CF_CONNECTING_IP'] = '198.51.100.20';
+		$_SERVER['REMOTE_ADDR']           = '173.245.48.5';
+		try {
+			add_filter( 'nexoforge_oauth_client_ip', static fn( $ip, $remote ) => '173.245.48.5' === $remote && '198.51.100.20' === $ip ? '198.51.100.77' : $ip, 10, 2 );
+			$this->assertSame( '198.51.100.77', ClientIp::resolve() );
+			remove_all_filters( 'nexoforge_oauth_client_ip' );
+			add_filter( 'nexoforge_oauth_client_ip', static fn() => 'not an ip' );
+			$this->assertSame( '198.51.100.20', ClientIp::resolve(), 'an invalid filter result is ignored' );
+		} finally {
+			remove_all_filters( 'nexoforge_oauth_client_ip' );
+			unset( $_SERVER['HTTP_CF_CONNECTING_IP'] );
+		}
+	}
+
+	public function test_a_missing_remote_addr_is_unknown(): void {
+		unset( $_SERVER['REMOTE_ADDR'] );
+		$this->assertSame( 'unknown', ClientIp::resolve() );
 	}
 
 	// -- CORS, routing, metadata --------------------------------------------------------------------

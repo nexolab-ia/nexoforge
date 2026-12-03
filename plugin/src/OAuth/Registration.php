@@ -13,9 +13,11 @@ use NexoForge\Mcp\Server;
  * Public clients only: `token_endpoint_auth_method` is "none" (the default), grant types are a
  * subset of authorization_code / refresh_token and response types a subset of code. The endpoint
  * is unauthenticated by design, so it is rate limited per IP and the number of registered clients
- * that never got a token is capped; those are purged after 30 days (ClientRepository::purge_unused_dcr).
- * Each attempt (accepted or not) counts against the per-IP limit. The address is REMOTE_ADDR: behind
- * a reverse proxy that does not restore the client address, all callers share one budget.
+ * that never got a token is capped (the oldest are evicted to make room); those are purged after 24 hours
+ * (ClientRepository::purge_unused_dcr). Each attempt (accepted or not) counts against the per-IP limit.
+ * The address is ClientIp::resolve(): REMOTE_ADDR, or CF-Connecting-IP behind Cloudflare; behind any
+ * other reverse proxy that does not restore the client address, all callers share one budget unless
+ * the `nexoforge_oauth_client_ip` filter supplies it.
  */
 final class Registration {
 
@@ -61,8 +63,7 @@ final class Registration {
 
 	public function register_client( \WP_REST_Request $request ): \WP_REST_Response {
 		try {
-			$ip      = (string) ( $_SERVER['REMOTE_ADDR'] ?? 'unknown' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
-			$retry   = RateLimiter::hit( 'dcr_ip_' . $ip, self::IP_LIMIT, self::IP_WINDOW );
+			$retry = RateLimiter::hit( 'dcr_ip_' . ClientIp::resolve(), self::IP_LIMIT, self::IP_WINDOW );
 			if ( $retry > 0 ) {
 				$response = $this->error( 'temporarily_unavailable', 'Too many registrations from this address. Try again later.', 429 );
 				$response->header( 'Retry-After', (string) $retry );
@@ -83,7 +84,7 @@ final class Registration {
 			}
 			foreach ( $uris as $uri ) {
 				if ( ! is_string( $uri ) || ! ClientRepository::is_valid_redirect_uri( $uri ) ) {
-					return $this->error( 'invalid_redirect_uri', 'Every redirect URI must be https, http on loopback, or a private-use scheme, without a fragment.' );
+					return $this->error( 'invalid_redirect_uri', 'Every redirect URI must be https, http on loopback, or a reverse-DNS private-use scheme such as com.example.app:/cb, without a fragment.' );
 				}
 			}
 			$uris = array_values( array_unique( $uris ) );
@@ -107,12 +108,16 @@ final class Registration {
 				$name = __( 'Unnamed app', 'nexoforge' );
 			}
 
-			$repo = new ClientRepository();
-			if ( $repo->count_unused( 'dcr' ) >= self::UNUSED_CAP ) {
-				return $this->error( 'temporarily_unavailable', 'Too many registered apps have never been used. Try again later.', 503 );
+			// At the cap the stalest never-used registration makes room: refusing instead would let one
+			// patient attacker keep every real client from registering. Not atomic (two requests can both
+			// pass the count): the cap is a bound, and an overshoot is evicted by the next registration.
+			$repo   = new ClientRepository();
+			$unused = $repo->count_unused( 'dcr' );
+			if ( $unused >= self::UNUSED_CAP ) {
+				$repo->evict_oldest_unused_dcr( $unused - self::UNUSED_CAP + 1 );
 			}
 
-			$client = $repo->create( self::new_client_id(), $name, $uris, 'dcr' );
+			$client = $repo->create( self::new_client_id(), $name, $uris, 'dcr', $grants );
 			if ( is_wp_error( $client ) ) {
 				if ( 'nexoforge_oauth_redirect_uris' === $client->get_error_code() ) {
 					return $this->error( 'invalid_redirect_uri', 'A redirect URI is not acceptable.' );
