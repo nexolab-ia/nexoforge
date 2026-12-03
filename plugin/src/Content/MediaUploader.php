@@ -6,8 +6,10 @@ use WP_Error;
 
 /**
  * Downloads an image from a public http(s) URL into the media library, or reuses the existing
- * attachment when the URL is one of this site's own media files (no request is ever made to
- * this site: any other URL of this site is refused).
+ * attachment when the URL is one of this site's own media files (a supported image). Any other
+ * URL recognised as this site (same host as home_url(), site_url() or the uploads URL) is refused
+ * instead of requested; other spellings of this site (an IP literal, a host alias) are not
+ * recognised and fall through to the download, where wp_safe_remote_get() blocks private addresses.
  *
  * Uses wp_safe_remote_get (through download_url), which refuses private, loopback and
  * otherwise unsafe addresses (SSRF protection).
@@ -38,7 +40,7 @@ final class MediaUploader {
 
 		if ( self::is_same_site( $url ) ) {
 			$id = $this->find_attachment( $url );
-			if ( $id && current_user_can( 'read_post', $id ) ) {
+			if ( $id && isset( self::EXTENSIONS[ (string) get_post_mime_type( $id ) ] ) && current_user_can( 'read_post', $id ) ) {
 				return array(
 					'id'     => $id,
 					'url'    => (string) wp_get_attachment_url( $id ),
@@ -105,7 +107,7 @@ final class MediaUploader {
 
 	/**
 	 * Whether the URL points at this site: its host matches home_url(), site_url() or the uploads
-	 * base URL (case-insensitive; a port only counts when it is not the scheme's default).
+	 * base URL (case-insensitive, ignoring a trailing dot; a port only counts when it is not the scheme's default).
 	 */
 	public static function is_same_site( string $url ): bool {
 		$target = self::origin( $url );
@@ -125,7 +127,7 @@ final class MediaUploader {
 	/** "host" or "host:port" (lowercase, default ports dropped), null without a host. */
 	private static function origin( string $url ): ?string {
 		$parts = wp_parse_url( $url );
-		$host  = strtolower( (string) ( $parts['host'] ?? '' ) );
+		$host  = rtrim( strtolower( (string) ( $parts['host'] ?? '' ) ), '.' );
 		if ( '' === $host ) {
 			return null;
 		}
@@ -150,7 +152,7 @@ final class MediaUploader {
 			return 0;
 		}
 		$relative = rawurldecode( substr( $path, strlen( $base_path ) ) );
-		if ( '' === $relative || str_contains( $relative, '..' ) ) {
+		if ( '' === $relative || in_array( '..', preg_split( '#[/\\\\]#', $relative ) ?: array(), true ) ) {
 			return 0;
 		}
 

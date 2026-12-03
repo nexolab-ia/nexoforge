@@ -389,8 +389,8 @@ final class ContentToolsTest extends WP_UnitTestCase {
 	}
 
 	/** Creates a media library item whose file lives under the uploads directory. */
-	private function attachment( string $file = '2024/05/hero.jpg', int $parent = 0 ): int {
-		$id = self::factory()->attachment->create_object( $file, $parent, array( 'post_mime_type' => 'image/jpeg', 'post_title' => 'Hero' ) );
+	private function attachment( string $file = '2024/05/hero.jpg', int $parent = 0, string $mime = 'image/jpeg' ): int {
+		$id = self::factory()->attachment->create_object( $file, $parent, array( 'post_mime_type' => $mime, 'post_title' => 'Hero' ) );
 		update_post_meta( $id, '_wp_attachment_metadata', array( 'file' => $file, 'sizes' => array( 'medium' => array( 'file' => preg_replace( '/\.jpg$/', '-300x200.jpg', basename( $file ) ), 'width' => 300, 'height' => 200 ) ) ) );
 		return $id;
 	}
@@ -495,6 +495,46 @@ final class ContentToolsTest extends WP_UnitTestCase {
 		$this->assertSame( array(), $fetched );
 	}
 
+	public function test_upload_media_refuses_own_attachments_that_are_not_supported_images(): void {
+		$fetched = array();
+		$this->track_http( $fetched );
+		$up = wp_get_upload_dir()['baseurl'];
+		foreach ( array( 'doc.pdf' => 'application/pdf', 'clip.mp4' => 'video/mp4', 'pic.svg' => 'image/svg+xml', 'pic.bmp' => 'image/bmp' ) as $name => $mime ) {
+			$this->attachment( '2024/05/' . $name, 0, $mime );
+			$this->assertStringContainsString( 'belongs to this site', $this->tool_failure( 'nexoforge-upload-media', array( 'url' => $up . '/2024/05/' . $name ) ), $name );
+		}
+		foreach ( array( 'a.jpg' => 'image/jpeg', 'a.png' => 'image/png', 'a.gif' => 'image/gif', 'a.webp' => 'image/webp', 'a.avif' => 'image/avif' ) as $name => $mime ) {
+			$id = $this->attachment( '2024/06/' . $name, 0, $mime );
+			$this->assertSame( $id, $this->tool_ok( 'nexoforge-upload-media', array( 'url' => $up . '/2024/06/' . $name ) )['id'], $name );
+		}
+		$this->assertSame( array(), $fetched );
+	}
+
+	public function test_upload_media_reuses_file_names_containing_two_dots_but_refuses_traversal(): void {
+		$id      = $this->attachment( '2024/05/my..photo.jpg' );
+		$fetched = array();
+		$this->track_http( $fetched );
+		$up = wp_get_upload_dir()['baseurl'];
+
+		$this->assertSame( $id, $this->tool_ok( 'nexoforge-upload-media', array( 'url' => $up . '/2024/05/my..photo.jpg' ) )['id'] );
+		foreach ( array( $up . '/2024/../hero.jpg', $up . '/2024/%2e%2e/hero.jpg', $up . '/../wp-config.php' ) as $url ) {
+			$this->assertStringContainsString( 'belongs to this site', $this->tool_failure( 'nexoforge-upload-media', array( 'url' => $url ) ), $url );
+		}
+		$this->assertSame( array(), $fetched );
+	}
+
+	public function test_upload_media_treats_a_trailing_dot_host_as_the_same_site(): void {
+		$id      = $this->attachment();
+		$fetched = array();
+		$this->track_http( $fetched );
+		$url  = wp_get_attachment_url( $id );
+		$host = (string) wp_parse_url( $url, PHP_URL_HOST );
+
+		$this->assertSame( $id, $this->tool_ok( 'nexoforge-upload-media', array( 'url' => str_replace( $host, $host . '.', $url ) ) )['id'] );
+		$this->assertTrue( \NexoForge\Content\MediaUploader::is_same_site( 'https://' . $host . './wp-login.php' ) );
+		$this->assertSame( array(), $fetched );
+	}
+
 	public function test_upload_media_still_downloads_external_urls_with_a_look_alike_host(): void {
 		$this->fake_http( (string) base64_decode( self::PNG ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
 		$host = (string) wp_parse_url( home_url(), PHP_URL_HOST );
@@ -562,7 +602,7 @@ final class ContentToolsTest extends WP_UnitTestCase {
 	}
 
 	public function test_url_keys_keep_allowed_relative_anchor_and_query_values(): void {
-		$values = array( 'https://example.com/a.jpg', 'http://example.com/', 'mailto:a@b.c', 'tel:+34123', '/img/a.jpg', 'img/a.jpg', '#top', '?page=2', '../a.jpg', 'HTTPS://EXAMPLE.COM/x' );
+		$values = array( 'https://example.com/a.jpg', 'http://example.com/', 'mailto:a@b.c', 'tel:+34123', '/img/a.jpg', 'img/a.jpg', '#top', '?page=2', '../a.jpg', 'HTTPS://EXAMPLE.COM/x', '/shop?time=10:30', '?t=10:30', '#a:b', 'img/a:b.jpg', '../x?y=1:2' );
 		foreach ( array( 'srcset', 'mp4', 'backgroundImage', 'linkUrl' ) as $key ) {
 			foreach ( $values as $value ) {
 				$out = \NexoForge\Content\TreeSerializer::sanitize( array( array( 'name' => 'divi/text', 'attrs' => array( $key => $value ) ) ), false );
@@ -588,6 +628,55 @@ final class ContentToolsTest extends WP_UnitTestCase {
 		foreach ( array( 'whatever', 'title', 'content' ) as $key ) {
 			$out = \NexoForge\Content\TreeSerializer::sanitize( array( array( 'name' => 'divi/text', 'attrs' => array( $key => $texts ) ) ), false );
 			$this->assertSame( $texts, $out[0]['attrs'][ $key ], $key );
+		}
+	}
+
+	public function test_other_keys_neutralise_padded_and_whitespace_separated_dangerous_schemes(): void {
+		$values = array(
+			'java' . str_repeat( "\t", 300 ) . 'script:alert(1)',
+			'java' . str_repeat( "\n", 500 ) . 'script:alert(1)',
+			'java' . str_repeat( "\0", 400 ) . 'script:alert(1)',
+			'java' . str_repeat( "\t\r\n \0", 100 ) . 'script&colon;alert(1)',
+			'j' . str_repeat( '&#9;', 150 ) . 'avascript:alert(1)',
+			"javascript:\talert(1)",
+			"javascript:\nalert(1)",
+			"javascript:\0alert(1)",
+			"  javascript:\talert(1)",
+			"file:\t///etc/passwd",
+		);
+		foreach ( array( 'whatever', 'title' ) as $key ) {
+			foreach ( $values as $value ) {
+				$out = \NexoForge\Content\TreeSerializer::sanitize( array( array( 'name' => 'divi/text', 'attrs' => array( $key => $value ) ) ), false );
+				$plain = preg_replace( '/[\t\r\n\0 ]|&#9;/', '', str_ireplace( '&colon;', ':', $out[0]['attrs'][ $key ] ) );
+				$this->assertDoesNotMatchRegularExpression( '/^(javascript|file):/i', (string) $plain, $key . ' ' . substr( $value, 0, 30 ) );
+			}
+		}
+	}
+
+	public function test_scheme_scan_is_linear_for_a_megabyte_of_entities(): void {
+		$value = str_repeat( '&#9;', 262144 ) . 'javascript:alert(1)'; // ~1 MB.
+		foreach ( array( 'whatever', 'linkUrl' ) as $key ) {
+			$start = microtime( true );
+			$out   = \NexoForge\Content\TreeSerializer::sanitize( array( array( 'name' => 'divi/text', 'attrs' => array( $key => $value ) ) ), false );
+			$time  = microtime( true ) - $start;
+
+			$this->assertLessThan( 1.0, $time, $key );
+			$this->assertStringNotContainsString( 'javascript', $out[0]['attrs'][ $key ], $key );
+		}
+	}
+
+	public function test_a_megabyte_of_plain_text_without_colons_is_returned_identical_and_fast(): void {
+		$value = str_repeat( 'Texto normal sin dos puntos. ', 36000 ); // ~1 MB.
+		$tabs  = str_repeat( 'a&#9;', 200000 ) . 'fin'; // Looks like a scheme but never reaches a colon.
+		foreach ( array( 'whatever', 'linkUrl' ) as $key ) {
+			foreach ( array( $value, $tabs ) as $text ) {
+				$start = microtime( true );
+				$out   = \NexoForge\Content\TreeSerializer::sanitize( array( array( 'name' => 'divi/text', 'attrs' => array( $key => $text ) ) ), false );
+				$time  = microtime( true ) - $start;
+
+				$this->assertLessThan( 1.0, $time, $key );
+				$this->assertSame( $text, $out[0]['attrs'][ $key ], $key );
+			}
 		}
 	}
 

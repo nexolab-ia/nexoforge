@@ -304,7 +304,7 @@ final class TreeSerializer {
 	/**
 	 * Removes leading schemes that are not allowed, repeatedly ("javascript:javascript:x").
 	 *
-	 * @param bool $allow_list True: keep only wp_allowed_protocols(). False: remove only DANGEROUS_SCHEMES, and only for "scheme:rest" without spaces.
+	 * @param bool $allow_list True: keep only wp_allowed_protocols(). False: remove only DANGEROUS_SCHEMES, and only when the colon is not followed by a plain space ("File: informe.pdf" is text; a tab, newline or NUL after the colon is still a scheme).
 	 */
 	private static function strip_schemes( string $value, bool $allow_list ): string {
 		for ( $round = 0; $round < 10; $round++ ) {
@@ -313,24 +313,50 @@ final class TreeSerializer {
 			$body    = substr( $value, strlen( $leading ) );
 			$cut     = 0;
 			$scheme  = '';
-			$limit   = min( strlen( $body ), 200 );
-			for ( $i = 1; $i <= $limit; $i++ ) {
-				$last = $body[ $i - 1 ];
-				if ( ':' !== $last && ';' !== $last ) {
+			// One linear pass building the normalised scheme candidate: tabs, newlines, NULs and
+			// spaces are skipped, a "&...;" entity (at most 12 characters) is decoded on its own,
+			// and the scan stops at the first character a scheme cannot contain ("/", "?", "#"...,
+			// so "/shop?time=10:30" or "img/a:b.jpg" are not schemes) or at the first colon,
+			// literal or encoded (&colon;, &#58;, &#x3a;).
+			$length = strlen( $body );
+			$name   = '';
+			for ( $i = 0; $i < $length; $i++ ) {
+				$step = $body[ $i ];
+				if ( '&' === $step ) {
+					$end = strpos( $body, ';', $i );
+					if ( false === $end || $end - $i > 12 ) {
+						break;
+					}
+					$entity = substr( $body, $i, $end - $i + 1 );
+					$step   = wp_kses_decode_entities( $entity );
+					if ( $step === $entity ) {
+						$step = html_entity_decode( $entity, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+					}
+					if ( $step === $entity || 1 !== strlen( $step ) ) {
+						break;
+					}
+					$i = $end;
+				}
+				if ( "\t" === $step || "\r" === $step || "\n" === $step || "\0" === $step || ' ' === $step ) {
 					continue;
 				}
-				$plain = preg_replace( '/[\t\r\n\0 ]/', '', str_ireplace( '&colon;', ':', wp_kses_decode_entities( substr( $body, 0, $i ) ) ) ) ?? '';
-				if ( preg_match( '/^([a-z][a-z0-9+.\-]*):$/i', $plain, $m ) ) {
-					$cut    = $i;
-					$scheme = strtolower( $m[1] );
+				if ( ':' === $step ) {
+					if ( 1 === preg_match( '/^[a-z][a-z0-9+.\-]*$/i', $name ) ) {
+						$cut    = $i + 1;
+						$scheme = strtolower( $name );
+					}
 					break;
 				}
+				if ( 1 !== preg_match( '/^[a-z0-9+.\-]$/i', $step ) ) {
+					break;
+				}
+				$name .= $step;
 			}
 			if ( 0 === $cut ) {
-				return $allow_list ? wp_kses_bad_protocol( $value, wp_allowed_protocols() ) : $value;
+				return $value;
 			}
 			$rest = substr( $body, $cut );
-			if ( $allow_list ? in_array( $scheme, wp_allowed_protocols(), true ) : ( ! in_array( $scheme, self::DANGEROUS_SCHEMES, true ) || ! preg_match( '/^\S/', $rest ) ) ) {
+			if ( $allow_list ? in_array( $scheme, wp_allowed_protocols(), true ) : ( ! in_array( $scheme, self::DANGEROUS_SCHEMES, true ) || '' === $rest || ' ' === $rest[0] ) ) {
 				return $value;
 			}
 			$value = $leading . $rest;
