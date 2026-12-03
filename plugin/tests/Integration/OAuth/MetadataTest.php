@@ -86,7 +86,8 @@ final class MetadataTest extends WP_UnitTestCase {
 		$this->assertSame( array( 'none' ), $doc['token_endpoint_auth_methods_supported'] );
 		$this->assertTrue( $doc['client_id_metadata_document_supported'] );
 		$this->assertSame( array( 'nexoforge', 'offline_access' ), $doc['scopes_supported'] );
-		$this->assertCount( 11, $doc );
+		$this->assertTrue( $doc['authorization_response_iss_parameter_supported'] );
+		$this->assertCount( 12, $doc );
 	}
 
 	public function test_unrelated_paths_are_not_ours(): void {

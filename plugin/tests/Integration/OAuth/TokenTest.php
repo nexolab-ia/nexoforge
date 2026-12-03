@@ -1,0 +1,403 @@
+<?php
+
+namespace NexoForge\Tests\Integration\OAuth;
+
+use NexoForge\Access\AiUser;
+use NexoForge\OAuth\ClientRepository;
+use NexoForge\OAuth\Endpoints;
+use NexoForge\OAuth\Schema;
+use WP_UnitTestCase;
+
+final class TokenTest extends WP_UnitTestCase {
+
+	use OAuthFlow;
+
+	public function set_up(): void {
+		parent::set_up();
+		// Server routes are registered once per request; make sure ours exist.
+		rest_get_server();
+		$this->set_up_oauth();
+	}
+
+	public function tear_down(): void {
+		$this->tear_down_oauth();
+		parent::tear_down();
+	}
+
+	private function assertOAuthError( \WP_REST_Response $response, int $status, string $error ): void {
+		$this->assertSame( $status, $response->get_status(), (string) wp_json_encode( $response->get_data() ) );
+		$data = (array) $response->get_data();
+		$this->assertSame( $error, $data['error'] ?? null );
+		$this->assertArrayHasKey( 'error_description', $data );
+		$this->assertSame( 'no-store', $response->get_headers()['Cache-Control'] ?? '' );
+	}
+
+	private function code_request( string $code, string $verifier, array $extra = array() ): \WP_REST_Response {
+		return $this->token_request( array_merge( array(
+			'grant_type'    => 'authorization_code',
+			'code'          => $code,
+			'client_id'     => self::CLIENT,
+			'redirect_uri'  => self::CALLBACK,
+			'code_verifier' => $verifier,
+		), $extra ) );
+	}
+
+	public function test_code_exchange_issues_access_and_refresh_tokens(): void {
+		$pkce = $this->pkce();
+		$code = $this->get_code( $pkce['challenge'], array( 'scope' => 'nexoforge offline_access', 'resource' => Endpoints::resource() ) );
+
+		$response = $this->code_request( $code, $pkce['verifier'] );
+		$data     = (array) $response->get_data();
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( 'no-store', $response->get_headers()['Cache-Control'] );
+		$this->assertSame( 'no-cache', $response->get_headers()['Pragma'] );
+		$this->assertSame( 'Bearer', $data['token_type'] );
+		$this->assertSame( 3600, $data['expires_in'] );
+		$this->assertSame( 'nexoforge offline_access', $data['scope'] );
+		$this->assertNotSame( '', $data['access_token'] );
+		$this->assertNotSame( '', $data['refresh_token'] );
+		$this->assertNotSame( $data['access_token'], $data['refresh_token'] );
+
+		$access  = $this->rows( "type='access'" )[0];
+		$refresh = $this->rows( "type='refresh'" )[0];
+		$this->assertEqualsWithDelta( time() + 3600, (int) $access['expires_at'], 5 );
+		$this->assertEqualsWithDelta( time() + 30 * DAY_IN_SECONDS, (int) $refresh['expires_at'], 5, '30-day lifetime' );
+		$this->assertSame( (string) $this->admin_id, $access['user_id'], 'approving admin kept for audit' );
+		$this->assertSame( Endpoints::resource(), $access['resource'] );
+		$this->assertSame( self::CLIENT, $access['client_id'] );
+		$code_row = $this->rows( "type='code'" )[0];
+		$this->assertSame( '1', $code_row['used'] );
+		$this->assertSame( $code_row['family_id'], $access['family_id'] );
+		$this->assertSame( $code_row['family_id'], $refresh['family_id'] );
+	}
+
+	public function test_no_refresh_token_without_offline_access(): void {
+		$data = $this->issue_tokens( 'nexoforge' );
+		$this->assertArrayNotHasKey( 'refresh_token', $data );
+		$this->assertSame( 'nexoforge', $data['scope'] );
+		$this->assertSame( array(), $this->rows( "type='refresh'" ) );
+	}
+
+	public function test_json_bodies_are_accepted(): void {
+		$pkce = $this->pkce();
+		$code = $this->get_code( $pkce['challenge'] );
+		$response = $this->token_request( array(
+			'grant_type' => 'authorization_code', 'code' => $code, 'client_id' => self::CLIENT,
+			'redirect_uri' => self::CALLBACK, 'code_verifier' => $pkce['verifier'],
+		), true );
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertArrayHasKey( 'access_token', (array) $response->get_data() );
+	}
+
+	public function test_parameters_in_the_query_string_are_ignored(): void {
+		$pkce = $this->pkce();
+		$code = $this->get_code( $pkce['challenge'] );
+		$request = new \WP_REST_Request( 'POST', '/nexoforge/oauth/token' );
+		$request->set_header( 'Content-Type', 'application/x-www-form-urlencoded' );
+		$request->set_query_params( array( 'grant_type' => 'authorization_code', 'code' => $code, 'client_id' => self::CLIENT, 'redirect_uri' => self::CALLBACK, 'code_verifier' => $pkce['verifier'] ) );
+		$this->assertOAuthError( rest_get_server()->dispatch( $request ), 400, 'invalid_request' );
+	}
+
+	public function test_get_is_not_allowed(): void {
+		$response = rest_get_server()->dispatch( new \WP_REST_Request( 'GET', '/nexoforge/oauth/token' ) );
+		$this->assertSame( 404 === $response->get_status() ? 404 : 405, $response->get_status() );
+		$this->assertNotSame( 200, $response->get_status() );
+	}
+
+	public function test_request_errors(): void {
+		$base = array( 'grant_type' => 'authorization_code', 'client_id' => self::CLIENT, 'redirect_uri' => self::CALLBACK );
+
+		$this->assertOAuthError( $this->token_request( array() ), 400, 'invalid_request' );
+		$this->assertOAuthError( $this->token_request( array( 'grant_type' => 'password', 'client_id' => self::CLIENT ) ), 400, 'unsupported_grant_type' );
+		$this->assertOAuthError( $this->token_request( array( 'grant_type' => 'client_credentials', 'client_id' => self::CLIENT ) ), 400, 'unsupported_grant_type' );
+		$this->assertOAuthError( $this->token_request( $base ), 400, 'invalid_request' ); // no code / verifier.
+		$this->assertOAuthError( $this->token_request( array_merge( $base, array( 'code' => 'x' ) ) ), 400, 'invalid_request' ); // no verifier.
+		$this->assertOAuthError( $this->token_request( array( 'grant_type' => 'authorization_code', 'code' => 'x', 'code_verifier' => str_repeat( 'a', 43 ) ) ), 400, 'invalid_request' ); // no client / redirect.
+		$this->assertOAuthError( $this->token_request( array( 'grant_type' => 'refresh_token', 'client_id' => self::CLIENT ) ), 400, 'invalid_request' );
+		$this->assertOAuthError( $this->token_request( array_merge( $base, array( 'code' => array( 'a' ), 'code_verifier' => str_repeat( 'a', 43 ) ) ) ), 400, 'invalid_request' );
+		$this->assertOAuthError( $this->token_request( array_merge( $base, array( 'client_id' => 'https://unknown.example/c.json', 'code' => 'x', 'code_verifier' => str_repeat( 'a', 43 ) ) ) ), 401, 'invalid_client' );
+		$this->assertOAuthError( $this->token_request( array( 'grant_type' => 'refresh_token', 'refresh_token' => 'x', 'client_id' => 'https://unknown.example/c.json' ) ), 401, 'invalid_client' );
+		$this->assertSame( array(), $this->rows() );
+	}
+
+	public function test_unknown_or_garbage_code_is_invalid_grant(): void {
+		$this->assertOAuthError( $this->code_request( 'nope', str_repeat( 'a', 43 ) ), 400, 'invalid_grant' );
+		$this->assertOAuthError( $this->code_request( str_repeat( 'x', 500 ), str_repeat( 'a', 43 ) ), 400, 'invalid_grant' );
+	}
+
+	public function test_verifier_must_be_43_to_128_unreserved_characters(): void {
+		$pkce = $this->pkce();
+		$code = $this->get_code( $pkce['challenge'] );
+		foreach ( array( str_repeat( 'a', 42 ), str_repeat( 'a', 129 ), str_repeat( 'a', 42 ) . '!', str_repeat( 'a', 42 ) . ' ' ) as $bad ) {
+			$this->assertOAuthError( $this->code_request( $code, $bad ), 400, 'invalid_request' );
+		}
+		$this->assertSame( array(), $this->rows( "type<>'code'" ) );
+		// Length boundaries accepted when the challenge matches.
+		foreach ( array( 43, 128 ) as $length ) {
+			$verifier = str_repeat( 'Ab1-._~', 20 );
+			$verifier = substr( $verifier, 0, $length );
+			$pair = $this->pkce( $verifier );
+			$c    = $this->get_code( $pair['challenge'] );
+			$this->assertSame( 200, $this->code_request( $c, $verifier )->get_status(), 'length ' . $length );
+		}
+	}
+
+	public function test_wrong_verifier_is_rejected_and_the_code_survives(): void {
+		$pkce = $this->pkce();
+		$code = $this->get_code( $pkce['challenge'] );
+		$this->assertOAuthError( $this->code_request( $code, $this->pkce()['verifier'] ), 400, 'invalid_grant' );
+		$this->assertSame( array(), $this->rows( "type<>'code'" ) );
+		$this->assertSame( 200, $this->code_request( $code, $pkce['verifier'] )->get_status() );
+	}
+
+	public function test_plain_method_is_never_accepted_at_the_token_endpoint(): void {
+		// A plain "challenge" equal to the verifier cannot be stored: authorize rejects it...
+		$verifier = str_repeat( 'a', 43 );
+		$result = $this->authorize( $this->auth_params( $verifier, array( 'code_challenge_method' => 'plain' ) ) );
+		$this->assertSame( 'redirect', $result['kind'] );
+		$this->assertSame( 'invalid_request', $this->query_of( $result['location'] )['error'] );
+		// ...and presenting the challenge itself as the verifier does not work either.
+		$pkce = $this->pkce();
+		$code = $this->get_code( $pkce['challenge'] );
+		$this->assertOAuthError( $this->code_request( $code, $pkce['challenge'] ), 400, 'invalid_grant' );
+	}
+
+	public function test_redirect_uri_and_client_must_equal_the_authorization_request(): void {
+		( new ClientRepository() )->create( 'https://other.example/c.json', 'Other', array( 'https://other.example/cb' ), 'test' );
+		$pkce = $this->pkce();
+		$code = $this->get_code( $pkce['challenge'] );
+
+		$this->assertOAuthError( $this->code_request( $code, $pkce['verifier'], array( 'redirect_uri' => self::CALLBACK . '/' ) ), 400, 'invalid_grant' );
+		$this->assertOAuthError( $this->code_request( $code, $pkce['verifier'], array( 'redirect_uri' => 'https://other.example/cb' ) ), 400, 'invalid_grant' );
+		$this->assertOAuthError( $this->code_request( $code, $pkce['verifier'], array( 'client_id' => 'https://other.example/c.json', 'redirect_uri' => 'https://other.example/cb' ) ), 400, 'invalid_grant' );
+		$this->assertSame( array(), $this->rows( "type<>'code'" ) );
+		$this->assertSame( 200, $this->code_request( $code, $pkce['verifier'] )->get_status() );
+	}
+
+	public function test_loopback_code_exchange_requires_the_same_port_as_authorization(): void {
+		( new ClientRepository() )->create( 'https://cli.example/c.json', 'CLI', array( 'http://127.0.0.1/callback' ), 'test' );
+		$pkce = $this->pkce();
+		$code = $this->get_code( $pkce['challenge'], array( 'client_id' => 'https://cli.example/c.json', 'redirect_uri' => 'http://127.0.0.1:51234/callback' ) );
+		$extra = array( 'client_id' => 'https://cli.example/c.json' );
+		$this->assertOAuthError( $this->code_request( $code, $pkce['verifier'], $extra + array( 'redirect_uri' => 'http://127.0.0.1:51235/callback' ) ), 400, 'invalid_grant' );
+		$this->assertSame( 200, $this->code_request( $code, $pkce['verifier'], $extra + array( 'redirect_uri' => 'http://127.0.0.1:51234/callback' ) )->get_status() );
+	}
+
+	public function test_resource_must_match_the_mcp_endpoint(): void {
+		$pkce = $this->pkce();
+		$code = $this->get_code( $pkce['challenge'], array( 'resource' => Endpoints::resource() ) );
+		$this->assertOAuthError( $this->code_request( $code, $pkce['verifier'], array( 'resource' => 'https://other.example/mcp' ) ), 400, 'invalid_target' );
+		$this->assertOAuthError( $this->code_request( $code, $pkce['verifier'], array( 'resource' => Endpoints::resource() . '/' ) ), 400, 'invalid_target' );
+		$this->assertSame( array(), $this->rows( "type<>'code'" ) );
+		$this->assertSame( 200, $this->code_request( $code, $pkce['verifier'], array( 'resource' => Endpoints::resource() ) )->get_status() );
+	}
+
+	public function test_code_reuse_is_rejected_and_revokes_every_token_from_it(): void {
+		$pkce = $this->pkce();
+		$code = $this->get_code( $pkce['challenge'], array( 'scope' => 'nexoforge offline_access' ) );
+		$first = (array) $this->code_request( $code, $pkce['verifier'] )->get_data();
+		$this->assertArrayHasKey( 'access_token', $first );
+
+		$this->assertOAuthError( $this->code_request( $code, $pkce['verifier'] ), 400, 'invalid_grant' );
+
+		foreach ( $this->rows( "type<>'code'" ) as $row ) {
+			$this->assertSame( '1', $row['revoked'], $row['type'] . ' revoked' );
+		}
+		$this->assertOAuthError( $this->token_request( array( 'grant_type' => 'refresh_token', 'refresh_token' => $first['refresh_token'], 'client_id' => self::CLIENT ) ), 400, 'invalid_grant' );
+	}
+
+	public function test_code_reuse_does_not_touch_other_authorizations(): void {
+		$other = $this->issue_tokens();
+		$pkce  = $this->pkce();
+		$code  = $this->get_code( $pkce['challenge'] );
+		$this->code_request( $code, $pkce['verifier'] );
+		$this->code_request( $code, $pkce['verifier'] );
+		$this->assertSame( 200, $this->token_request( array( 'grant_type' => 'refresh_token', 'refresh_token' => $other['refresh_token'], 'client_id' => self::CLIENT ) )->get_status() );
+	}
+
+	public function test_expired_code_is_rejected(): void {
+		global $wpdb;
+		$pkce = $this->pkce();
+		$code = $this->get_code( $pkce['challenge'] );
+		$wpdb->update( Schema::tokens_table(), array( 'expires_at' => time() - 1 ), array( 'type' => 'code' ) );
+		$this->assertOAuthError( $this->code_request( $code, $pkce['verifier'] ), 400, 'invalid_grant' );
+		$this->assertSame( array(), $this->rows( "type<>'code'" ) );
+	}
+
+	public function test_refresh_rotates_and_the_old_token_dies_immediately(): void {
+		$first  = $this->issue_tokens();
+		$second = $this->refresh( $first['refresh_token'] );
+
+		$this->assertArrayHasKey( 'access_token', $second, (string) wp_json_encode( $second ) );
+		$this->assertNotSame( $first['refresh_token'], $second['refresh_token'] );
+		$this->assertNotSame( $first['access_token'], $second['access_token'] );
+		$this->assertSame( 3600, $second['expires_in'] );
+		$this->assertSame( 'nexoforge offline_access', $second['scope'] );
+
+		$old = $this->token_request( array( 'grant_type' => 'refresh_token', 'refresh_token' => $first['refresh_token'], 'client_id' => self::CLIENT ) );
+		$this->assertOAuthError( $old, 400, 'invalid_grant' );
+
+		$families = array_unique( wp_list_pluck( $this->rows(), 'family_id' ) );
+		$this->assertCount( 1, $families, 'one family across rotations' );
+	}
+
+	public function test_reuse_of_a_rotated_refresh_token_revokes_the_whole_family(): void {
+		$first  = $this->issue_tokens();
+		$second = $this->refresh( $first['refresh_token'] );
+		$third  = $this->refresh( $second['refresh_token'] );
+		$this->assertArrayHasKey( 'refresh_token', $third );
+
+		$this->assertOAuthError( $this->token_request( array( 'grant_type' => 'refresh_token', 'refresh_token' => $first['refresh_token'], 'client_id' => self::CLIENT ) ), 400, 'invalid_grant' );
+
+		foreach ( $this->rows( "type<>'code'" ) as $row ) {
+			$this->assertSame( '1', $row['revoked'], $row['type'] );
+		}
+		$this->assertOAuthError( $this->token_request( array( 'grant_type' => 'refresh_token', 'refresh_token' => $third['refresh_token'], 'client_id' => self::CLIENT ) ), 400, 'invalid_grant' );
+	}
+
+	public function test_rotation_slides_the_30_day_idle_window(): void {
+		global $wpdb;
+		$first = $this->issue_tokens();
+		$wpdb->update( Schema::tokens_table(), array( 'expires_at' => time() + DAY_IN_SECONDS ), array( 'type' => 'refresh' ) );
+		$this->refresh( $first['refresh_token'] );
+		$new = $this->rows( "type='refresh' AND used=0" )[0];
+		$this->assertEqualsWithDelta( time() + 30 * DAY_IN_SECONDS, (int) $new['expires_at'], 5 );
+	}
+
+	public function test_expired_refresh_token_is_rejected(): void {
+		global $wpdb;
+		$first = $this->issue_tokens();
+		$wpdb->update( Schema::tokens_table(), array( 'expires_at' => time() - 1 ), array( 'type' => 'refresh' ) );
+		$this->assertOAuthError( $this->token_request( array( 'grant_type' => 'refresh_token', 'refresh_token' => $first['refresh_token'], 'client_id' => self::CLIENT ) ), 400, 'invalid_grant' );
+	}
+
+	public function test_refresh_is_bound_to_its_client_and_to_the_refresh_type(): void {
+		( new ClientRepository() )->create( 'https://other.example/c.json', 'Other', array( 'https://other.example/cb' ), 'test' );
+		$first = $this->issue_tokens();
+
+		$this->assertOAuthError( $this->token_request( array( 'grant_type' => 'refresh_token', 'refresh_token' => $first['refresh_token'], 'client_id' => 'https://other.example/c.json' ) ), 400, 'invalid_grant' );
+		$this->assertOAuthError( $this->token_request( array( 'grant_type' => 'refresh_token', 'refresh_token' => $first['access_token'], 'client_id' => self::CLIENT ) ), 400, 'invalid_grant' );
+		// Neither attempt burned the real refresh token.
+		$this->assertSame( 200, $this->token_request( array( 'grant_type' => 'refresh_token', 'refresh_token' => $first['refresh_token'], 'client_id' => self::CLIENT ) )->get_status() );
+	}
+
+	public function test_refresh_scope_can_narrow_but_not_widen(): void {
+		$first = $this->issue_tokens( 'nexoforge' );
+		$this->assertArrayNotHasKey( 'refresh_token', $first );
+
+		$tokens = $this->issue_tokens( 'nexoforge offline_access' );
+		$this->assertOAuthError( $this->token_request( array( 'grant_type' => 'refresh_token', 'refresh_token' => $tokens['refresh_token'], 'client_id' => self::CLIENT, 'scope' => 'nexoforge admin' ) ), 400, 'invalid_scope' );
+		$narrow = $this->refresh( $tokens['refresh_token'], array( 'scope' => 'nexoforge' ) );
+		$this->assertSame( 'nexoforge', $narrow['scope'] );
+		$this->assertArrayNotHasKey( 'refresh_token', $narrow );
+	}
+
+	public function test_refresh_resource_must_match(): void {
+		$tokens = $this->issue_tokens();
+		$this->assertOAuthError( $this->token_request( array( 'grant_type' => 'refresh_token', 'refresh_token' => $tokens['refresh_token'], 'client_id' => self::CLIENT, 'resource' => 'https://other.example/mcp' ) ), 400, 'invalid_target' );
+		$this->assertSame( 200, $this->token_request( array( 'grant_type' => 'refresh_token', 'refresh_token' => $tokens['refresh_token'], 'client_id' => self::CLIENT, 'resource' => Endpoints::resource() ) )->get_status() );
+	}
+
+	public function test_refresh_fails_closed_when_the_approving_user_is_no_longer_an_admin(): void {
+		$tokens = $this->issue_tokens();
+		( new \WP_User( $this->admin_id ) )->set_role( 'subscriber' );
+		$this->assertOAuthError( $this->token_request( array( 'grant_type' => 'refresh_token', 'refresh_token' => $tokens['refresh_token'], 'client_id' => self::CLIENT ) ), 400, 'invalid_grant' );
+		foreach ( $this->rows( "type<>'code'" ) as $row ) {
+			$this->assertSame( '1', $row['revoked'] );
+		}
+	}
+
+	public function test_tokens_are_stored_only_as_sha256_hashes(): void {
+		$pkce = $this->pkce();
+		$code = $this->get_code( $pkce['challenge'], array( 'scope' => 'nexoforge offline_access' ) );
+		$data = $this->exchange( $code, $pkce['verifier'] );
+		$data = $this->refresh( $data['refresh_token'] ) + $data;
+
+		$dump = (string) wp_json_encode( $this->rows() );
+		foreach ( array( $code, $data['access_token'], $data['refresh_token'], $pkce['verifier'] ) as $secret ) {
+			$this->assertStringNotContainsString( $secret, $dump );
+		}
+		$hashes = wp_list_pluck( $this->rows(), 'token_hash' );
+		$this->assertContains( hash( 'sha256', $code ), $hashes );
+		$this->assertContains( hash( 'sha256', $data['access_token'] ), $hashes );
+		$this->assertContains( hash( 'sha256', $data['refresh_token'] ), $hashes );
+		foreach ( $hashes as $hash ) {
+			$this->assertMatchesRegularExpression( '/^[0-9a-f]{64}$/', $hash );
+		}
+		$this->assertGreaterThanOrEqual( 43, strlen( $data['access_token'] ) );
+		$this->assertGreaterThanOrEqual( 43, strlen( $data['refresh_token'] ) );
+	}
+
+	public function test_successful_exchange_marks_the_client_as_used(): void {
+		global $wpdb;
+		$this->assertNull( ( new ClientRepository() )->find( self::CLIENT )->last_used );
+		$this->issue_tokens();
+		$this->assertNotNull( ( new ClientRepository() )->find( self::CLIENT )->last_used );
+	}
+
+	// -- Revocation -------------------------------------------------------------------------
+
+	private function revoke( array $params, bool $json = false ): \WP_REST_Response {
+		return $this->token_request( $params, $json, '/nexoforge/oauth/revoke' );
+	}
+
+	public function test_revoking_an_access_token_kills_only_that_token(): void {
+		$tokens = $this->issue_tokens();
+		$response = $this->revoke( array( 'token' => $tokens['access_token'], 'token_type_hint' => 'access_token' ) );
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( 'no-store', $response->get_headers()['Cache-Control'] );
+		$this->assertSame( '1', $this->rows( "token_hash='" . hash( 'sha256', $tokens['access_token'] ) . "'" )[0]['revoked'] );
+		$this->assertSame( '0', $this->rows( "token_hash='" . hash( 'sha256', $tokens['refresh_token'] ) . "'" )[0]['revoked'] );
+	}
+
+	public function test_revoking_a_refresh_token_revokes_its_family(): void {
+		$tokens = $this->issue_tokens();
+		$second = $this->refresh( $tokens['refresh_token'] );
+		$this->assertSame( 200, $this->revoke( array( 'token' => $second['refresh_token'] ) )->get_status() );
+		foreach ( $this->rows( "type<>'code'" ) as $row ) {
+			$this->assertSame( '1', $row['revoked'], $row['type'] );
+		}
+	}
+
+	public function test_revocation_always_answers_200_for_unknown_or_repeated_tokens_and_json(): void {
+		$tokens = $this->issue_tokens();
+		foreach ( array( 'garbage', str_repeat( 'z', 1000 ), $tokens['access_token'], $tokens['access_token'] ) as $token ) {
+			$this->assertSame( 200, $this->revoke( array( 'token' => $token ) )->get_status() );
+		}
+		$this->assertSame( 200, $this->revoke( array( 'token' => $tokens['refresh_token'], 'token_type_hint' => 'access_token' ), true )->get_status(), 'wrong hint + JSON' );
+		foreach ( $this->rows( "type<>'code'" ) as $row ) {
+			$this->assertSame( '1', $row['revoked'] );
+		}
+	}
+
+	public function test_revocation_with_another_clients_id_does_nothing(): void {
+		( new ClientRepository() )->create( 'https://other.example/c.json', 'Other', array( 'https://other.example/cb' ), 'test' );
+		$tokens = $this->issue_tokens();
+		$this->assertSame( 200, $this->revoke( array( 'token' => $tokens['refresh_token'], 'client_id' => 'https://other.example/c.json' ) )->get_status() );
+		foreach ( $this->rows( "type<>'code'" ) as $row ) {
+			$this->assertSame( '0', $row['revoked'] );
+		}
+		$this->assertSame( 200, $this->revoke( array( 'token' => $tokens['refresh_token'], 'client_id' => self::CLIENT ) )->get_status() );
+		foreach ( $this->rows( "type<>'code'" ) as $row ) {
+			$this->assertSame( '1', $row['revoked'] );
+		}
+	}
+
+	public function test_revocation_without_a_token_is_invalid_request(): void {
+		$this->assertOAuthError( $this->revoke( array() ), 400, 'invalid_request' );
+		$this->assertOAuthError( $this->revoke( array( 'token' => array( 'x' ) ) ), 400, 'invalid_request' );
+	}
+
+	public function test_cors_is_open_for_token_and_revoke_only(): void {
+		$endpoint = new \NexoForge\OAuth\TokenEndpoint();
+		foreach ( array( '/nexoforge/oauth/token', '/nexoforge/oauth/revoke' ) as $route ) {
+			$headers = $endpoint->cors_headers( $route );
+			$this->assertSame( '*', $headers['Access-Control-Allow-Origin'] );
+			$this->assertStringContainsString( 'POST', $headers['Access-Control-Allow-Methods'] );
+			$this->assertStringContainsString( 'Content-Type', $headers['Access-Control-Allow-Headers'] );
+		}
+		$this->assertSame( array(), $endpoint->cors_headers( '/nexoforge/mcp' ) );
+		$this->assertSame( array(), $endpoint->cors_headers( '/wp/v2/posts' ) );
+	}
+}

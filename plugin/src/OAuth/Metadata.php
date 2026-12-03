@@ -94,6 +94,7 @@ final class Metadata {
 			'code_challenge_methods_supported'      => array( 'S256' ),
 			'token_endpoint_auth_methods_supported' => array( 'none' ),
 			'client_id_metadata_document_supported' => true,
+			'authorization_response_iss_parameter_supported' => true,
 		);
 	}
 }

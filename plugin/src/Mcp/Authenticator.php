@@ -3,12 +3,17 @@
 namespace NexoForge\Mcp;
 
 use NexoForge\Access\AiUser;
+use NexoForge\OAuth\TokenStore;
 
 /**
  * Transport-level authentication for the NexoForge MCP endpoint.
  *
- * The connector key is the only credential. Cookies and whoever is logged in are
- * ignored: a valid key makes the request run as the AI user, nothing else does.
+ * Two credentials, both of which make the request run as the AI user (S5.9a):
+ *  - the connector key (Authorization Bearer, X-NexoForge-Key, or `?key=` when enabled);
+ *  - an OAuth access token issued by NexoForge, sent as `Authorization: Bearer` only.
+ *
+ * Cookies and whoever is logged in are ignored. The access switch (403) and draft-only apply
+ * identically to both, because they are enforced on the AI user itself.
  */
 final class Authenticator {
 
@@ -29,7 +34,7 @@ final class Authenticator {
 			);
 		}
 
-		if ( '' === $key || ! ( new ConnectorKey() )->verify( $key ) ) {
+		if ( '' === $key || ! ( ( new ConnectorKey() )->verify( $key ) || $this->is_oauth_access_token( $request ) ) ) {
 			return new \WP_Error(
 				'nexoforge_invalid_key',
 				__( 'Missing or invalid connector key.', 'nexoforge' ),
@@ -54,6 +59,20 @@ final class Authenticator {
 		wp_set_current_user( $ai_id );
 
 		return true;
+	}
+
+	/** A valid OAuth access token in the Authorization header (never in the URL or X-NexoForge-Key). */
+	private function is_oauth_access_token( \WP_REST_Request $request ): bool {
+		$auth = (string) $request->get_header( 'authorization' );
+		if ( ! preg_match( '/^Bearer\s+(\S+)$/i', trim( $auth ), $matches ) ) {
+			return false;
+		}
+		try {
+			return null !== ( new TokenStore() )->find_active_access( $matches[1] );
+		} catch ( \Throwable $e ) {
+			error_log( 'NexoForge: OAuth token check failed internally: ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			return false;
+		}
 	}
 
 	/** True when the request carries any credential (valid or not). */
