@@ -93,4 +93,28 @@ trait McpClient {
 		$headers['Mcp-Session-Id'] = $init->get_headers()['Mcp-Session-Id'] ?? '';
 		return $this->payload( $this->rpc( 'tools/call', array( 'name' => $tool, 'arguments' => $arguments ? $arguments : new \stdClass() ), $headers, array(), 3 ) );
 	}
+
+	/**
+	 * Calls a tool that must succeed and returns its structured result.
+	 *
+	 * @param array<string,mixed> $arguments
+	 * @return array<string,mixed>
+	 */
+	private function tool_ok( string $tool, array $arguments = array() ): array {
+		$call = $this->call_tool( $tool, $arguments );
+		$this->assertArrayNotHasKey( 'error', $call, (string) wp_json_encode( $call ) );
+		$this->assertNotTrue( $call['result']['isError'] ?? false, (string) wp_json_encode( $call ) );
+		return $call['result']['structuredContent'] ?? json_decode( $call['result']['content'][0]['text'], true );
+	}
+
+	/**
+	 * Calls a tool that must fail with a tool error and returns the error text.
+	 *
+	 * @param array<string,mixed> $arguments
+	 */
+	private function tool_failure( string $tool, array $arguments = array() ): string {
+		$call = $this->call_tool( $tool, $arguments );
+		$this->assertTrue( $call['result']['isError'] ?? false, (string) wp_json_encode( $call ) );
+		return (string) $call['result']['content'][0]['text'];
+	}
 }

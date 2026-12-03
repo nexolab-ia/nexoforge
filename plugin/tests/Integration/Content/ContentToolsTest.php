@@ -1,0 +1,374 @@
+<?php
+
+namespace NexoForge\Tests\Integration\Content;
+
+use NexoForge\Access\AiUser;
+use NexoForge\Tests\Integration\Mcp\McpClient;
+use WP_UnitTestCase;
+
+final class ContentToolsTest extends WP_UnitTestCase {
+
+	use McpClient;
+
+	private const TOOLS = array(
+		'list-content',
+		'get-content',
+		'create-content',
+		'update-content',
+		'delete-content',
+		'upload-media',
+	);
+
+	// 1x1 transparent PNG.
+	private const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
+	public function set_up(): void {
+		parent::set_up();
+		$this->set_up_mcp();
+	}
+
+	public function tear_down(): void {
+		remove_all_filters( 'pre_http_request' );
+		wp_set_current_user( 0 );
+		parent::tear_down();
+	}
+
+	/** @return array<int,array<string,mixed>> */
+	private static function hero( string $html = '<h1>NexoForge</h1>' ): array {
+		return array(
+			array(
+				'name'     => 'divi/section',
+				'children' => array(
+					array(
+						'name'     => 'divi/row',
+						'children' => array(
+							array(
+								'name'     => 'divi/column',
+								'children' => array(
+									array( 'name' => 'divi/text', 'attrs' => array( 'content' => array( 'innerContent' => array( 'desktop' => array( 'value' => $html ) ) ) ) ),
+									array( 'name' => 'divi/button', 'attrs' => array( 'button' => array( 'innerContent' => array( 'desktop' => array( 'value' => array( 'text' => 'Start', 'linkUrl' => 'https://example.com/' ) ) ) ) ) ),
+								),
+							),
+						),
+					),
+				),
+			),
+		);
+	}
+
+	/** @return array<string,mixed> */
+	private function create( array $extra = array() ): array {
+		return $this->tool_ok( 'nexoforge-create-content', array_merge( array( 'type' => 'page', 'title' => 'Hero', 'status' => 'draft', 'tree' => self::hero() ), $extra ) );
+	}
+
+	private function fake_http( string $body, string $type = 'image/png', int $code = 200 ): void {
+		add_filter(
+			'pre_http_request',
+			static function ( $pre, $args ) use ( $body, $type, $code ) {
+				if ( ! empty( $args['filename'] ) ) {
+					file_put_contents( $args['filename'], $body ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+				}
+				return array(
+					'headers'  => array( 'content-type' => $type ),
+					'body'     => '',
+					'response' => array( 'code' => $code, 'message' => 'OK' ),
+					'cookies'  => array(),
+					'filename' => $args['filename'] ?? null,
+				);
+			},
+			10,
+			2
+		);
+	}
+
+	public function test_tools_are_listed_and_private_with_annotations(): void {
+		$headers = $this->bearer( ( new \NexoForge\Mcp\ConnectorKey() )->generate() );
+		$init    = $this->initialize( $headers );
+		$headers['Mcp-Session-Id'] = $init->get_headers()['Mcp-Session-Id'] ?? '';
+		$names   = wp_list_pluck( $this->payload( $this->rpc( 'tools/list', array(), $headers, array(), 2 ) )['result']['tools'], 'name' );
+
+		$expected = array(
+			'list-content'   => array( true, false, true ),
+			'get-content'    => array( true, false, true ),
+			'create-content' => array( false, false, false ),
+			'update-content' => array( false, true, true ),
+			'delete-content' => array( false, true, true ),
+			'upload-media'   => array( false, false, false ),
+		);
+		foreach ( self::TOOLS as $slug ) {
+			$this->assertContains( 'nexoforge-' . $slug, $names, $slug );
+			$ability = wp_get_ability( 'nexoforge/' . $slug );
+			$this->assertSame( 'nexoforge', $ability->get_category() );
+			$this->assertArrayNotHasKey( 'mcp', $ability->get_meta() );
+			$a = $ability->get_meta()['annotations'];
+			$this->assertSame( $expected[ $slug ], array( $a['readonly'], $a['destructive'], $a['idempotent'] ), $slug );
+		}
+	}
+
+	public function test_create_draft_stores_divi5_markup_and_meta(): void {
+		$result = $this->create();
+
+		$this->assertSame( 'draft', $result['status'] );
+		$post = get_post( $result['id'] );
+		$this->assertSame( 'page', $post->post_type );
+		$this->assertSame( 'Hero', $post->post_title );
+		$this->assertSame( $this->ai_id, (int) $post->post_author );
+		$this->assertSame( get_permalink( $post ), $result['link'] );
+
+		$blocks = parse_blocks( $post->post_content );
+		$this->assertSame( 'divi/placeholder', $blocks[0]['blockName'] );
+		$section = array_values( array_filter( $blocks[0]['innerBlocks'], static fn( $b ) => null !== $b['blockName'] ) )[0];
+		$this->assertSame( 'divi/section', $section['blockName'] );
+		$this->assertSame( (string) wp_get_theme( 'Divi' )->get( 'Version' ), $section['attrs']['builderVersion'] );
+
+		$this->assertSame( 'on', get_post_meta( $post->ID, '_et_pb_use_builder', true ) );
+		$this->assertSame( 'on', get_post_meta( $post->ID, '_et_pb_use_divi_5', true ) );
+	}
+
+	public function test_create_publish_publishes_by_default(): void {
+		$result = $this->create( array( 'status' => 'publish', 'type' => 'post', 'title' => 'News' ) );
+
+		$this->assertSame( 'publish', $result['status'] );
+		$this->assertSame( 'publish', get_post_status( $result['id'] ) );
+		$this->assertSame( 'post', get_post_type( $result['id'] ) );
+	}
+
+	public function test_create_project(): void {
+		$result = $this->create( array( 'type' => 'project', 'title' => 'Case study' ) );
+
+		$this->assertSame( 'project', get_post_type( $result['id'] ) );
+	}
+
+	public function test_create_rejects_other_types_and_statuses(): void {
+		$count = wp_count_posts( 'page' )->draft;
+
+		$call = $this->call_tool( 'nexoforge-create-content', array( 'type' => 'attachment', 'title' => 'x', 'status' => 'draft', 'tree' => self::hero() ) );
+		$this->assertTrue( $call['result']['isError'] ?? isset( $call['error'] ), wp_json_encode( $call ) );
+		$call = $this->call_tool( 'nexoforge-create-content', array( 'type' => 'page', 'title' => 'x', 'status' => 'private', 'tree' => self::hero() ) );
+		$this->assertTrue( $call['result']['isError'] ?? isset( $call['error'] ), wp_json_encode( $call ) );
+		$this->assertSame( $count, wp_count_posts( 'page' )->draft );
+	}
+
+	public function test_draft_only_blocks_publish_with_a_clear_message(): void {
+		update_option( AiUser::DRAFT_OPTION, '1' );
+		$before = wp_count_posts( 'page' );
+
+		$error = $this->tool_failure( 'nexoforge-create-content', array( 'type' => 'page', 'title' => 'x', 'status' => 'publish', 'tree' => self::hero() ) );
+
+		$this->assertSame( 'Publishing is not allowed for the AI user on this site: it can only save drafts. Use status "draft".', $error );
+		$this->assertEquals( $before, wp_count_posts( 'page' ) );
+
+		$this->assertSame( 'draft', $this->create()['status'] );
+	}
+
+	public function test_draft_only_blocks_update_to_publish(): void {
+		$id = $this->create()['id'];
+		update_option( AiUser::DRAFT_OPTION, '1' );
+
+		$error = $this->tool_failure( 'nexoforge-update-content', array( 'id' => $id, 'status' => 'publish' ) );
+
+		$this->assertStringContainsString( 'Use status "draft"', $error );
+		$this->assertSame( 'draft', get_post_status( $id ) );
+	}
+
+	public function test_get_content_returns_the_compact_tree(): void {
+		$created = $this->create();
+
+		$result = $this->tool_ok( 'nexoforge-get-content', array( 'id' => $created['id'] ) );
+
+		$this->assertSame( array( 'id', 'title', 'status', 'type', 'link', 'tree' ), array_keys( $result ) );
+		$this->assertSame( 'Hero', $result['title'] );
+		$this->assertSame( 'draft', $result['status'] );
+		$section = $result['tree'][0];
+		$this->assertSame( 'divi/section', $section['name'] );
+		$this->assertSame( 'divi/row', $section['children'][0]['name'] );
+		$column = $section['children'][0]['children'][0];
+		$this->assertSame( array( 'divi/text', 'divi/button' ), wp_list_pluck( $column['children'], 'name' ) );
+		$this->assertSame( '<h1>NexoForge</h1>', $column['children'][0]['attrs']['content']['innerContent']['desktop']['value'] );
+		$this->assertStringNotContainsString( 'builderVersion', (string) wp_json_encode( $result['tree'] ) );
+		$this->assertStringNotContainsString( 'placeholder', (string) wp_json_encode( $result['tree'] ) );
+	}
+
+	public function test_get_content_unknown_id_and_other_types_fail(): void {
+		$this->assertStringContainsString( 'No content found with ID 999999', $this->tool_failure( 'nexoforge-get-content', array( 'id' => 999999 ) ) );
+
+		$att = self::factory()->attachment->create_object( array( 'file' => 'x.png', 'post_mime_type' => 'image/png' ) );
+		$this->assertStringContainsString( 'is not a page, post or project', $this->tool_failure( 'nexoforge-get-content', array( 'id' => $att ) ) );
+	}
+
+	public function test_list_content_filters_and_shape(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$plain = self::factory()->post->create( array( 'post_type' => 'page', 'post_title' => 'Plain human page', 'post_status' => 'publish', 'post_content' => '<p>old</p>' ) );
+		$mine  = $this->create( array( 'title' => 'Zebra hero' ) )['id'];
+		$this->create( array( 'type' => 'post', 'title' => 'A post' ) );
+
+		$pages = $this->tool_ok( 'nexoforge-list-content', array( 'type' => 'page' ) );
+		$byId  = array_column( $pages['items'], null, 'id' );
+
+		$this->assertSame( array( 'id', 'title', 'status', 'type', 'modified', 'link', 'is_divi5' ), array_keys( $byId[ $mine ] ) );
+		$this->assertTrue( $byId[ $mine ]['is_divi5'] );
+		$this->assertFalse( $byId[ $plain ]['is_divi5'] );
+		$this->assertSame( 'page', $byId[ $mine ]['type'] );
+		$this->assertNotContains( 'A post', wp_list_pluck( $pages['items'], 'title' ) );
+
+		$drafts = $this->tool_ok( 'nexoforge-list-content', array( 'type' => 'page', 'status' => 'draft' ) );
+		$this->assertSame( array( $mine ), wp_list_pluck( $drafts['items'], 'id' ) );
+
+		$found = $this->tool_ok( 'nexoforge-list-content', array( 'type' => 'page', 'search' => 'Zebra' ) );
+		$this->assertSame( array( $mine ), wp_list_pluck( $found['items'], 'id' ) );
+
+		$paged = $this->tool_ok( 'nexoforge-list-content', array( 'type' => 'page', 'per_page' => 1, 'page' => 2 ) );
+		$this->assertCount( 1, $paged['items'] );
+		$this->assertSame( 2, $paged['page'] );
+		$this->assertGreaterThanOrEqual( 2, $paged['total'] );
+	}
+
+	public function test_list_content_per_page_is_capped_at_50(): void {
+		$call = $this->call_tool( 'nexoforge-list-content', array( 'type' => 'page', 'per_page' => 51 ) );
+
+		$this->assertTrue( $call['result']['isError'] ?? isset( $call['error'] ), wp_json_encode( $call ) );
+	}
+
+	public function test_update_changes_title_status_and_tree(): void {
+		$id = $this->create()['id'];
+
+		$result = $this->tool_ok( 'nexoforge-update-content', array( 'id' => $id, 'title' => 'New title', 'status' => 'publish', 'tree' => self::hero( '<h2>Changed</h2>' ) ) );
+
+		$this->assertSame( array( 'id' => $id, 'status' => 'publish', 'link' => get_permalink( $id ) ), $result );
+		$this->assertSame( 'New title', get_the_title( $id ) );
+		$this->assertStringContainsString( 'Changed', get_post( $id )->post_content );
+		$this->assertSame( 'on', get_post_meta( $id, '_et_pb_use_divi_5', true ) );
+	}
+
+	public function test_update_without_changes_is_an_error(): void {
+		$id = $this->create()['id'];
+
+		$this->assertStringContainsString( 'Nothing to update', $this->tool_failure( 'nexoforge-update-content', array( 'id' => $id ) ) );
+	}
+
+	public function test_invalid_tree_lists_every_problem_and_saves_nothing(): void {
+		$id    = $this->create()['id'];
+		$saved = get_post( $id )->post_content;
+		$tree  = array(
+			array( 'name' => 'divi/section', 'children' => array( array( 'name' => 'divi/row', 'children' => array( array( 'name' => 'divi/column', 'children' => array(
+				array( 'name' => 'divi/foo' ),
+				array( 'name' => 'divi/text', 'attrs' => array( 'a' ) ),
+			) ) ) ) ) ),
+			array( 'name' => 'divi/text' ),
+		);
+
+		$error = $this->tool_failure( 'nexoforge-update-content', array( 'id' => $id, 'tree' => $tree ) );
+
+		$this->assertStringContainsString( 'tree[0].children[0].children[0].children[0]: unknown module divi/foo', $error );
+		$this->assertStringContainsString( 'tree[0].children[0].children[0].children[1]: attrs must be an object', $error );
+		$this->assertStringContainsString( 'tree[1]: divi/text cannot be at the top level', $error );
+		$this->assertSame( $saved, get_post( $id )->post_content );
+		$this->assertSame( array(), get_posts( array( 'post_type' => 'nexoforge_snapshot', 'post_parent' => $id, 'post_status' => 'any' ) ) );
+
+		$count  = wp_count_posts( 'page' )->draft;
+		$create = $this->tool_failure( 'nexoforge-create-content', array( 'type' => 'page', 'title' => 'x', 'status' => 'draft', 'tree' => $tree ) );
+		$this->assertStringContainsString( 'unknown module divi/foo', $create );
+		$this->assertSame( $count, wp_count_posts( 'page' )->draft );
+	}
+
+	public function test_too_many_nodes_is_a_tool_error(): void {
+		$modules = array_fill( 0, 2001, array( 'name' => 'divi/divider' ) );
+		$tree    = array( array( 'name' => 'divi/section', 'children' => array( array( 'name' => 'divi/row', 'children' => array( array( 'name' => 'divi/column', 'children' => $modules ) ) ) ) ) );
+
+		$error = $this->tool_failure( 'nexoforge-create-content', array( 'type' => 'page', 'title' => 'x', 'status' => 'draft', 'tree' => $tree ) );
+
+		$this->assertStringContainsString( 'too many nodes', $error );
+	}
+
+	/** The AI user has no unfiltered_html: kses must neither break the markup nor let scripts through. */
+	public function test_kses_keeps_valid_markup_and_strips_scripts(): void {
+		$result = $this->create( array( 'tree' => self::hero( '<h2>Hola</h2><script>alert(1)</script>' ) ) );
+
+		$this->assertFalse( user_can( $this->ai_id, 'unfiltered_html' ) );
+		$content = get_post( $result['id'] )->post_content;
+		$this->assertStringNotContainsString( '<script', $content );
+
+		$tree = $this->tool_ok( 'nexoforge-get-content', array( 'id' => $result['id'] ) )['tree'];
+		$text = $tree[0]['children'][0]['children'][0]['children'][0];
+		$this->assertSame( 'divi/text', $text['name'] );
+		$this->assertStringContainsString( '<h2>Hola</h2>', $text['attrs']['content']['innerContent']['desktop']['value'] );
+		$this->assertStringNotContainsString( '<script', $text['attrs']['content']['innerContent']['desktop']['value'] );
+	}
+
+	public function test_saved_page_renders_text_and_button_modules(): void {
+		$result = $this->create( array( 'status' => 'publish', 'tree' => self::hero( '<h2>Hola</h2>' ) ) );
+
+		$post = get_post( $result['id'] );
+		$this->go_to( get_permalink( $post ) );
+		$this->assertTrue( is_page( $post->ID ) );
+		$html = apply_filters( 'the_content', $post->post_content );
+
+		$this->assertStringContainsString( 'et_pb_text', $html );
+		$this->assertStringContainsString( '<h2>Hola</h2>', $html );
+		$this->assertStringContainsString( 'et_pb_button', $html );
+	}
+
+	public function test_delete_moves_to_trash_and_never_force_deletes(): void {
+		$id = $this->create( array( 'status' => 'publish' ) )['id'];
+
+		$result = $this->tool_ok( 'nexoforge-delete-content', array( 'id' => $id ) );
+
+		$this->assertSame( array( 'id' => $id, 'status' => 'trash' ), $result );
+		$this->assertSame( 'trash', get_post_status( $id ) );
+		$this->assertNotEmpty( get_posts( array( 'post_type' => 'nexoforge_snapshot', 'post_parent' => $id, 'post_status' => 'any' ) ) );
+		$this->assertStringContainsString( 'already in the trash', $this->tool_failure( 'nexoforge-delete-content', array( 'id' => $id ) ) );
+	}
+
+	public function test_delete_requires_the_meta_cap(): void {
+		$id = $this->create( array( 'status' => 'publish' ) )['id'];
+		update_option( AiUser::DRAFT_OPTION, '1' );
+
+		$error = $this->tool_failure( 'nexoforge-delete-content', array( 'id' => $id ) );
+
+		$this->assertStringContainsString( 'not allowed to delete', $error );
+		$this->assertSame( 'publish', get_post_status( $id ) );
+	}
+
+	public function test_upload_media_sideloads_an_image(): void {
+		$this->fake_http( (string) base64_decode( self::PNG ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
+
+		$result = $this->tool_ok( 'nexoforge-upload-media', array( 'url' => 'https://images.example.org/path/hero.png?x=1', 'title' => 'Hero image', 'alt' => 'A hero' ) );
+
+		$this->assertSame( array( 'id', 'url' ), array_keys( $result ) );
+		$this->assertSame( 'attachment', get_post_type( $result['id'] ) );
+		$this->assertSame( 'image/png', get_post_mime_type( $result['id'] ) );
+		$this->assertSame( 'Hero image', get_the_title( $result['id'] ) );
+		$this->assertSame( 'A hero', get_post_meta( $result['id'], '_wp_attachment_image_alt', true ) );
+		$this->assertSame( wp_get_attachment_url( $result['id'] ), $result['url'] );
+		$this->assertStringEndsWith( '.png', $result['url'] );
+	}
+
+	public function test_upload_media_rejects_non_images(): void {
+		$this->fake_http( '<?php echo 1;', 'text/plain' );
+		$attachments = (int) wp_count_posts( 'attachment' )->inherit;
+
+		$error = $this->tool_failure( 'nexoforge-upload-media', array( 'url' => 'https://images.example.org/evil.png' ) );
+
+		$this->assertStringContainsString( 'not a supported image', $error );
+		$this->assertSame( $attachments, (int) wp_count_posts( 'attachment' )->inherit );
+	}
+
+	public function test_upload_media_rejects_oversized_images(): void {
+		$this->fake_http( (string) base64_decode( self::PNG ) . str_repeat( 'a', 10 * 1024 * 1024 ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
+
+		$this->assertStringContainsString( 'larger than 10 MB', $this->tool_failure( 'nexoforge-upload-media', array( 'url' => 'https://images.example.org/big.png' ) ) );
+	}
+
+	public function test_upload_media_only_accepts_http_and_https(): void {
+		foreach ( array( 'ftp://images.example.org/a.png', 'file:///etc/passwd', 'javascript:alert(1)', 'not a url' ) as $url ) {
+			$this->assertStringContainsString( 'Only http and https URLs', $this->tool_failure( 'nexoforge-upload-media', array( 'url' => $url ) ), $url );
+		}
+	}
+
+	public function test_upload_media_rejects_private_addresses(): void {
+		foreach ( array( 'http://127.0.0.1/a.png', 'http://localhost/a.png', 'http://10.0.0.5/a.png' ) as $url ) {
+			$this->tool_failure( 'nexoforge-upload-media', array( 'url' => $url ) );
+		}
+		$this->assertSame( 0, (int) wp_count_posts( 'attachment' )->inherit );
+	}
+}

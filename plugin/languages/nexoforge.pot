@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-03T02:14:18+00:00\n"
+"POT-Creation-Date: 2026-12-03T02:24:31+00:00\n"
 "Project-Id-Version: NexoForge – AI connector for Divi 5 0.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nexoforge\n"
 "X-Domain: nexoforge\n"
@@ -49,6 +49,276 @@ msgstr ""
 msgid "The AI user could not be deleted."
 msgstr ""
 
+#: src/Content/Abilities.php:29
+msgid "Content type: page, post or project (Divi project)."
+msgstr ""
+
+#: src/Content/Abilities.php:33
+#: src/Snapshots/Abilities.php:27
+msgid "ID of the page, post or project."
+msgstr ""
+
+#: src/Content/Abilities.php:37
+msgid "Divi 5 content: a list of top-level nodes {name, attrs, children}, normally divi/section > divi/row > divi/column > modules. name is a module such as divi/text (see list-modules), attrs an object (see get-module-schema), children a list of nodes."
+msgstr ""
+
+#: src/Content/Abilities.php:42
+msgid "draft or publish. Publishing may be disabled on this site."
+msgstr ""
+
+#: src/Content/Abilities.php:47
+msgid "List content"
+msgstr ""
+
+#: src/Content/Abilities.php:48
+msgid "Lists pages, posts or Divi projects (newest changes first) with id, title, status, type, modified date, link and whether they use Divi 5."
+msgstr ""
+
+#: src/Content/Abilities.php:53
+msgid "Only items with this status (default: any)."
+msgstr ""
+
+#: src/Content/Abilities.php:54
+msgid "Search in title and content."
+msgstr ""
+
+#: src/Content/Abilities.php:55
+msgid "Page of results, from 1."
+msgstr ""
+
+#: src/Content/Abilities.php:56
+msgid "Items per page (1-50, default 20)."
+msgstr ""
+
+#: src/Content/Abilities.php:67
+msgid "Get content"
+msgstr ""
+
+#: src/Content/Abilities.php:68
+msgid "Returns a page, post or project with its Divi 5 content as a compact tree of {name, attrs, children} nodes, ready to edit and send back to update-content."
+msgstr ""
+
+#: src/Content/Abilities.php:81
+msgid "Create content"
+msgstr ""
+
+#: src/Content/Abilities.php:82
+msgid "Creates a page, post or Divi project from a content tree and saves it as valid Divi 5 content. Use status \"draft\" unless the user asked to publish."
+msgstr ""
+
+#: src/Content/Abilities.php:87
+msgid "Title."
+msgstr ""
+
+#: src/Content/Abilities.php:100
+msgid "Update content"
+msgstr ""
+
+#: src/Content/Abilities.php:101
+msgid "Changes the title, status and/or content tree of a page, post or project. The previous version is saved as a snapshot first, so it can be restored with rollback. A tree replaces the whole content: call get-content first and send the modified tree."
+msgstr ""
+
+#: src/Content/Abilities.php:106
+msgid "New title."
+msgstr ""
+
+#: src/Content/Abilities.php:119
+msgid "Delete content"
+msgstr ""
+
+#: src/Content/Abilities.php:120
+msgid "Moves a page, post or project to the trash (it is never deleted permanently). A snapshot is saved first and can be restored with rollback."
+msgstr ""
+
+#: src/Content/Abilities.php:133
+msgid "Upload media"
+msgstr ""
+
+#: src/Content/Abilities.php:134
+msgid "Downloads an image (JPEG, PNG, GIF, WebP or AVIF, max 10 MB) from a public http(s) URL into the media library and returns its id and URL."
+msgstr ""
+
+#: src/Content/Abilities.php:138
+msgid "Public http(s) URL of the image."
+msgstr ""
+
+#: src/Content/Abilities.php:139
+msgid "Media title."
+msgstr ""
+
+#: src/Content/Abilities.php:140
+msgid "Alternative text."
+msgstr ""
+
+#: src/Content/Abilities.php:146
+#: src/Content/MediaUploader.php:30
+msgid "You are not allowed to upload files."
+msgstr ""
+
+#: src/Content/Abilities.php:192
+#: src/Content/Abilities.php:204
+#: src/Content/Abilities.php:278
+msgid "The type must be page, post or project."
+msgstr ""
+
+#: src/Content/Abilities.php:194
+msgid "You are not allowed to list this content type."
+msgstr ""
+
+#: src/Content/Abilities.php:206
+msgid "You are not allowed to create this content type."
+msgstr ""
+
+#: src/Content/Abilities.php:318
+msgid "Nothing to update: send a title, a status or a tree."
+msgstr ""
+
+#: src/Content/Abilities.php:321
+msgid "This content is in the trash. Restore it with rollback (list-snapshots shows the saved versions) before editing it."
+msgstr ""
+
+#: src/Content/Abilities.php:369
+msgid "This content is already in the trash."
+msgstr ""
+
+#: src/Content/Abilities.php:373
+msgid "The trash is disabled on this site, so the content was not deleted."
+msgstr ""
+
+#: src/Content/Abilities.php:381
+msgid "The content could not be moved to the trash."
+msgstr ""
+
+#: src/Content/Abilities.php:405
+msgid "Publishing is not allowed for the AI user on this site: it can only save drafts. Use status \"draft\"."
+msgstr ""
+
+#. translators: %d: number of problems.
+#: src/Content/Abilities.php:428
+#, php-format
+msgid "The content tree has %d problem:"
+msgid_plural "The content tree has %d problems:"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Content/Abilities.php:439
+msgid "The content is larger than 2 MB. Split it into several pages."
+msgstr ""
+
+#: src/Content/MediaUploader.php:34
+msgid "Only http and https URLs are allowed."
+msgstr ""
+
+#. translators: %s: error message.
+#: src/Content/MediaUploader.php:54
+#, php-format
+msgid "The image could not be downloaded: %s"
+msgstr ""
+
+#: src/Content/MediaUploader.php:59
+msgid "The image is larger than 10 MB."
+msgstr ""
+
+#: src/Content/MediaUploader.php:66
+msgid "The file is not a supported image (JPEG, PNG, GIF, WebP or AVIF)."
+msgstr ""
+
+#. translators: %d: post ID.
+#: src/Content/Posts.php:28
+#, php-format
+msgid "No content found with ID %d."
+msgstr ""
+
+#. translators: %d: post ID.
+#: src/Content/Posts.php:32
+#, php-format
+msgid "Content %d is not a page, post or project."
+msgstr ""
+
+#. translators: %d: post ID.
+#: src/Content/Posts.php:44
+#, php-format
+msgid "You are not allowed to read content %d."
+msgstr ""
+
+#. translators: %d: post ID.
+#: src/Content/Posts.php:56
+#, php-format
+msgid "You are not allowed to edit content %d."
+msgstr ""
+
+#. translators: %d: post ID.
+#: src/Content/Posts.php:68
+#, php-format
+msgid "You are not allowed to delete content %d."
+msgstr ""
+
+#: src/Content/TreeValidator.php:77
+msgid "tree: add at least one top-level divi/section"
+msgstr ""
+
+#. translators: %d: maximum number of nodes.
+#: src/Content/TreeValidator.php:89
+#, php-format
+msgid "tree: too many nodes (the limit is %d)"
+msgstr ""
+
+#: src/Content/TreeValidator.php:104
+msgid "node must be an object with name, attrs and children"
+msgstr ""
+
+#. translators: %s: key name.
+#: src/Content/TreeValidator.php:109
+#, php-format
+msgid "unexpected key \"%s\" (allowed: name, attrs, children)"
+msgstr ""
+
+#: src/Content/TreeValidator.php:114
+msgid "missing node name"
+msgstr ""
+
+#. translators: %s: module name such as divi/foo.
+#: src/Content/TreeValidator.php:118
+#, php-format
+msgid "unknown module %s"
+msgstr ""
+
+#: src/Content/TreeValidator.php:126
+msgid "attrs must be an object"
+msgstr ""
+
+#: src/Content/TreeValidator.php:136
+msgid "children must be a list of nodes"
+msgstr ""
+
+#. translators: %d: maximum depth.
+#: src/Content/TreeValidator.php:141
+#, php-format
+msgid "nested too deeply (the limit is %d levels)"
+msgstr ""
+
+#. translators: %s: module name.
+#: src/Content/TreeValidator.php:159
+#, php-format
+msgid "%s cannot be at the top level (use divi/section)"
+msgstr ""
+
+#. translators: 1: module name, 2: parent module name.
+#: src/Content/TreeValidator.php:169
+#, php-format
+msgid "%1$s cannot be inside %2$s (%2$s takes no child modules)"
+msgstr ""
+
+#. translators: 1: module name, 2: parent module name, 3: allowed module names.
+#: src/Content/TreeValidator.php:173
+#, php-format
+msgid "%1$s cannot be inside %2$s (allowed: %3$s)"
+msgstr ""
+
+#: src/Content/TreeValidator.php:223
+msgid "unsafe URL scheme"
+msgstr ""
+
 #: src/Divi/Abilities.php:20
 msgid "Get design system"
 msgstr ""
@@ -78,12 +348,12 @@ msgid "Module name, e.g. divi/text."
 msgstr ""
 
 #. translators: %s: Divi module name such as divi/text.
-#: src/Divi/Gateway.php:150
+#: src/Divi/Gateway.php:161
 #, php-format
 msgid "Unknown Divi module \"%s\". Call nexoforge-list-modules to see the available names."
 msgstr ""
 
-#: src/Divi/Gateway.php:173
+#: src/Divi/Gateway.php:184
 msgid "The Divi 5 APIs NexoForge needs are not available. Make sure the Divi 5 theme is active."
 msgstr ""
 
@@ -115,6 +385,48 @@ msgstr ""
 msgid "Returns basic information about the site: name, URL, WordPress, Divi and NexoForge versions, and the user the AI is acting as."
 msgstr ""
 
-#: src/Plugin.php:60
+#: src/Plugin.php:64
 msgid "NexoForge needs the Divi 5 theme (or a child theme of it) to be active."
+msgstr ""
+
+#: src/Snapshots/Abilities.php:22
+msgid "List snapshots"
+msgstr ""
+
+#: src/Snapshots/Abilities.php:23
+msgid "Lists the saved snapshots of a page, post or project, newest first (up to 20). A snapshot is taken automatically before every update, delete and rollback."
+msgstr ""
+
+#: src/Snapshots/Abilities.php:39
+msgid "Roll back to a snapshot"
+msgstr ""
+
+#: src/Snapshots/Abilities.php:40
+msgid "Restores the title, content, status and Divi settings of a page, post or project from a snapshot. The current state is snapshotted first, so a rollback can be undone."
+msgstr ""
+
+#: src/Snapshots/Abilities.php:44
+msgid "Snapshot ID from list-snapshots."
+msgstr ""
+
+#: src/Snapshots/Abilities.php:117
+msgid "The snapshot was published but the AI user can only save drafts on this site, so the content was restored as a draft."
+msgstr ""
+
+#: src/Snapshots/Abilities.php:118
+msgid "The snapshot was in the trash, so the content was restored as a draft."
+msgstr ""
+
+#. translators: %d: snapshot ID.
+#: src/Snapshots/Abilities.php:155
+#, php-format
+msgid "No snapshot found with ID %d."
+msgstr ""
+
+#: src/Snapshots/Snapshots.php:32
+msgid "NexoForge snapshots"
+msgstr ""
+
+#: src/Snapshots/Snapshots.php:62
+msgid "The content to snapshot does not exist."
 msgstr ""

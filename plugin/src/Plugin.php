@@ -4,8 +4,10 @@ namespace NexoForge;
 
 use NexoForge\Access\AiUser;
 use NexoForge\Access\Role;
+use NexoForge\Content\Abilities as ContentAbilities;
 use NexoForge\Divi\Abilities;
 use NexoForge\Mcp\Server;
+use NexoForge\Snapshots\Snapshots;
 
 /**
  * Plugin entry point: wires hooks for every NexoForge component.
@@ -33,6 +35,8 @@ final class Plugin {
 		add_action( 'init', array( $this, 'register_access' ) );
 		( new AiUser() )->register();
 		( new Abilities() )->register();
+		( new ContentAbilities() )->register();
+		( new Snapshots() )->register();
 		( new Server() )->register();
 		add_action( 'admin_notices', array( $this, 'render_environment_notice' ) );
 	}

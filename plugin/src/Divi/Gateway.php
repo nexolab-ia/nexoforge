@@ -124,6 +124,17 @@ final class Gateway {
 	}
 
 	/**
+	 * Version stamped into every block as builderVersion: the active Divi 5 version.
+	 */
+	public function version(): string {
+		if ( defined( 'ET_BUILDER_VERSION' ) ) {
+			return (string) ET_BUILDER_VERSION;
+		}
+		$theme = wp_get_theme( 'Divi' );
+		return $theme->exists() ? (string) $theme->get( 'Version' ) : '';
+	}
+
+	/**
 	 * Raw Divi metadata for one core module plus its default attrs; SchemaCompactor shrinks it.
 	 *
 	 * @return array{metadata:array<string,mixed>,defaults:array<string,mixed>}|WP_Error
