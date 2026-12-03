@@ -25,7 +25,7 @@ Test runner: PHPUnit inside the local Docker (OrbStack) stack; exact command rec
 ## Tasks
 
 - T1 — S3 — inline — Docker (OrbStack) stack: WordPress + DB + wp-cli, Divi 5.19.1 installed from the local zip, plugin dir mounted. — done (b563a81; WP 7.1.5 + Divi 5.19.1 active, home/REST/permalink 200)
-- T2 — S5.3, S5.4, S5.5 — inline — Spike: document Divi 5 storage (page content format, global colors/variables/presets, module schema source) and validate WordPress Abilities API + MCP Adapter availability → `docs/spike-divi5.md`. — done (see commit for docs/spike-divi5.md)
+- T2 — S5.3, S5.4, S5.5 — inline — Spike: document Divi 5 storage (page content format, global colors/variables/presets, module schema source) and validate WordPress Abilities API + MCP Adapter availability → `docs/spike-divi5.md`. — done (4befb8e)
 - T3 — S1, S2, S6 — inline — Plugin skeleton: `nexoforge.php`, Composer PSR-4, PHPUnit in container, i18n (es). — pending
 - T4 — S5.2 — inline — AI user, role/capabilities, AI access switch. Risk: item 2. — pending
 - T5 — S5.1 — inline — MCP endpoint + connector key auth. Risk: item 2. — pending
