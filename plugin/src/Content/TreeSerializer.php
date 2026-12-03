@@ -448,7 +448,10 @@ final class TreeSerializer {
 				if ( ! $spaced || 1 !== preg_match( '/^ *+([a-z0-9!#$&^_.+\-]++\/[a-z0-9!#$&^_.+\-]++)/i', $head, $type ) ) {
 					return true;
 				}
-				return in_array( strtolower( strstr( $type[1], '/', true ) ), self::MEDIA_TOP_LEVEL_TYPES, true );
+				$type = strtolower( $type[1] );
+				$top  = strstr( $type, '/', true );
+				// Also unregistered "x-" top-level types and any "+xml" subtype (rendered as XML).
+				return in_array( $top, self::MEDIA_TOP_LEVEL_TYPES, true ) || str_starts_with( $top, 'x-' ) || str_ends_with( $type, '+xml' );
 			}
 			$head .= $step;
 		}

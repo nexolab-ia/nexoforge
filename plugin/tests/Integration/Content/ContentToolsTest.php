@@ -835,6 +835,8 @@ final class ContentToolsTest extends WP_UnitTestCase {
 			'data: text/livescript,x',
 			'data: application/x-ecmascript,x',
 			'data: Font/woff2,x',
+			'data: unregistered/foo+xml,<x/>',
+			'data: x-custom/thing,alert(1)',
 			'data: text/html ,<p>x',
 			"data:\ttext/html,x",
 			'data: image/svg+xml;base64,x',
