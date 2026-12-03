@@ -48,6 +48,15 @@ jobs:
           zip_path="$RUNNER_TEMP/Divi.zip"
           # -s hides progress, no -v/-x: the URL is never printed. Redirects are followed.
           curl -fsSL --retry 3 -o "$zip_path" "$DIVI_ZIP_URL" || { echo "Divi download failed" >&2; exit 1; }
+          # A share page (Drive, Dropbox, a login screen) downloads fine but is HTML, not a zip.
+          if ! unzip -tq "$zip_path" >/dev/null 2>&1; then
+            echo "::error::DIVI_ZIP_URL did not return a zip ($(stat -c %s "$zip_path") bytes, $(file -b --mime-type "$zip_path")). Use a direct-download link to the file." >&2
+            exit 1
+          fi
+          if ! unzip -Z1 "$zip_path" | grep -q '^Divi/style.css$'; then
+            echo "::error::The zip from DIVI_ZIP_URL is not the Divi theme (no Divi/style.css at its root)." >&2
+            exit 1
+          fi
           echo "DIVI_ZIP=$zip_path" >> "$GITHUB_ENV"
       - name: Start the stack (with Divi)
         if: env.DIVI_ZIP_URL != ''
