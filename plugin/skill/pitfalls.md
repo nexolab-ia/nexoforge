@@ -25,7 +25,7 @@
 | `….<path>: unsafe URL scheme` | A value starts with `javascript:` or `vbscript:`. Use `https://`, `/path`, `#anchor`, `mailto:` or `tel:`. |
 | `The content is larger than 2 MB. Split it into several pages.` | The serialized page is too big. |
 
-Other tool errors: `No content found with ID n` (wrong id: use `list-content`); `You are not allowed to edit content n`; `This content is in the trash` (restore it with `nexoforge-rollback` first); `Nothing to update: send a title, a status or a tree`; `Publishing is not allowed … only save drafts` (the site is draft-only: use `status: "draft"` and tell the person); `The image could not be downloaded` / `not a supported image` / `larger than 10 MB` (upload-media accepts public `http(s)` URLs of JPEG, PNG, GIF, WebP or AVIF up to 10 MB, never private or local addresses).
+Other tool errors: `No content found with ID n` (wrong id: use `list-content`); `You are not allowed to edit content n`; `This content is in the trash` (restore it with `nexoforge-rollback` first); `Nothing to update: send a title, a status or a tree`; `Publishing is not allowed … only save drafts` (the site is draft-only: use `status: "draft"` and tell the person); `The image could not be downloaded` / `not a supported image` / `larger than 10 MB` (upload-media accepts public `http(s)` URLs of JPEG, PNG, GIF, WebP or AVIF up to 10 MB, never private or local addresses; a URL of this same site that is a media library file you can read returns that item with `reused: true`, any other URL of this site is refused with `belongs to this site`: use an existing media item instead).
 
 ## What validation does not catch
 
@@ -49,7 +49,7 @@ HTML in text values (`content.innerContent`, answers, quotes…) is filtered lik
 
 - Do not put `<iframe>` embeds or inline `<script>` in a text module; use a dedicated Divi module (look for it with `list-modules`).
 - Do not rely on `<style>` or inline JavaScript for layout or behavior; use the module options.
-- URL values with protocols WordPress does not allow (such as `data:`) lose the protocol and stop working.
+- URL values (`url`, `linkUrl`, `src`, `srcset`, `href`, background image/video files…) keep only protocols WordPress allows (`http`, `https`, `mailto`, `tel`, …) or relative paths, anchors and `?query`; anything else (`data:`, `file:`, `blob:`…) loses the protocol and stops working. In other text values `file:`, `blob:`, `filesystem:`, `view-source:`, `data:` and `javascript:`-style schemes are removed, while ordinary text with colons (`Oferta:50%`) is kept.
 
 ## Divi 4 habits that do not apply
 

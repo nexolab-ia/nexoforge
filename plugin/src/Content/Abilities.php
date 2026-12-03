@@ -134,11 +134,11 @@ final class Abilities {
 		$this->add(
 			'upload-media',
 			__( 'Upload media', 'nexoforge' ),
-			__( 'Downloads an image (JPEG, PNG, GIF, WebP or AVIF, max 10 MB) from a public http(s) URL into the media library and returns its id and URL.', 'nexoforge' ),
+			__( 'Downloads an image (JPEG, PNG, GIF, WebP or AVIF, max 10 MB) from a public http(s) URL into the media library and returns its id and URL. If the URL is a media library file of this same site (also a resized variant), nothing is downloaded or duplicated: the existing item is returned with reused: true (title and alt are not changed). Any other URL of this site is refused.', 'nexoforge' ),
 			array(
 				'type'                 => 'object',
 				'properties'           => array(
-					'url'   => array( 'type' => 'string', 'description' => __( 'Public http(s) URL of the image.', 'nexoforge' ) ),
+					'url'   => array( 'type' => 'string', 'description' => __( 'Public http(s) URL of the image, or the URL of an existing media library item of this site.', 'nexoforge' ) ),
 					'title' => array( 'type' => 'string', 'description' => __( 'Media title.', 'nexoforge' ) ),
 					'alt'   => array( 'type' => 'string', 'description' => __( 'Alternative text.', 'nexoforge' ) ),
 				),

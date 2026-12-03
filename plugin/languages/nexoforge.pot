@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-03T15:11:21+00:00\n"
+"POT-Creation-Date: 2026-12-03T15:30:07+00:00\n"
 "Project-Id-Version: NexoForge – AI connector for Divi 5 0.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nexoforge\n"
 "X-Domain: nexoforge\n"
@@ -551,11 +551,11 @@ msgid "Upload media"
 msgstr ""
 
 #: src/Content/Abilities.php:137
-msgid "Downloads an image (JPEG, PNG, GIF, WebP or AVIF, max 10 MB) from a public http(s) URL into the media library and returns its id and URL."
+msgid "Downloads an image (JPEG, PNG, GIF, WebP or AVIF, max 10 MB) from a public http(s) URL into the media library and returns its id and URL. If the URL is a media library file of this same site (also a resized variant), nothing is downloaded or duplicated: the existing item is returned with reused: true (title and alt are not changed). Any other URL of this site is refused."
 msgstr ""
 
 #: src/Content/Abilities.php:141
-msgid "Public http(s) URL of the image."
+msgid "Public http(s) URL of the image, or the URL of an existing media library item of this site."
 msgstr ""
 
 #: src/Content/Abilities.php:142
@@ -567,7 +567,7 @@ msgid "Alternative text."
 msgstr ""
 
 #: src/Content/Abilities.php:149
-#: src/Content/MediaUploader.php:30
+#: src/Content/MediaUploader.php:32
 msgid "You are not allowed to upload files."
 msgstr ""
 
@@ -631,21 +631,25 @@ msgstr[1] ""
 msgid "The content is larger than 2 MB. Split it into several pages."
 msgstr ""
 
-#: src/Content/MediaUploader.php:34
+#: src/Content/MediaUploader.php:36
 msgid "Only http and https URLs are allowed."
 msgstr ""
 
+#: src/Content/MediaUploader.php:48
+msgid "That URL belongs to this site and is not a media library item you can use, so it is not downloaded. Use an existing media item (its media library URL) instead."
+msgstr ""
+
 #. translators: %s: error message.
-#: src/Content/MediaUploader.php:54
+#: src/Content/MediaUploader.php:68
 #, php-format
 msgid "The image could not be downloaded: %s"
 msgstr ""
 
-#: src/Content/MediaUploader.php:59
+#: src/Content/MediaUploader.php:73
 msgid "The image is larger than 10 MB."
 msgstr ""
 
-#: src/Content/MediaUploader.php:66
+#: src/Content/MediaUploader.php:80
 msgid "The file is not a supported image (JPEG, PNG, GIF, WebP or AVIF)."
 msgstr ""
 
@@ -679,85 +683,85 @@ msgstr ""
 msgid "You are not allowed to delete content %d."
 msgstr ""
 
-#: src/Content/TreeValidator.php:78
+#: src/Content/TreeValidator.php:84
 msgid "tree: add at least one top-level divi/section"
 msgstr ""
 
 #. translators: %d: maximum number of nodes.
-#: src/Content/TreeValidator.php:90
+#: src/Content/TreeValidator.php:96
 #, php-format
 msgid "tree: too many nodes (the limit is %d)"
 msgstr ""
 
-#: src/Content/TreeValidator.php:105
+#: src/Content/TreeValidator.php:111
 msgid "node must be an object with name, attrs and children"
 msgstr ""
 
 #. translators: %s: key name.
-#: src/Content/TreeValidator.php:110
+#: src/Content/TreeValidator.php:116
 #, php-format
 msgid "unexpected key \"%s\" (allowed: name, attrs, children)"
 msgstr ""
 
-#: src/Content/TreeValidator.php:116
+#: src/Content/TreeValidator.php:122
 msgid "missing node name"
 msgstr ""
 
 #. translators: %s: module name such as divi/foo.
-#: src/Content/TreeValidator.php:120
+#: src/Content/TreeValidator.php:126
 #, php-format
 msgid "unknown module %s"
 msgstr ""
 
-#: src/Content/TreeValidator.php:132
+#: src/Content/TreeValidator.php:138
 msgid "attrs must be an object"
 msgstr ""
 
-#: src/Content/TreeValidator.php:142
+#: src/Content/TreeValidator.php:148
 msgid "children must be a list of nodes"
 msgstr ""
 
 #. translators: %d: maximum depth.
-#: src/Content/TreeValidator.php:147
+#: src/Content/TreeValidator.php:153
 #, php-format
 msgid "nested too deeply (the limit is %d levels)"
 msgstr ""
 
-#: src/Content/TreeValidator.php:183
+#: src/Content/TreeValidator.php:193
 msgid "globalModule must be the ID of an existing Divi Library layout you can read"
 msgstr ""
 
-#: src/Content/TreeValidator.php:186
+#: src/Content/TreeValidator.php:196
 msgid "a divi/global-layout with children needs attrs.blockName naming the Divi module it stands for"
 msgstr ""
 
 #. translators: %s: module name.
-#: src/Content/TreeValidator.php:211
+#: src/Content/TreeValidator.php:221
 #, php-format
 msgid "%s cannot be at the top level (use divi/section)"
 msgstr ""
 
 #. translators: 1: module name, 2: parent module name.
-#: src/Content/TreeValidator.php:224
+#: src/Content/TreeValidator.php:234
 #, php-format
 msgid "%1$s cannot be inside %2$s (%2$s takes no child modules)"
 msgstr ""
 
 #. translators: 1: module name, 2: parent module name, 3: allowed module names.
-#: src/Content/TreeValidator.php:228
+#: src/Content/TreeValidator.php:238
 #, php-format
 msgid "%1$s cannot be inside %2$s (allowed: %3$s)"
 msgstr ""
 
-#: src/Content/TreeValidator.php:285
+#: src/Content/TreeValidator.php:295
 msgid "null is not allowed (omit the key)"
 msgstr ""
 
-#: src/Content/TreeValidator.php:287
+#: src/Content/TreeValidator.php:297
 msgid "innerContent must be an object keyed by breakpoint, e.g. {\"desktop\":{\"value\":…}}"
 msgstr ""
 
-#: src/Content/TreeValidator.php:291
+#: src/Content/TreeValidator.php:301
 msgid "unsafe URL scheme"
 msgstr ""
 

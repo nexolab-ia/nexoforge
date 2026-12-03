@@ -7,7 +7,7 @@
 1. `nexoforge-get-site-info`: site name, URL, Divi version and the user you act as.
 2. `nexoforge-get-design-system`: global colors (`gcid-…`), variables (fonts, numbers, …) and presets. Plan the page with these (see `design-system`).
 3. `nexoforge-list-modules` (once): the module names, their categories and which children they accept. `nexoforge-get-module-schema` `{"name": "divi/blurb"}` when you need a module that `modules` does not cover.
-4. Draft the tree (see `tree-format`, start from a recipe in `patterns`). Upload any images first with `nexoforge-upload-media` and use the returned `url`.
+4. Draft the tree (see `tree-format`, start from a recipe in `patterns`). Upload any images first with `nexoforge-upload-media` and use the returned `url`. If the image is already in this site's media library, pass that URL to the same tool: it returns the existing item (`reused: true`) with no new upload.
 5. `nexoforge-create-content` `{type: "page", title, status: "draft", tree}`. It returns `{id, status, link}`. Drafts are only visible to logged-in users, so tell the person to open the page from WordPress (Pages > the title > Preview), or give them the `link` after publishing.
 6. Review: `nexoforge-get-content` `{id}` returns the stored tree. Check it against what you intended; fix and call `nexoforge-update-content`.
 7. Publish only when asked: `nexoforge-update-content` `{id, status: "publish"}`.

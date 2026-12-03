@@ -235,36 +235,107 @@ final class TreeSerializer {
 	}
 
 	/**
-	 * Schemes that run code or embed documents when used as a URL. Anything else that merely
-	 * looks like "word:" (a label such as "Email:" or "Offer:50%") is plain text.
+	 * Schemes that run code, read local files or embed documents when used as a URL. Anything
+	 * else that merely looks like "word:" (a label such as "Email:" or "Offer:50%") is plain text.
 	 */
-	private const DANGEROUS_SCHEMES = array( 'javascript', 'vbscript', 'livescript', 'mocha', 'data' );
+	private const DANGEROUS_SCHEMES = array( 'javascript', 'vbscript', 'livescript', 'mocha', 'data', 'file', 'blob', 'filesystem', 'view-source' );
 
 	/**
-	 * Filters dangerous protocols (javascript:, data:, obfuscated with tabs, newlines or
-	 * entity-encoded colons) out of URL values. Applies to (a) any value under a key with
-	 * url, link, href or src as a whole word (linkUrl, image_src, href; not "description"), and
-	 * (b) unnamed values only when the whole value is "scheme:rest" without spaces and the
-	 * scheme is javascript, vbscript or data (after removing the obfuscation). Everything
-	 * else, including text with colons, URLs with an allowed scheme, relative paths and
-	 * anchors, is returned untouched (no entity rewriting).
+	 * Whole words that mark an attribute key as holding a URL. Taken from the site's Divi module
+	 * schema (see ContentToolsTest::schema_url_leaves): url (linkUrl, facebookUrl, imageUrl,
+	 * redirectUrl), src (image, logo, lottie, svg), link, href, srcset, and the background video
+	 * files mp4 and webm.
+	 */
+	private const URL_WORDS = array( 'url', 'uri', 'link', 'href', 'src', 'srcset', 'mp4', 'webm', 'm4v', 'ogv' );
+
+	/**
+	 * Whether an attribute key holds a URL: it has one of URL_WORDS as a whole word (linkUrl,
+	 * image_src, href; not "description") or is a background image/video (backgroundImage).
+	 */
+	public static function is_url_key( string $key ): bool {
+		$words = self::key_words( $key );
+		if ( array() !== array_intersect( $words, self::URL_WORDS ) ) {
+			return true;
+		}
+		foreach ( $words as $i => $word ) {
+			if ( 'background' === $word && in_array( $words[ $i + 1 ] ?? '', array( 'image', 'video' ), true ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Lowercase words of a key split on separators and camelCase (linkUrl => link, url).
+	 *
+	 * @return list<string>
+	 */
+	private static function key_words( string $key ): array {
+		return array_values( array_map( 'strtolower', (array) preg_split( '/[^a-zA-Z0-9]+|(?<=[a-z0-9])(?=[A-Z])/', $key, -1, PREG_SPLIT_NO_EMPTY ) ) );
+	}
+
+	/**
+	 * Neutralises protocols that must not appear in a value. Under URL keys (is_url_key) only
+	 * the protocols of wp_allowed_protocols() survive (plus relative paths, anchors and
+	 * query-only values); under any other key only a value that is entirely "scheme:rest"
+	 * without spaces with a DANGEROUS_SCHEMES scheme (after removing tabs, newlines and entity
+	 * encoded colons) is touched, so text with colons ("Oferta:50%", "Nota: importante") stays
+	 * byte-identical. A refused protocol is removed, leaving the rest of the value.
 	 */
 	private static function sanitize_url( string $value, string $key ): string {
-		$words = preg_split( '/[^a-z0-9]+|(?<=[a-z0-9])(?=[A-Z])/', $key, -1, PREG_SPLIT_NO_EMPTY );
-		$named = array() !== array_intersect( array_map( 'strtolower', (array) $words ), array( 'url', 'link', 'href', 'src' ) );
 		if ( ! preg_match( '/:|&#|&colon;/i', $value ) ) {
 			return $value;
+		}
+		$url_key = self::is_url_key( $key );
+		if ( $url_key && in_array( 'srcset', self::key_words( $key ), true ) ) {
+			// "url 1x, url 2x": every candidate is a URL.
+			$candidates = explode( ',', $value );
+			foreach ( $candidates as $i => $candidate ) {
+				$candidates[ $i ] = self::strip_schemes( $candidate, true );
+			}
+			return implode( ',', $candidates );
 		}
 		if ( preg_match( '/^\s*([a-z][a-z0-9+.\-]*):/i', $value, $m ) && in_array( strtolower( $m[1] ), wp_allowed_protocols(), true ) ) {
 			return $value;
 		}
-		if ( ! $named ) {
-			$plain = trim( preg_replace( '/[\t\r\n\0]/', '', str_ireplace( '&colon;', ':', wp_kses_decode_entities( $value ) ) ) ?? '' );
-			if ( ! preg_match( '/^([a-z][a-z0-9+.\-]*):\S/i', $plain, $m ) || ! in_array( strtolower( $m[1] ), self::DANGEROUS_SCHEMES, true ) ) {
+		return self::strip_schemes( $value, $url_key );
+	}
+
+	/**
+	 * Removes leading schemes that are not allowed, repeatedly ("javascript:javascript:x").
+	 *
+	 * @param bool $allow_list True: keep only wp_allowed_protocols(). False: remove only DANGEROUS_SCHEMES, and only for "scheme:rest" without spaces.
+	 */
+	private static function strip_schemes( string $value, bool $allow_list ): string {
+		for ( $round = 0; $round < 10; $round++ ) {
+			preg_match( '/^\s*/', $value, $ws );
+			$leading = $ws[0];
+			$body    = substr( $value, strlen( $leading ) );
+			$cut     = 0;
+			$scheme  = '';
+			$limit   = min( strlen( $body ), 200 );
+			for ( $i = 1; $i <= $limit; $i++ ) {
+				$last = $body[ $i - 1 ];
+				if ( ':' !== $last && ';' !== $last ) {
+					continue;
+				}
+				$plain = preg_replace( '/[\t\r\n\0 ]/', '', str_ireplace( '&colon;', ':', wp_kses_decode_entities( substr( $body, 0, $i ) ) ) ) ?? '';
+				if ( preg_match( '/^([a-z][a-z0-9+.\-]*):$/i', $plain, $m ) ) {
+					$cut    = $i;
+					$scheme = strtolower( $m[1] );
+					break;
+				}
+			}
+			if ( 0 === $cut ) {
+				return $allow_list ? wp_kses_bad_protocol( $value, wp_allowed_protocols() ) : $value;
+			}
+			$rest = substr( $body, $cut );
+			if ( $allow_list ? in_array( $scheme, wp_allowed_protocols(), true ) : ( ! in_array( $scheme, self::DANGEROUS_SCHEMES, true ) || ! preg_match( '/^\S/', $rest ) ) ) {
 				return $value;
 			}
+			$value = $leading . $rest;
 		}
-		return wp_kses_bad_protocol( $value, wp_allowed_protocols() );
+		return $value;
 	}
 
 	/**

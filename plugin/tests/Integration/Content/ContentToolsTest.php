@@ -388,6 +388,201 @@ final class ContentToolsTest extends WP_UnitTestCase {
 		$this->assertSame( 0, (int) wp_count_posts( 'attachment' )->inherit );
 	}
 
+	/** Creates a media library item whose file lives under the uploads directory. */
+	private function attachment( string $file = '2024/05/hero.jpg', int $parent = 0 ): int {
+		$id = self::factory()->attachment->create_object( $file, $parent, array( 'post_mime_type' => 'image/jpeg', 'post_title' => 'Hero' ) );
+		update_post_meta( $id, '_wp_attachment_metadata', array( 'file' => $file, 'sizes' => array( 'medium' => array( 'file' => preg_replace( '/\.jpg$/', '-300x200.jpg', basename( $file ) ), 'width' => 300, 'height' => 200 ) ) ) );
+		return $id;
+	}
+
+	/** @param list<string> $fetched Receives every URL requested over HTTP. */
+	private function track_http( array &$fetched ): void {
+		add_filter(
+			'pre_http_request',
+			static function ( $pre, $args, $url ) use ( &$fetched ) {
+				$fetched[] = $url;
+				return new \WP_Error( 'blocked', 'no network in tests' );
+			},
+			10,
+			3
+		);
+	}
+
+	public function test_upload_media_reuses_an_attachment_given_by_its_own_url(): void {
+		$id      = $this->attachment();
+		$fetched = array();
+		$this->track_http( $fetched );
+		$count = (int) wp_count_posts( 'attachment' )->inherit;
+		$url   = wp_get_attachment_url( $id );
+
+		$result = $this->tool_ok( 'nexoforge-upload-media', array( 'url' => $url, 'title' => 'Ignored', 'alt' => 'Ignored' ) );
+
+		$this->assertSame( array( 'id' => $id, 'url' => $url, 'reused' => true ), $result );
+		$this->assertSame( array(), $fetched );
+		$this->assertSame( $count, (int) wp_count_posts( 'attachment' )->inherit );
+		$this->assertSame( 'Hero', get_the_title( $id ) );
+		$this->assertSame( '', get_post_meta( $id, '_wp_attachment_image_alt', true ) );
+	}
+
+	public function test_upload_media_maps_resized_and_scaled_variants_to_the_original(): void {
+		$id      = $this->attachment();
+		$fetched = array();
+		$this->track_http( $fetched );
+		$base = dirname( wp_get_attachment_url( $id ) );
+
+		foreach ( array( '/hero-300x200.jpg', '/hero-300x200.jpg?ver=2', '/hero-scaled.jpg', '/hero-scaled-300x200.jpg' ) as $tail ) {
+			$result = $this->tool_ok( 'nexoforge-upload-media', array( 'url' => $base . $tail ) );
+			$this->assertSame( $id, $result['id'], $tail );
+			$this->assertTrue( $result['reused'], $tail );
+		}
+		$this->assertSame( array(), $fetched );
+	}
+
+	public function test_upload_media_maps_a_scaled_attachment_from_its_unscaled_name(): void {
+		$id = $this->attachment( '2024/05/big-scaled.jpg' );
+		update_post_meta( $id, '_wp_attachment_metadata', array( 'file' => '2024/05/big-scaled.jpg', 'original_image' => 'big.jpg', 'sizes' => array() ) );
+		$fetched = array();
+		$this->track_http( $fetched );
+
+		$result = $this->tool_ok( 'nexoforge-upload-media', array( 'url' => dirname( wp_get_attachment_url( $id ) ) . '/big-1024x768.jpg' ) );
+
+		$this->assertSame( $id, $result['id'] );
+		$this->assertSame( array(), $fetched );
+	}
+
+	public function test_upload_media_recognises_the_site_host_case_insensitively_and_with_default_ports(): void {
+		$id      = $this->attachment();
+		$fetched = array();
+		$this->track_http( $fetched );
+		$url  = wp_get_attachment_url( $id );
+		$host = (string) wp_parse_url( $url, PHP_URL_HOST );
+
+		foreach ( array( str_replace( $host, strtoupper( $host ), $url ), str_replace( $host, $host . ':80', $url ) ) as $variant ) {
+			$this->assertSame( $id, $this->tool_ok( 'nexoforge-upload-media', array( 'url' => $variant ) )['id'], $variant );
+		}
+		$this->assertSame( array(), $fetched );
+	}
+
+	public function test_upload_media_refuses_other_urls_of_this_site_without_any_request(): void {
+		$fetched = array();
+		$this->track_http( $fetched );
+		$count = (int) wp_count_posts( 'attachment' )->inherit;
+		$home  = untrailingslashit( home_url() );
+		$up    = wp_get_upload_dir()['baseurl'];
+
+		foreach ( array( $home . '/wp-login.php', $home . '/a-page/', $up . '/2024/05/no-such-file.jpg', $up . '/../wp-config.php', strtoupper( $home ) . '/x.png' ) as $url ) {
+			$error = $this->tool_failure( 'nexoforge-upload-media', array( 'url' => $url ) );
+			$this->assertStringContainsString( 'belongs to this site', $error, $url );
+			$this->assertStringContainsString( 'existing media', $error, $url );
+		}
+		$this->assertSame( array(), $fetched );
+		$this->assertSame( $count, (int) wp_count_posts( 'attachment' )->inherit );
+	}
+
+	public function test_upload_media_refuses_an_own_attachment_the_user_cannot_read(): void {
+		$admin  = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		$parent = self::factory()->post->create( array( 'post_author' => $admin, 'post_status' => 'private' ) );
+		$id     = $this->attachment( '2024/05/secret.jpg', $parent );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'author' ) ) );
+		$this->assertFalse( current_user_can( 'read_post', $id ) );
+		$fetched = array();
+		$this->track_http( $fetched );
+
+		$result = ( new \NexoForge\Content\MediaUploader() )->upload( wp_get_attachment_url( $id ) );
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'nexoforge_same_site_url', $result->get_error_code() );
+		$this->assertSame( array(), $fetched );
+	}
+
+	public function test_upload_media_still_downloads_external_urls_with_a_look_alike_host(): void {
+		$this->fake_http( (string) base64_decode( self::PNG ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
+		$host = (string) wp_parse_url( home_url(), PHP_URL_HOST );
+
+		$result = $this->tool_ok( 'nexoforge-upload-media', array( 'url' => 'https://' . $host . '.evil.example.org/hero.png' ) );
+
+		$this->assertSame( array( 'id', 'url' ), array_keys( $result ) );
+	}
+
+	/** @return array<string,list<string>> Attribute leaf names that hold URLs, from the site's Divi schema. */
+	private function schema_url_leaves(): array {
+		$class = '\ET\Builder\Packages\ModuleLibrary\ModuleRegistration';
+		$found = array( 'upload' => array(), 'text' => array() );
+		$walk  = static function ( $node, string $module ) use ( &$walk, &$found ): void {
+			if ( ! is_array( $node ) ) {
+				return;
+			}
+			if ( isset( $node['component']['name'] ) && 'field' === ( $node['component']['type'] ?? '' ) ) {
+				$leaf = $node['subName'] ?? ( isset( $node['attrName'] ) ? (string) preg_replace( '/^.*\./', '', $node['attrName'] ) : '' );
+				if ( 'divi/upload' === $node['component']['name'] && '' !== $leaf ) {
+					$found['upload'][ $leaf ][] = $module;
+				} elseif ( 'divi/text' === $node['component']['name'] && '' !== $leaf && preg_match( '/url|href|src|uri/i', $leaf ) ) {
+					$found['text'][ $leaf ][] = $module;
+				}
+			}
+			foreach ( $node as $child ) {
+				$walk( $child, $module );
+			}
+		};
+		foreach ( $class::get_all_core_modules_metadata() as $meta ) {
+			$walk( $meta['attributes'] ?? array(), (string) ( $meta['name'] ?? '' ) );
+		}
+		return $found;
+	}
+
+	/** @group divi */
+	public function test_every_url_attribute_of_the_divi_schema_is_detected_as_a_url_key(): void {
+		$found = $this->schema_url_leaves();
+		$this->assertNotEmpty( $found['upload'] );
+		$this->assertNotEmpty( $found['text'] );
+		// "innerContent" is the audio file of divi/audio but the text of every other module: it falls under the generic deny-list.
+		unset( $found['upload']['innerContent'] );
+		// Group options that metadata does not enumerate (Divi's link and background groups).
+		$keys = array_merge( array_keys( $found['upload'] ), array_keys( $found['text'] ), array( 'url', 'linkUrl', 'mp4', 'webm', 'srcset', 'backgroundImage', 'imageUrl' ) );
+		foreach ( array_unique( $keys ) as $key ) {
+			$this->assertTrue( \NexoForge\Content\TreeSerializer::is_url_key( $key ), $key );
+		}
+	}
+
+	public function test_url_keys_neutralise_every_protocol_outside_the_wordpress_allow_list(): void {
+		foreach ( array( 'srcset', 'mp4', 'webm', 'backgroundImage', 'imageUrl', 'facebookUrl', 'redirectUrl', 'src' ) as $key ) {
+			foreach ( array( 'file:///etc/passwd', 'blob:https://x/1', 'filesystem:https://x/t', 'view-source:https://x', 'ftp-ish:abc', 'javascript:alert(1)', "jav\tascript&colon;alert(1)" ) as $value ) {
+				$out = \NexoForge\Content\TreeSerializer::sanitize( array( array( 'name' => 'divi/text', 'attrs' => array( $key => $value ) ) ), false );
+				$this->assertDoesNotMatchRegularExpression( '/^\s*(file|blob|filesystem|view-source|ftp-ish|javascript)\s*:|script\s*(:|&)/i', $out[0]['attrs'][ $key ], "$key $value" );
+			}
+		}
+	}
+
+	public function test_url_keys_keep_allowed_relative_anchor_and_query_values(): void {
+		$values = array( 'https://example.com/a.jpg', 'http://example.com/', 'mailto:a@b.c', 'tel:+34123', '/img/a.jpg', 'img/a.jpg', '#top', '?page=2', '../a.jpg', 'HTTPS://EXAMPLE.COM/x' );
+		foreach ( array( 'srcset', 'mp4', 'backgroundImage', 'linkUrl' ) as $key ) {
+			foreach ( $values as $value ) {
+				$out = \NexoForge\Content\TreeSerializer::sanitize( array( array( 'name' => 'divi/text', 'attrs' => array( $key => $value ) ) ), false );
+				$this->assertSame( $value, $out[0]['attrs'][ $key ], "$key $value" );
+			}
+		}
+	}
+
+	public function test_srcset_candidates_are_checked_one_by_one(): void {
+		$out = \NexoForge\Content\TreeSerializer::sanitize( array( array( 'name' => 'divi/text', 'attrs' => array( 'srcset' => 'https://a.test/a.jpg 1x, javascript:alert(1) 2x, /b.jpg 3x' ) ) ), false );
+
+		$this->assertStringContainsString( 'https://a.test/a.jpg 1x', $out[0]['attrs']['srcset'] );
+		$this->assertStringContainsString( '/b.jpg 3x', $out[0]['attrs']['srcset'] );
+		$this->assertStringNotContainsString( 'javascript', $out[0]['attrs']['srcset'] );
+	}
+
+	public function test_other_keys_deny_file_blob_filesystem_and_view_source_but_keep_text(): void {
+		foreach ( array( 'file:///etc/passwd', 'blob:https://x/1', 'filesystem:https://x/t', 'view-source:https://x', "view-\tsource&colon;https://x", 'FILE:///x' ) as $value ) {
+			$out = \NexoForge\Content\TreeSerializer::sanitize( array( array( 'name' => 'divi/text', 'attrs' => array( 'whatever' => $value ) ) ), false );
+			$this->assertDoesNotMatchRegularExpression( '/^\s*(file|blob|filesystem|view-?\s*source)\s*(:|&)/i', $out[0]['attrs']['whatever'], $value );
+		}
+		$texts = array( 'Oferta:50%', 'Nota: importante', 'File: informe.pdf', 'Blob: 5', 'Filesystem: ext4', 'View-source: nunca' );
+		foreach ( array( 'whatever', 'title', 'content' ) as $key ) {
+			$out = \NexoForge\Content\TreeSerializer::sanitize( array( array( 'name' => 'divi/text', 'attrs' => array( $key => $texts ) ) ), false );
+			$this->assertSame( $texts, $out[0]['attrs'][ $key ], $key );
+		}
+	}
+
 	/** @return array<int,array<string,mixed>> */
 	private function button_tree( string $url ): array {
 		return array( array( 'name' => 'divi/section', 'children' => array( array( 'name' => 'divi/row', 'children' => array( array( 'name' => 'divi/column', 'children' => array(

@@ -25,4 +25,4 @@ Call `nexoforge-get-skill` with `{"topic": "<name>"}` to read one.
 4. Create content as `status: "draft"` unless the person asked to publish. Show them the result before publishing.
 5. Write the page copy in the language of the site (and of the person talking to you), not in English by default. Only this skill is in English.
 6. Never invent module names or attribute paths. Take them from this skill, `nexoforge-list-modules` and `nexoforge-get-module-schema`. Unknown attrs are accepted by the validator but have no effect.
-7. Use only images that exist: pass a public image URL to `nexoforge-upload-media` and use the returned `url`. Never make up image URLs.
+7. Use only images that exist: pass a public image URL to `nexoforge-upload-media` and use the returned `url`. For an image already in this site's media library, pass its own URL (a resized variant works too): the existing item is returned (`reused: true`) without downloading or duplicating it. Never make up image URLs.
