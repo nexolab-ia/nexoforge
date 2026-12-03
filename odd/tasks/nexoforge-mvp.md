@@ -24,8 +24,8 @@ Test runner: PHPUnit inside the local Docker (OrbStack) stack; exact command rec
 
 ## Tasks
 
-- T1 — S3 — inline — Docker (OrbStack) stack: WordPress + DB + wp-cli, Divi 5.19.1 installed from the local zip, plugin dir mounted. — pending
-- T2 — S5.3, S5.4, S5.5 — inline — Spike: document Divi 5 storage (page content format, global colors/variables/presets, module schema source) and validate WordPress Abilities API + MCP Adapter availability → `docs/spike-divi5.md`. — pending
+- T1 — S3 — inline — Docker (OrbStack) stack: WordPress + DB + wp-cli, Divi 5.19.1 installed from the local zip, plugin dir mounted. — done (b563a81; WP 7.1.5 + Divi 5.19.1 active, home/REST/permalink 200)
+- T2 — S5.3, S5.4, S5.5 — inline — Spike: document Divi 5 storage (page content format, global colors/variables/presets, module schema source) and validate WordPress Abilities API + MCP Adapter availability → `docs/spike-divi5.md`. — done (see commit for docs/spike-divi5.md)
 - T3 — S1, S2, S6 — inline — Plugin skeleton: `nexoforge.php`, Composer PSR-4, PHPUnit in container, i18n (es). — pending
 - T4 — S5.2 — inline — AI user, role/capabilities, AI access switch. Risk: item 2. — pending
 - T5 — S5.1 — inline — MCP endpoint + connector key auth. Risk: item 2. — pending
@@ -43,4 +43,6 @@ Forecast: ~3,000–4,500 authored lines → multiple slices; boundaries recorded
 - L1 (2026-12-02) — User request verbatim: "Ahora comenzaremos el proyecto bueno quiero desarrollar un proyecto como plugin de WordPress pero que funcione con Divi y quiero basarme en un proyecto que actualmente se encuentra que tiene características free y a la vez otras características que son profesionales que por eso hay que pagarlos pero quiero crear mi propia versión llamada NexoForge este es el proyecto https://wordpress.org/plugins/wiplink-mcp-for-divi-5/. Analiza primero y muestrame tu propuesta"
 - L2 (2026-12-02) — User decisions verbatim: "1. Implementación propia 2. Habría que crear un entorno local con overlap stack y además tengo divi en la carpeta de descargas 3Y arranquemos como le indica 4Por el momento no tengo algo diferenciador, no sé si tú tienes algo diferenciador que podamos agregarle." Then selected all four proposed differentiators (S6).
 - L3 — Analysis evidence: reference plugin v2.6.2, GPLv2, ~70k PHP lines / 89 files, ~60 `divi_*` MCP tools, OAuth+CIMD, AI user, snapshots, 19-file Divi 5 skill. Environment: OrbStack + Docker available; no host PHP/Composer → everything runs in containers. `~/Downloads/Divi.zip` = Divi 5.19.1.
-- L4 — Next: T1.
+- L4 — T1 done: `bin/setup.sh` → WordPress 7.1.5, Divi 5.19.1, http://localhost:8088 200, REST 200, pretty permalinks 200, .htaccess forwards Authorization header.
+- L5 — T2 part A (explorer): mcp-adapter 0.7.2, Composer `wordpress/mcp-adapter` (needs jetpack-autoloader), docs say bundling "is not recommended" (conflicts) — use Jetpack Autoloader; hook `mcp_adapter_init`, `create_server(...)` with permission callback receiving WP_REST_Request; abilities need registered category, `meta.mcp.public`. Gap: whether permission callback may `wp_set_current_user()`. Explorer had no shell → part B (Divi source) done inline.
+- L6 — T2 done: Divi 5 block markup verified by render (page id 4 `/spike-d5/` shows et_pb_section_0/row_0/text_0); module schema via `ModuleRegistration::get_module_settings()` (WP_Block_Type) verified in WP-CLI; colors/variables/presets via `GlobalData`/`GlobalPreset` (options `et_global_data`, `global_variables`, `builder_global_presets_d5`). Open: `_et_pb_use_divi_5` necessity (T7); `wp_set_current_user` in transport permission callback (T5). Next: T3.
