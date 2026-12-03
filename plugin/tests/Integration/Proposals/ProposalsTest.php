@@ -104,6 +104,8 @@ final class ProposalsTest extends WP_UnitTestCase {
 				'warnings'        => array( 'careful' ),
 				'author'          => $this->ai,
 				'base_sha256'     => null,
+				'base_title_sha256' => null,
+				'applied'         => 0,
 				'snapshot_id'     => 0,
 				'reviewer'        => 0,
 				'reviewed_at'     => '',

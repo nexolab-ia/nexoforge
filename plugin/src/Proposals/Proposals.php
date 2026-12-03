@@ -234,6 +234,11 @@ final class Proposals {
 		return true;
 	}
 
+	/** Records the post an approval created (or changed), so the decided list can link to it. */
+	public function set_applied( int $id, int $post_id ): void {
+		update_post_meta( $id, self::META . 'applied', (string) max( 0, $post_id ) );
+	}
+
 	/**
 	 * A proposal as plain data (no markup: read post_content for that).
 	 *
@@ -255,6 +260,8 @@ final class Proposals {
 			'warnings'        => (array) json_decode( $meta( 'warnings' ), true ),
 			'author'          => (int) $post->post_author,
 			'base_sha256'     => $has_meta( 'base_sha256' ) ? $meta( 'base_sha256' ) : null,
+			'base_title_sha256' => $has_meta( 'base_title_sha256' ) ? $meta( 'base_title_sha256' ) : null,
+			'applied'         => (int) $meta( 'applied' ),
 			'snapshot_id'     => (int) $meta( 'snapshot' ),
 			'created'         => (string) get_post_time( 'c', true, $post ),
 			'reviewer'        => (int) $meta( 'reviewer' ),
@@ -291,9 +298,11 @@ final class Proposals {
 	}
 
 	/**
-	 * @param array<string,mixed> $data
+	 * One sentence saying what the proposal does (the receipt's summary, the admin list).
+	 *
+	 * @param array<string,mixed> $data As returned by data().
 	 */
-	private function summary( array $data ): string {
+	public function summary( array $data ): string {
 		switch ( $data['operation'] ) {
 			case self::CREATE:
 				/* translators: 1: content type, 2: title, 3: status. */
