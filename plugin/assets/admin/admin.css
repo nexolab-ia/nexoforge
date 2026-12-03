@@ -28,3 +28,16 @@
 	cursor: pointer;
 	font-weight: 600;
 }
+.nexoforge-wrap .nexoforge-summary {
+	margin-top: 6px;
+	white-space: pre-line;
+	max-width: 520px;
+}
+.nexoforge-wrap .nexoforge-comment {
+	margin: 6px 0;
+	padding: 4px 10px;
+	border-left: 3px solid #c3c4c7;
+}
+.nexoforge-wrap .nexoforge-reject textarea {
+	max-width: 320px;
+}

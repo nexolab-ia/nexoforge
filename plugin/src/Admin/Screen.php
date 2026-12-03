@@ -21,6 +21,7 @@ final class Screen {
 		add_action( 'admin_menu', array( $this, 'add_menu' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue' ) );
 		( new Actions() )->register();
+		( new ProposalsScreen() )->register();
 	}
 
 	public static function tab_url( string $tab ): string {
@@ -32,9 +33,12 @@ final class Screen {
 	}
 
 	public function add_menu(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return; // WordPress would hide it anyway; reviewers get the Proposals item (ProposalsScreen)
+		}
 		add_menu_page(
 			__( 'NexoForge', 'nexoforge' ),
-			__( 'NexoForge', 'nexoforge' ),
+			esc_html__( 'NexoForge', 'nexoforge' ) . ProposalsScreen::bubble(),
 			'manage_options',
 			self::SLUG,
 			array( $this, 'render' ),
@@ -93,7 +97,7 @@ final class Screen {
 		echo '</div>';
 	}
 
-	private function render_notice(): void {
+	public function render_notice(): void {
 		$name   = Actions::NOTICE_TRANSIENT . get_current_user_id();
 		$notice = get_transient( $name );
 		if ( ! is_array( $notice ) ) {

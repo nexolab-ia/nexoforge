@@ -7,6 +7,8 @@ use NexoForge\Access\WriteMode;
 use NexoForge\Mcp\Authenticator;
 use NexoForge\Mcp\ConnectorKey;
 use NexoForge\OAuth\ConnectedApps;
+use NexoForge\Proposals\Proposals;
+use NexoForge\Proposals\Review;
 use NexoForge\Snapshots\Snapshots;
 
 /**
@@ -32,6 +34,8 @@ final class Actions {
 		'set_write_mode'   => 'ai',
 		'delete_ai_user'   => 'ai',
 		'restore_snapshot' => 'activity',
+		'approve_proposal' => 'proposals',
+		'reject_proposal'  => 'proposals',
 	);
 
 	public function register(): void {
@@ -145,6 +149,47 @@ final class Actions {
 	}
 
 	/**
+	 * Approve: the capability is S2's (see Review::can_decide), so reviewers who are not administrators may use it.
+	 * The nonce is bound to the proposal; WordPress binds it to the user.
+	 */
+	public function handle_approve_proposal(): void {
+		$id = $this->guard_review( 'approve_proposal' );
+
+		$result = ( new Review() )->approve( $id );
+		if ( is_wp_error( $result ) ) {
+			$this->finish( 'approve_proposal', 'error', $result->get_error_message() );
+		}
+		$message = __( 'Proposal approved and applied.', 'nexoforge' );
+		$this->finish( 'approve_proposal', 'success', '' !== $result['note'] ? $message . ' ' . $result['note'] : $message );
+	}
+
+	public function handle_reject_proposal(): void {
+		$id      = $this->guard_review( 'reject_proposal' );
+		$comment = isset( $_POST['comment'] ) && is_string( $_POST['comment'] ) ? wp_unslash( $_POST['comment'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked in guard_review(); sanitised and capped by Proposals::set_status().
+
+		$result = ( new Review() )->reject( $id, $comment );
+		if ( is_wp_error( $result ) ) {
+			$this->finish( 'reject_proposal', 'error', $result->get_error_message() );
+		}
+		$this->finish( 'reject_proposal', 'success', __( 'Proposal rejected. The AI can read your comment.', 'nexoforge' ) );
+	}
+
+	/**
+	 * Who may decide the proposal (then the nonce for that action and proposal); both end the request with wp_die().
+	 * A missing proposal looks like a forbidden one, so its ID is not confirmed.
+	 *
+	 * @return int The proposal ID.
+	 */
+	private function guard_review( string $name ): int {
+		$id = isset( $_REQUEST['proposal_id'] ) ? absint( wp_unslash( $_REQUEST['proposal_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- checked below.
+		if ( ! ( new Review() )->can_decide( ( new Proposals() )->find( $id ) ) ) {
+			wp_die( esc_html__( 'You are not allowed to do this.', 'nexoforge' ), '', array( 'response' => 403 ) );
+		}
+		check_admin_referer( self::action_name( $name ) . $id );
+		return $id;
+	}
+
+	/**
 	 * Encrypts a just-generated key for its short wait in a transient.
 	 */
 	public static function seal( string $key ): string {
@@ -200,7 +245,7 @@ final class Actions {
 	 */
 	private function finish( string $name, string $type, string $message ): void {
 		set_transient( self::NOTICE_TRANSIENT . get_current_user_id(), array( $type, $message ), MINUTE_IN_SECONDS );
-		wp_safe_redirect( Screen::tab_url( self::HANDLERS[ $name ] ) );
+		wp_safe_redirect( 'proposals' === self::HANDLERS[ $name ] ? ProposalsScreen::url() : Screen::tab_url( self::HANDLERS[ $name ] ) );
 		exit;
 	}
 }
