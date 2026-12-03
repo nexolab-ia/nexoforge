@@ -362,4 +362,85 @@ final class TreeValidatorTest extends WP_UnitTestCase {
 			$this->validator()->validate( array( self::section( $reference ) ) )
 		);
 	}
+
+	// ---------------------------------------------------------------- S14.1
+
+	/** @group divi */
+	public function test_an_integer_global_module_is_matched_against_stored_string_ids(): void {
+		$path      = 'tree[0].children[0].children[0].children[0].attrs.globalModule';
+		$msg       = 'globalModule must be the ID of an existing Divi Library layout you can read';
+		$reference = static fn( $id ) => array( 'name' => 'divi/global-layout', 'attrs' => array( 'globalModule' => $id, 'blockName' => 'divi/text' ) );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+
+		// Stored (as strings, the way get-content returns them): accepted even when no such layout exists.
+		$this->assertSame( array(), $this->validator()->validate( array( self::section( $reference( 99999999 ) ) ), array( '99999999' ) ) );
+		// Not stored: an integer is checked like its string form.
+		$this->assertSame( array( "{$path}: {$msg}" ), $this->validator()->validate( array( self::section( $reference( 99999999 ) ) ), array( '5' ) ) );
+		$this->assertSame( array( "{$path}: {$msg}" ), $this->validator()->validate( array( self::section( $reference( 99999999 ) ) ) ) );
+		// Not stored but a readable layout: accepted.
+		$layout = (int) $this->layout();
+		$this->assertSame( array(), $this->validator()->validate( array( self::section( $reference( $layout ) ) ) ) );
+		// Not stored and unreadable by the current user: refused.
+		$private = (int) $this->layout( 'private' );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'subscriber' ) ) );
+		$this->assertSame( array( "{$path}: {$msg}" ), $this->validator()->validate( array( self::section( $reference( $private ) ) ) ) );
+		$this->assertSame( array(), $this->validator()->validate( array( self::section( $reference( $private ) ) ), array( (string) $private ) ) );
+		// Other non-string ids are never accepted by a stored list.
+		$this->assertSame( array( "{$path}: {$msg}" ), $this->validator()->validate( array( self::section( $reference( 1.5 ) ) ), array( '1.5', '1' ) ) );
+	}
+
+	/** @group divi */
+	public function test_stored_layout_references_include_integer_ids_as_strings(): void {
+		$content = '<!-- wp:divi/placeholder --><!-- wp:divi/global-layout {"globalModule":7,"blockName":"divi/text"} /--><!-- wp:divi/global-layout {"globalModule":"8","blockName":"divi/text"} /--><!-- /wp:divi/placeholder -->';
+
+		$this->assertSame( array( '7', '8' ), TreeSerializer::layout_references( $content ) );
+	}
+
+	// ---------------------------------------------------------------- S14.2
+
+	/** @return array<string,mixed> */
+	private static function slot( array $attrs = array(), array $children = array() ): array {
+		return array( 'name' => 'divi/global-slot', 'attrs' => array_merge( array( 'slotId' => 'slot-1' ), $attrs ), 'children' => $children );
+	}
+
+	/** @group divi */
+	public function test_a_slot_stands_where_a_group_does_and_holds_modules(): void {
+		$slot = self::slot( array(), array( self::text() ) );
+
+		$this->assertSame( array(), $this->validator()->validate( array( self::section( $slot ) ) ) );
+		$this->assertSame( array(), $this->validator()->validate( array( self::section( array( 'name' => 'divi/group', 'children' => array( $slot ) ) ) ) ) );
+	}
+
+	/** @group divi */
+	public function test_a_slot_takes_no_nulls(): void {
+		$slot = self::slot( array( 'module' => array( 'meta' => array( 'adminLabel' => array( 'desktop' => array( 'value' => null ) ) ) ), 'localAttrs' => array( 'a' => null ) ) );
+
+		$this->assertSame(
+			array(
+				'tree[0].children[0].children[0].children[0].attrs.module.meta.adminLabel.desktop.value: null is not allowed (omit the key)',
+				'tree[0].children[0].children[0].children[0].attrs.localAttrs.a: null is not allowed (omit the key)',
+			),
+			$this->validator()->validate( array( self::section( $slot ) ) )
+		);
+	}
+
+	/** @group divi */
+	public function test_a_layout_reference_inside_a_slot_is_still_checked(): void {
+		$reference = $this->reference( 'divi/text', array(), '99999999' );
+		$tree      = array( self::section( self::slot( array(), array( $reference ) ) ) );
+		$msg       = 'tree[0].children[0].children[0].children[0].children[0].attrs.globalModule: globalModule must be the ID of an existing Divi Library layout you can read';
+
+		$this->assertSame( array( $msg ), $this->validator()->validate( $tree ) );
+		$this->assertSame( array(), $this->validator()->validate( $tree, array( '99999999' ) ) );
+	}
+
+	/** @group divi */
+	public function test_a_slot_cannot_sit_inside_a_module_that_takes_no_children(): void {
+		$text = array( 'name' => 'divi/text', 'children' => array( self::slot() ) );
+
+		$errors = $this->validator()->validate( array( self::section( $text ) ) );
+
+		$this->assertCount( 1, $errors );
+		$this->assertStringStartsWith( 'tree[0].children[0].children[0].children[0].children[0]: divi/global-slot cannot be inside divi/text', $errors[0] );
+	}
 }

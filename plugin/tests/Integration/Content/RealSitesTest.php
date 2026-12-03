@@ -244,6 +244,30 @@ final class RealSitesTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'globalModule must be the ID of an existing Divi Library layout you can read', $error );
 	}
 
+	/** @group divi */
+	public function test_a_stored_reference_to_a_layout_the_ai_user_cannot_read_round_trips_but_is_refused_as_new(): void {
+		$fixture = $this->component_page();
+		// The layout still exists, but now belongs to another user's private library: the AI user cannot read it.
+		wp_update_post( array( 'ID' => $fixture['layout'], 'post_status' => 'private', 'post_author' => self::factory()->user->create( array( 'role' => 'administrator' ) ) ) );
+		$this->assertSame( 'private', get_post( $fixture['layout'] )->post_status );
+
+		$tree = $this->tool_ok( 'nexoforge-get-content', array( 'id' => $fixture['page'] ) )['tree'];
+		$this->tool_ok( 'nexoforge-update-content', array( 'id' => $fixture['page'], 'tree' => $tree ) );
+		$this->assertSame( $fixture['content'], get_post( $fixture['page'] )->post_content );
+
+		// The same id is a new reference on a page that does not store it: refused, on create and on update.
+		$msg   = 'globalModule must be the ID of an existing Divi Library layout you can read';
+		$error = $this->tool_failure( 'nexoforge-create-content', array( 'type' => 'page', 'title' => 'Copy', 'status' => 'draft', 'tree' => $tree ) );
+		$this->assertStringContainsString( $msg, $error );
+
+		$other = (int) self::factory()->post->create( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_content' => wp_slash( '<!-- wp:divi/placeholder --><!-- /wp:divi/placeholder -->' ) ) );
+		update_post_meta( $other, '_et_pb_use_builder', 'on' );
+		update_post_meta( $other, '_et_pb_use_divi_5', 'on' );
+		$error = $this->tool_failure( 'nexoforge-update-content', array( 'id' => $other, 'tree' => $tree ) );
+		$this->assertStringContainsString( $msg, $error );
+		$this->assertStringNotContainsString( 'globalModule', get_post( $other )->post_content );
+	}
+
 	// ---------------------------------------------------------------- S9.2
 
 	/** Registers a render_block hook defined in a file outside the plugin and Divi directories. */
