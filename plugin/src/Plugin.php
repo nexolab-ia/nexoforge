@@ -1,0 +1,47 @@
+<?php
+
+namespace NexoForge;
+
+/**
+ * Plugin entry point: wires hooks for every NexoForge component.
+ */
+final class Plugin {
+
+	private static ?Plugin $instance = null;
+
+	private bool $booted = false;
+
+	public static function instance(): Plugin {
+		if ( null === self::$instance ) {
+			self::$instance = new self();
+		}
+		return self::$instance;
+	}
+
+	public function boot(): void {
+		if ( $this->booted ) {
+			return;
+		}
+		$this->booted = true;
+
+		add_action( 'init', array( $this, 'load_textdomain' ) );
+		add_action( 'admin_notices', array( $this, 'render_environment_notice' ) );
+	}
+
+	public function load_textdomain(): void {
+		load_plugin_textdomain( 'nexoforge', false, dirname( plugin_basename( NEXOFORGE_FILE ) ) . '/languages' );
+	}
+
+	/**
+	 * Warns administrators when the active theme is not Divi 5.
+	 */
+	public function render_environment_notice(): void {
+		if ( Environment::is_divi5_active() || ! current_user_can( 'activate_plugins' ) ) {
+			return;
+		}
+
+		echo '<div class="notice notice-warning"><p>'
+			. esc_html__( 'NexoForge needs the Divi 5 theme (or a child theme of it) to be active.', 'nexoforge' )
+			. '</p></div>';
+	}
+}

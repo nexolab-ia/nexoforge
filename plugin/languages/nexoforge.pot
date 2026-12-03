@@ -1,0 +1,38 @@
+# Copyright (C) 2026 NexoLabs
+# This file is distributed under the GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"POT-Creation-Date: 2026-12-03T01:51:10+00:00\n"
+"Project-Id-Version: NexoForge – AI connector for Divi 5 0.1.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nexoforge\n"
+"X-Domain: nexoforge\n"
+"X-Generator: WP-CLI 3.0.1\n"
+
+#. Plugin Name of the plugin
+#: nexoforge.php:3
+msgid "NexoForge – AI connector for Divi 5"
+msgstr ""
+
+#. Description of the plugin
+#: nexoforge.php:4
+msgid "Connect your AI assistant (MCP) to your Divi 5 site: read your design system and build Divi 5 pages from the chat."
+msgstr ""
+
+#. Author of the plugin
+#: nexoforge.php:8
+msgid "NexoLabs"
+msgstr ""
+
+#: nexoforge.php:29
+msgid "NexoForge is missing its dependencies. Reinstall the plugin from a release package."
+msgstr ""
+
+#: src/Plugin.php:44
+msgid "NexoForge needs the Divi 5 theme (or a child theme of it) to be active."
+msgstr ""

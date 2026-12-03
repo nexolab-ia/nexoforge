@@ -40,6 +40,7 @@ wp rewrite structure '/%postname%/' --hard
 wp language core install es_ES --activate >/dev/null 2>&1 || true
 
 if [ -f plugin/nexoforge.php ]; then
+  [ -d plugin/vendor ] || bin/composer.sh install --no-interaction --no-progress
   wp plugin activate nexoforge
 fi
 

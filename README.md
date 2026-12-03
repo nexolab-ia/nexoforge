@@ -30,3 +30,14 @@ NEXOFORGE_PORT=8090 bin/setup.sh      # other port (default 8088)
 - Stop: `docker compose down` (add `-v` to wipe the database and WordPress files).
 
 The Divi zip is mounted read-only and never committed.
+
+## Development commands
+
+| Command | What it does |
+| --- | --- |
+| `bin/composer.sh <args>` | Composer for `plugin/` in a container (no host PHP needed) |
+| `bin/test.sh [phpunit args]` | PHPUnit integration suite inside the WordPress container, against a separate `wordpress_test` database with Divi 5 active |
+| `bin/i18n.sh` | Regenerate `languages/nexoforge.pot`, update `.po` files, compile `.mo` |
+
+Requirements of the plugin: WordPress 6.9+ (Abilities API), PHP 8.1+, Divi 5 theme or child theme.
+The WordPress MCP Adapter is bundled through Composer with the Jetpack Autoloader.

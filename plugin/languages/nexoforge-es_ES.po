@@ -1,0 +1,37 @@
+msgid ""
+msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: es_ES\n"
+"Language-Team: \n"
+"Last-Translator: \n"
+"MIME-Version: 1.0\n"
+"PO-Revision-Date: 2026-12-03T01:51:12+00:00\n"
+"POT-Creation-Date: 2026-12-03T01:51:12+00:00\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"Project-Id-Version: NexoForge 0.1.0\n"
+"Report-Msgid-Bugs-To: \n"
+"X-Domain: nexoforge\n"
+
+#. Plugin Name of the plugin
+#: nexoforge.php:3
+msgid "NexoForge – AI connector for Divi 5"
+msgstr "NexoForge – Conector de IA para Divi 5"
+
+#. Description of the plugin
+#: nexoforge.php:4
+msgid "Connect your AI assistant (MCP) to your Divi 5 site: read your design system and build Divi 5 pages from the chat."
+msgstr "Conecta tu asistente de IA (MCP) a tu sitio Divi 5: lee tu sistema de diseño y crea páginas Divi 5 desde el chat."
+
+#. Author of the plugin
+#: nexoforge.php:8
+msgid "NexoLabs"
+msgstr "NexoLabs"
+
+#: nexoforge.php:29
+msgid "NexoForge is missing its dependencies. Reinstall the plugin from a release package."
+msgstr "A NexoForge le faltan dependencias. Reinstala el plugin desde un paquete de versión."
+
+#: src/Plugin.php:44
+msgid "NexoForge needs the Divi 5 theme (or a child theme of it) to be active."
+msgstr "NexoForge necesita que el tema Divi 5 (o un tema hijo de Divi 5) esté activo."
