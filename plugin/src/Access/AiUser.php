@@ -10,6 +10,7 @@ final class AiUser {
 	public const LOGIN         = 'nexoforge-ai';
 	public const USER_OPTION   = 'nexoforge_ai_user_id';
 	public const ACCESS_OPTION = 'nexoforge_ai_access';
+	/** The old drafts-only switch, superseded by WriteMode::OPTION; still read until WriteMode::migrate() has copied it. */
 	public const DRAFT_OPTION  = 'nexoforge_require_draft';
 	public const MARKER_META   = '_nexoforge_ai_user';
 
@@ -96,8 +97,8 @@ final class AiUser {
 	/**
 	 * Restricts the AI user to its role's capabilities, whatever else it was granted.
 	 *
-	 * Fails closed: access is on only when the option is exactly '1' (default),
-	 * and "require draft" is off only when it is exactly '0' (default).
+	 * Fails closed: access is on only when the option is exactly '1' (default), and the AI keeps its
+	 * publishing capabilities only in the `direct` write mode (an unknown mode is `proposals`).
 	 *
 	 * @param array<string,bool> $allcaps Capabilities of the user.
 	 * @param array              $caps    Required primitive capabilities.
@@ -115,7 +116,8 @@ final class AiUser {
 		}
 
 		$allowed = Role::capabilities();
-		if ( '0' !== (string) get_option( self::DRAFT_OPTION, '0' ) ) {
+		// Drafts and proposals are equally strict through WordPress: proposals never write directly.
+		if ( ( new WriteMode() )->restricts_publishing() ) {
 			$allowed = array_diff( $allowed, Role::draft_only_removed_capabilities() );
 		}
 

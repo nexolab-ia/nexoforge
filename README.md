@@ -39,6 +39,8 @@ The **Connected apps** section of the Connection tab lists the apps with a live 
 
 **Connector key — alternative** for apps without OAuth. **Connection** tab → *Generate key*; the key is shown once, copy it. *Regenerate* invalidates the old key immediately, *Revoke* removes it. The key is sent as `Authorization: Bearer <key>` (or `X-NexoForge-Key: <key>`; claude.ai custom connectors cannot send it, use OAuth there). Apps that only accept a URL can use `?key=<key>`, but that is **off by default** (setting *Allow the key in the URL*): URLs end up in server and proxy logs, so prefer OAuth or headers. The **Activity** tab lists the latest snapshots taken before every AI change, with a *Restore* button.
 
+**What the AI may do** (AI access tab, option `nexoforge_ai_write_mode`): *Apply changes directly* (default), *Drafts only* (the AI cannot publish nor touch published content; it replaces the old *Require drafts* checkbox, whose value is migrated to this option on load) or *Everything as a proposal*: `create-content`, `update-content`, `delete-content` and `rollback` run the same validation and trial render but store a private `nexoforge_proposal` (no UI, no REST) instead of writing, and answer `{proposal_id, status: "pending", …}`. The AI reads its own proposals and the reviewer's comments with `list-proposals` / `get-proposal`. A value of the option that is not one of the three levels is treated as proposals. The Proposals tab to review and approve them arrives in a later release.
+
 ## OAuth discovery (sign in with WordPress)
 
 NexoForge publishes the standard discovery documents so AI apps can find the sign-in flow on their own. The connector key keeps working unchanged.

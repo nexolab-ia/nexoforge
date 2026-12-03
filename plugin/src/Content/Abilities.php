@@ -3,7 +3,9 @@
 namespace NexoForge\Content;
 
 use NexoForge\Divi\Gateway;
+use NexoForge\Access\WriteMode;
 use NexoForge\Mcp\Server;
+use NexoForge\Proposals\Proposals;
 use NexoForge\Snapshots\Snapshots;
 use WP_Error;
 use WP_Post;
@@ -40,6 +42,10 @@ final class Abilities {
 			'type'        => 'string',
 			'enum'        => array( 'draft', 'publish' ),
 			'description' => __( 'draft or publish. Publishing may be disabled on this site.', 'nexoforge' ),
+		);
+		$reason = array(
+			'type'        => 'string',
+			'description' => __( 'Only when this site works with proposals: why you propose this change, in a sentence or two for the person who reviews it (plain text, longer text is cut at 1000 characters). Ignored otherwise.', 'nexoforge' ),
 		);
 
 		$this->add(
@@ -79,7 +85,7 @@ final class Abilities {
 		$this->add(
 			'create-content',
 			__( 'Create content', 'nexoforge' ),
-			__( 'Creates a page, post or Divi project from a content tree and saves it as valid Divi 5 content. Use status "draft" unless the user asked to publish. If PHP warnings from other plugins appeared while checking the page, the result lists them in warnings (the page is saved anyway). A link or other value with a protocol that is not allowed (javascript:, data:, file:… under URL attributes only http, https, mailto, tel, relative paths and anchors) is refused with an error that lists each path; nothing is saved.', 'nexoforge' ),
+			__( 'Creates a page, post or Divi project from a content tree and saves it as valid Divi 5 content. Use status "draft" unless the user asked to publish. If PHP warnings from other plugins appeared while checking the page, the result lists them in warnings (the page is saved anyway). A link or other value with a protocol that is not allowed (javascript:, data:, file:… under URL attributes only http, https, mailto, tel, relative paths and anchors) is refused with an error that lists each path; nothing is saved. On a site that works with proposals nothing is created: the content is checked the same way and stored as a proposal for a person to approve, and the result is {proposal_id, status: "pending", …} instead of the page.', 'nexoforge' ),
 			array(
 				'type'                 => 'object',
 				'properties'           => array(
@@ -87,6 +93,7 @@ final class Abilities {
 					'title'  => array( 'type' => 'string', 'minLength' => 1, 'description' => __( 'Title.', 'nexoforge' ) ),
 					'status' => $status,
 					'tree'   => $tree,
+					'reason' => $reason,
 				),
 				'required'             => array( 'type', 'title', 'tree' ),
 				'additionalProperties' => false,
@@ -98,7 +105,7 @@ final class Abilities {
 		$this->add(
 			'update-content',
 			__( 'Update content', 'nexoforge' ),
-			__( 'Changes the title, status and/or content tree of a page, post or project. The previous version is saved as a snapshot first, so it can be restored with rollback. A tree replaces the whole content: call get-content first and send the modified tree. Existing non-Divi content (classic editor or Gutenberg) is replaced, not merged: rebuild it in the tree (get-content shows it in legacy_html) and the page is converted to Divi 5. Update replaces the whole content and never keeps non-Divi blocks (core/paragraph, core/group…) or loose HTML: any legacy_html that should stay on the page must be carried into a text module of the tree, or it is lost (it remains recoverable from the snapshot). If PHP warnings from other plugins appeared while checking the page, the result lists them in warnings (the page is saved anyway). A link or other value with a protocol that is not allowed (javascript:, data:, file:… under URL attributes only http, https, mailto, tel, relative paths and anchors) is refused with an error that lists each path; nothing is saved and no snapshot is taken.', 'nexoforge' ),
+			__( 'Changes the title, status and/or content tree of a page, post or project. The previous version is saved as a snapshot first, so it can be restored with rollback. A tree replaces the whole content: call get-content first and send the modified tree. Existing non-Divi content (classic editor or Gutenberg) is replaced, not merged: rebuild it in the tree (get-content shows it in legacy_html) and the page is converted to Divi 5. Update replaces the whole content and never keeps non-Divi blocks (core/paragraph, core/group…) or loose HTML: any legacy_html that should stay on the page must be carried into a text module of the tree, or it is lost (it remains recoverable from the snapshot). If PHP warnings from other plugins appeared while checking the page, the result lists them in warnings (the page is saved anyway). A link or other value with a protocol that is not allowed (javascript:, data:, file:… under URL attributes only http, https, mailto, tel, relative paths and anchors) is refused with an error that lists each path; nothing is saved and no snapshot is taken. On a site that works with proposals nothing is changed: the content is checked the same way and stored as a proposal for a person to approve (this also works for published pages), and the result is {proposal_id, status: "pending", …}.', 'nexoforge' ),
 			array(
 				'type'                 => 'object',
 				'properties'           => array(
@@ -106,26 +113,27 @@ final class Abilities {
 					'title'  => array( 'type' => 'string', 'minLength' => 1, 'description' => __( 'New title.', 'nexoforge' ) ),
 					'status' => $status,
 					'tree'   => $tree,
+					'reason' => $reason,
 				),
 				'required'             => array( 'id' ),
 				'additionalProperties' => false,
 			),
 			array( $this, 'update_content' ),
-			static fn( $input = null ) => self::allowed( Posts::editable( (int) ( $input['id'] ?? 0 ) ) ),
+			static fn( $input = null ) => self::allowed( Posts::writable( (int) ( $input['id'] ?? 0 ) ) ),
 			array( false, true, true )
 		);
 		$this->add(
 			'delete-content',
 			__( 'Delete content', 'nexoforge' ),
-			__( 'Moves a page, post or project to the trash (it is never deleted permanently). A snapshot is saved first and can be restored with rollback.', 'nexoforge' ),
+			__( 'Moves a page, post or project to the trash (it is never deleted permanently). A snapshot is saved first and can be restored with rollback. On a site that works with proposals nothing is trashed: a deletion proposal is stored for a person to approve.', 'nexoforge' ),
 			array(
 				'type'                 => 'object',
-				'properties'           => array( 'id' => $id ),
+				'properties'           => array( 'id' => $id, 'reason' => $reason ),
 				'required'             => array( 'id' ),
 				'additionalProperties' => false,
 			),
 			array( $this, 'delete_content' ),
-			static fn( $input = null ) => self::allowed( Posts::deletable( (int) ( $input['id'] ?? 0 ) ) ),
+			static fn( $input = null ) => self::allowed( Posts::writable( (int) ( $input['id'] ?? 0 ), 'delete' ) ),
 			array( false, true, true )
 		);
 		$this->add(
@@ -307,6 +315,18 @@ final class Abilities {
 		if ( is_wp_error( $prepared ) ) {
 			return $prepared;
 		}
+		if ( ( new WriteMode() )->proposals_active() ) {
+			return $this->propose(
+				array(
+					'operation' => Proposals::CREATE,
+					'type'      => $type->name,
+					'title'     => (string) $input['title'],
+					'status'    => $status,
+					'prepared'  => $prepared,
+					'reason'    => (string) ( $input['reason'] ?? '' ),
+				)
+			);
+		}
 
 		return ( new ContentWriter() )->apply(
 			null,
@@ -324,7 +344,7 @@ final class Abilities {
 	 * @return array<string,mixed>|WP_Error
 	 */
 	public function update_content( $input = array() ) {
-		$post = Posts::editable( (int) ( $input['id'] ?? 0 ) );
+		$post = Posts::writable( (int) ( $input['id'] ?? 0 ) );
 		if ( is_wp_error( $post ) ) {
 			return $post;
 		}
@@ -354,6 +374,20 @@ final class Abilities {
 			}
 		}
 
+		if ( ( new WriteMode() )->proposals_active() ) {
+			// Posts::writable() lets the AI user through on published pages only because of this branch.
+			return $this->propose(
+				array(
+					'operation' => Proposals::UPDATE,
+					'target'    => $post,
+					'title'     => $fields['title'] ?? null,
+					'status'    => $fields['status'] ?? null,
+					'prepared'  => $prepared,
+					'reason'    => (string) ( $input['reason'] ?? '' ),
+				)
+			);
+		}
+
 		// Everything is validated: the writer saves the previous version, then changes it.
 		return ( new ContentWriter() )->apply( $post, $prepared, $fields );
 	}
@@ -363,7 +397,7 @@ final class Abilities {
 	 * @return array<string,mixed>|WP_Error
 	 */
 	public function delete_content( $input = array() ) {
-		$post = Posts::deletable( (int) ( $input['id'] ?? 0 ) );
+		$post = Posts::writable( (int) ( $input['id'] ?? 0 ), 'delete' );
 		if ( is_wp_error( $post ) ) {
 			return $post;
 		}
@@ -373,6 +407,16 @@ final class Abilities {
 		// wp_trash_post() deletes for good when the trash is disabled; the AI never may.
 		if ( ! EMPTY_TRASH_DAYS ) {
 			return new WP_Error( 'nexoforge_no_trash', __( 'The trash is disabled on this site, so the content was not deleted.', 'nexoforge' ) );
+		}
+
+		if ( ( new WriteMode() )->proposals_active() ) {
+			return $this->propose(
+				array(
+					'operation' => Proposals::DELETE,
+					'target'    => $post,
+					'reason'    => (string) ( $input['reason'] ?? '' ),
+				)
+			);
 		}
 
 		$snapshot = ( new Snapshots() )->take( $post->ID, 'delete' );
@@ -386,6 +430,18 @@ final class Abilities {
 			'id'     => $post->ID,
 			'status' => 'trash',
 		);
+	}
+
+	/**
+	 * Stores a proposal instead of writing (proposals mode); the site is not touched.
+	 *
+	 * @param array<string,mixed> $args See Proposals::create().
+	 * @return array<string,mixed>|WP_Error
+	 */
+	public function propose( array $args ) {
+		$proposals = new Proposals();
+		$id        = $proposals->create( $args );
+		return is_wp_error( $id ) ? $id : $proposals->receipt( $id );
 	}
 
 	/**
@@ -403,7 +459,8 @@ final class Abilities {
 	 * @return true|WP_Error
 	 */
 	private function check_status( string $status, \WP_Post_Type $type ) {
-		if ( 'publish' === $status && ! current_user_can( $type->cap->publish_posts ) ) {
+		// A proposal may ask to publish: the person who approves it decides, with their own capabilities.
+		if ( 'publish' === $status && ! ( new WriteMode() )->proposals_active() && ! current_user_can( $type->cap->publish_posts ) ) {
 			return new WP_Error( 'nexoforge_publish_not_allowed', __( 'Publishing is not allowed for the AI user on this site: it can only save drafts. Use status "draft".', 'nexoforge' ) );
 		}
 		return true;

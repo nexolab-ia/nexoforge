@@ -3,6 +3,8 @@
 namespace NexoForge\Tests\Integration\Admin;
 
 use NexoForge\Access\AiUser;
+use NexoForge\Access\WriteMode;
+use NexoForge\Admin\Actions;
 use NexoForge\Admin\Screen;
 use NexoForge\Mcp\ConnectorKey;
 use NexoForge\Snapshots\Snapshots;
@@ -93,7 +95,7 @@ final class AdminScreenTest extends WP_UnitTestCase {
 
 	public function test_non_admin_cannot_render_or_run_actions(): void {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
-		foreach ( array( 'generate_key', 'revoke_key', 'set_query_key', 'create_ai_user', 'set_ai_access', 'set_require_draft', 'delete_ai_user', 'restore_snapshot', 'disconnect_app', 'disconnect_all_apps' ) as $name ) {
+		foreach ( array( 'generate_key', 'revoke_key', 'set_query_key', 'create_ai_user', 'set_ai_access', 'set_write_mode', 'delete_ai_user', 'restore_snapshot', 'disconnect_app', 'disconnect_all_apps' ) as $name ) {
 			try {
 				$this->act( $name, array( 'enabled' => '1', 'snapshot_id' => '1', 'client_id' => 'x' ) );
 				$this->fail( $name . ' ran' );
@@ -129,7 +131,7 @@ final class AdminScreenTest extends WP_UnitTestCase {
 		$this->assertIsInt( $ai_user );
 		$key = ( new ConnectorKey() )->generate();
 
-		foreach ( array( 'generate_key', 'revoke_key', 'set_query_key', 'create_ai_user', 'set_ai_access', 'set_require_draft', 'delete_ai_user', 'restore_snapshot', 'disconnect_app', 'disconnect_all_apps' ) as $name ) {
+		foreach ( array( 'generate_key', 'revoke_key', 'set_query_key', 'create_ai_user', 'set_ai_access', 'set_write_mode', 'delete_ai_user', 'restore_snapshot', 'disconnect_app', 'disconnect_all_apps' ) as $name ) {
 			try {
 				$this->act( $name, array( 'enabled' => '1', 'snapshot_id' => '1', 'client_id' => 'x' ), null, 'bad' );
 				$this->fail( $name . ' ran with a bad nonce' );
@@ -141,6 +143,7 @@ final class AdminScreenTest extends WP_UnitTestCase {
 		$this->assertTrue( ( new ConnectorKey() )->verify( $key ), 'key unchanged' );
 		$this->assertFalse( get_option( 'nexoforge_allow_query_key', false ) );
 		$this->assertFalse( get_option( AiUser::DRAFT_OPTION, false ) );
+		$this->assertFalse( get_option( WriteMode::OPTION, false ) );
 		$this->assertSame( $ai_user, ( new AiUser() )->get_ai_user_id() );
 		$this->assertNotFalse( get_userdata( $ai_user ) );
 	}
@@ -406,24 +409,65 @@ final class AdminScreenTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'Create AI user', $this->render( 'ai' ) );
 	}
 
-	public function test_ai_toggles_store_exact_values_and_explain_require_draft(): void {
+	public function test_ai_access_toggle_stores_exact_values(): void {
 		$this->act( 'set_ai_access', array( 'enabled' => '1' ) );
 		$this->assertSame( '1', get_option( AiUser::ACCESS_OPTION ) );
 		$this->act( 'set_ai_access' );
 		$this->assertSame( '0', get_option( AiUser::ACCESS_OPTION ) );
 		$this->act( 'set_ai_access', array( 'enabled' => 'on' ) );
 		$this->assertSame( '0', get_option( AiUser::ACCESS_OPTION ) );
+		$this->assertStringContainsString( 'AI access enabled', $this->render( 'ai' ) );
+	}
 
-		$this->act( 'set_require_draft', array( 'enabled' => '1' ) );
-		$this->assertSame( '1', get_option( AiUser::DRAFT_OPTION ) );
-		$this->act( 'set_require_draft', array( 'enabled' => '0' ) );
-		$this->assertSame( '0', get_option( AiUser::DRAFT_OPTION ) );
-
+	public function test_write_mode_is_a_three_level_radio_that_replaces_the_draft_checkbox(): void {
 		$html = $this->render( 'ai' );
-		$this->assertStringContainsString( 'AI access enabled', $html );
-		$this->assertStringContainsString( 'Require drafts', $html );
-		$this->assertStringContainsString( 'cannot publish', $html );
-		$this->assertStringContainsString( 'already published', $html );
+
+		$this->assertSame( 3, preg_match_all( '#<input type="radio" name="mode" value="(direct|drafts|proposals)"#', $html ) );
+		$this->assertStringNotContainsString( 'name="enabled" value="1" /> The AI may only work on drafts', $html );
+		$this->assertStringNotContainsString( 'Require drafts', $html );
+		foreach ( array( 'What the AI may do', 'Apply changes directly', 'Drafts only', 'Everything as a proposal', 'cannot publish', 'already published', 'a person reviews' ) as $text ) {
+			$this->assertStringContainsString( $text, $html, $text );
+		}
+		$this->assertStringContainsString( 'admin-post.php', $html );
+		$this->assertStringContainsString( 'value="nexoforge_set_write_mode"', $html );
+	}
+
+	/** @dataProvider write_modes */
+	public function test_the_radio_stores_the_level_and_shows_it_checked( string $mode ): void {
+		$location = $this->act( 'set_write_mode', array( 'mode' => $mode ) );
+
+		$this->assertSame( $mode, get_option( WriteMode::OPTION ) );
+		$this->assertStringContainsString( 'tab=ai', $location );
+		$html = $this->render( 'ai' );
+		$this->assertSame( 1, preg_match_all( '#<input type="radio" name="mode" value="[a-z]+"[^>]* checked=\'checked\'#', $html ), 'exactly one level is checked' );
+		$this->assertMatchesRegularExpression( '#value="' . $mode . '"[^>]* checked=\'checked\'#', $html );
+	}
+
+	public static function write_modes(): array {
+		return array( 'direct' => array( 'direct' ), 'drafts' => array( 'drafts' ), 'proposals' => array( 'proposals' ) );
+	}
+
+	/** @dataProvider bad_modes */
+	public function test_an_unknown_level_is_refused_and_changes_nothing( array $fields ): void {
+		update_option( WriteMode::OPTION, 'drafts' );
+
+		$this->act( 'set_write_mode', $fields );
+
+		$this->assertSame( 'drafts', get_option( WriteMode::OPTION ) );
+		$notice = get_transient( Actions::NOTICE_TRANSIENT . $this->admin_id );
+		$this->assertSame( 'error', $notice[0] );
+	}
+
+	public static function bad_modes(): array {
+		return array( 'unknown' => array( array( 'mode' => 'everything' ) ), 'empty' => array( array( 'mode' => '' ) ), 'missing' => array( array() ), 'old checkbox' => array( array( 'enabled' => '1' ) ), 'array' => array( array( 'mode' => array( 'direct' ) ) ) );
+	}
+
+	public function test_the_screen_shows_the_migrated_old_setting_and_fails_closed_on_odd_values(): void {
+		update_option( WriteMode::OPTION, 'drafts' );
+		$this->assertMatchesRegularExpression( '#value="drafts"[^>]* checked=\'checked\'#', $this->render( 'ai' ) );
+
+		update_option( WriteMode::OPTION, 'garbage' );
+		$this->assertMatchesRegularExpression( '#value="proposals"[^>]* checked=\'checked\'#', $this->render( 'ai' ) );
 	}
 
 	public function test_activity_lists_snapshots_and_restore_restores_content(): void {
@@ -463,7 +507,7 @@ final class AdminScreenTest extends WP_UnitTestCase {
 		);
 
 		$ai = ( new AiUser() )->create_ai_user();
-		update_option( AiUser::DRAFT_OPTION, '1' );
+		update_option( WriteMode::OPTION, 'drafts' );
 		wp_set_current_user( $ai );
 		$rolled = $snapshots->rollback_to( get_post( $snap ) );
 		$this->assertIsArray( $rolled );

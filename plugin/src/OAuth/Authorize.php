@@ -3,6 +3,7 @@
 namespace NexoForge\OAuth;
 
 use NexoForge\Access\AiUser;
+use NexoForge\Access\WriteMode;
 
 /**
  * The browser side of the flow: GET shows the consent page, POST records the decision.
@@ -260,7 +261,7 @@ final class Authorize {
 		if ( '' === $host ) {
 			$host = (string) wp_parse_url( $redirect_uri, PHP_URL_SCHEME ) . '://';
 		}
-		$draft_only = '0' !== (string) get_option( AiUser::DRAFT_OPTION, '0' );
+		$write_mode = ( new WriteMode() )->current();
 
 		$hidden = '';
 		foreach ( $fields + array( '_wpnonce' => $nonce ) as $name => $value ) {
@@ -289,9 +290,12 @@ final class Authorize {
 		$html .= '<li>' . esc_html__( 'Act on this site as the limited “NexoForge AI” user: never as you, and never as an administrator.', 'nexoforge' ) . '</li>';
 		$html .= '<li>' . esc_html__( 'Read your design system and work on pages, posts and Divi projects, and upload images, within what that AI user is allowed to do.', 'nexoforge' ) . '</li>';
 		$html .= '<li>' . esc_html__( 'Respect your AI access setting: you can switch it off at any time in NexoForge → AI access.', 'nexoforge' ) . '</li>';
-		$html .= '<li>' . esc_html( $draft_only
-			? __( 'Save drafts only: publishing is currently not allowed for the AI user.', 'nexoforge' )
-			: __( 'Publish content, unless you require drafts in NexoForge → AI access.', 'nexoforge' ) ) . '</li></ul>';
+		$write_notes = array(
+			WriteMode::DIRECT    => __( 'Publish content, unless you restrict it in NexoForge → AI access.', 'nexoforge' ),
+			WriteMode::DRAFTS    => __( 'Save drafts only: publishing is currently not allowed for the AI user.', 'nexoforge' ),
+			WriteMode::PROPOSALS => __( 'Propose changes only: nothing is published or changed until a person approves it.', 'nexoforge' ),
+		);
+		$html .= '<li>' . esc_html( $write_notes[ $write_mode ] ) . '</li></ul>';
 		$html .= '<p>' . esc_html__( 'Only approve if you started this connection from an app you trust.', 'nexoforge' ) . '</p>';
 		$html .= '<form method="post" action="' . esc_url( Endpoints::authorization_endpoint() ) . '">' . $hidden
 			. '<button type="submit" name="decision" value="approve" class="button button-primary">' . esc_html__( 'Approve', 'nexoforge' ) . '</button> '

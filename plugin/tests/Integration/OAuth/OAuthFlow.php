@@ -23,6 +23,7 @@ trait OAuthFlow {
 	protected function set_up_oauth(): void {
 		delete_option( AiUser::ACCESS_OPTION );
 		delete_option( AiUser::DRAFT_OPTION );
+		delete_option( \NexoForge\Access\WriteMode::OPTION );
 		( new AiUser() )->create_ai_user();
 		$this->admin_id = self::factory()->user->create( array( 'role' => 'administrator' ) );
 		wp_set_current_user( $this->admin_id );

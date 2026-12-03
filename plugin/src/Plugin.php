@@ -4,6 +4,7 @@ namespace NexoForge;
 
 use NexoForge\Access\AiUser;
 use NexoForge\Access\Role;
+use NexoForge\Access\WriteMode;
 use NexoForge\Admin\Screen;
 use NexoForge\Content\Abilities as ContentAbilities;
 use NexoForge\Divi\Abilities;
@@ -14,6 +15,7 @@ use NexoForge\OAuth\Metadata;
 use NexoForge\OAuth\Registration;
 use NexoForge\OAuth\Schema;
 use NexoForge\OAuth\TokenEndpoint;
+use NexoForge\Proposals\Proposals;
 use NexoForge\Skill\Abilities as SkillAbilities;
 use NexoForge\Snapshots\Snapshots;
 
@@ -45,6 +47,7 @@ final class Plugin {
 		( new Abilities() )->register();
 		( new ContentAbilities() )->register();
 		( new Snapshots() )->register();
+		( new Proposals() )->register();
 		( new SkillAbilities() )->register();
 		( new Server() )->register();
 		( new Metadata() )->register();
@@ -58,9 +61,10 @@ final class Plugin {
 	}
 
 	/**
-	 * Registers (or repairs) the AI role.
+	 * Registers (or repairs) the AI role and migrates the old drafts-only option.
 	 */
 	public function register_access(): void {
+		( new WriteMode() )->migrate();
 		( new Role() )->ensure();
 	}
 

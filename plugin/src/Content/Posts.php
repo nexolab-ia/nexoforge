@@ -2,6 +2,7 @@
 
 namespace NexoForge\Content;
 
+use NexoForge\Access\WriteMode;
 use WP_Error;
 use WP_Post;
 use WP_Post_Type;
@@ -80,6 +81,35 @@ final class Posts {
 		if ( ! is_wp_error( $post ) && ! current_user_can( 'delete_post', $post->ID ) ) {
 			/* translators: %d: post ID. */
 			return new WP_Error( 'nexoforge_forbidden', sprintf( __( 'You are not allowed to delete content %d.', 'nexoforge' ), $id ) );
+		}
+		return $post;
+	}
+
+	/**
+	 * The post when the current user may change it directly, or, only for the AI user in proposals
+	 * mode, may propose a change to it. Callers in proposals mode must store a proposal and never
+	 * write: that is what makes it safe that the AI lacks edit_published_* there.
+	 *
+	 * @param string $action 'edit' or 'delete'.
+	 * @return WP_Post|WP_Error
+	 */
+	public static function writable( int $id, string $action = 'edit' ) {
+		$post = 'delete' === $action ? self::deletable( $id ) : self::editable( $id );
+		if ( ! is_wp_error( $post ) || ! ( new WriteMode() )->proposals_active() ) {
+			return $post;
+		}
+		$found = self::find( $id );
+		if ( is_wp_error( $found ) ) {
+			return $found;
+		}
+		// Same rules as edit_post / delete_post minus the "published" capabilities: the type's own
+		// capability, the "others" one for someone else's content, and being able to read it.
+		$type  = get_post_type_object( $found->post_type );
+		$own   = (int) $found->post_author === get_current_user_id();
+		$base  = 'delete' === $action ? $type->cap->delete_posts : $type->cap->edit_posts;
+		$other = 'delete' === $action ? $type->cap->delete_others_posts : $type->cap->edit_others_posts;
+		if ( current_user_can( $base ) && ( $own || current_user_can( $other ) ) && current_user_can( 'read_post', $found->ID ) ) {
+			return $found;
 		}
 		return $post;
 	}

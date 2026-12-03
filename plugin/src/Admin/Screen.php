@@ -3,6 +3,7 @@
 namespace NexoForge\Admin;
 
 use NexoForge\Access\AiUser;
+use NexoForge\Access\WriteMode;
 use NexoForge\Mcp\ConnectorKey;
 use NexoForge\Mcp\Server;
 use NexoForge\OAuth\ConnectedApps;
@@ -259,7 +260,7 @@ final class Screen {
 		$user_id = $ai->get_ai_user_id();
 		$user    = $user_id > 0 ? get_userdata( $user_id ) : false;
 		$enabled = '1' === (string) get_option( AiUser::ACCESS_OPTION, '1' );
-		$draft   = '0' !== (string) get_option( AiUser::DRAFT_OPTION, '0' );
+		$mode    = ( new WriteMode() )->current();
 
 		echo '<h2>' . esc_html__( 'AI access', 'nexoforge' ) . '</h2>';
 		echo '<table class="form-table" role="presentation"><tbody>';
@@ -287,11 +288,23 @@ final class Screen {
 		echo '<button type="submit" class="button">' . esc_html__( 'Save', 'nexoforge' ) . '</button>';
 		echo '<p class="description">' . esc_html__( 'When off, the AI user has no permissions at all and every connection is refused.', 'nexoforge' ) . '</p></form></td></tr>';
 
-		echo '<tr><th scope="row">' . esc_html__( 'Require drafts', 'nexoforge' ) . '</th><td>';
-		$this->form_open( 'set_require_draft' );
-		printf( '<label><input type="checkbox" name="enabled" value="1"%s /> %s</label> ', checked( $draft, true, false ), esc_html__( 'The AI may only work on drafts', 'nexoforge' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- core helper.
-		echo '<button type="submit" class="button">' . esc_html__( 'Save', 'nexoforge' ) . '</button>';
-		echo '<p class="description">' . esc_html__( 'When on, the AI cannot publish, and cannot edit or delete content that is already published. It can still create and change drafts.', 'nexoforge' ) . '</p></form></td></tr>';
+		echo '<tr><th scope="row">' . esc_html__( 'What the AI may do', 'nexoforge' ) . '</th><td>';
+		$this->form_open( 'set_write_mode' );
+		$levels = array(
+			WriteMode::DIRECT    => array( __( 'Apply changes directly', 'nexoforge' ), __( 'The AI creates, edits and publishes content by itself. Every change to existing content is saved as a snapshot you can restore.', 'nexoforge' ) ),
+			WriteMode::DRAFTS    => array( __( 'Drafts only', 'nexoforge' ), __( 'The AI cannot publish, and cannot edit or delete content that is already published. It can still create and change drafts.', 'nexoforge' ) ),
+			WriteMode::PROPOSALS => array( __( 'Everything as a proposal', 'nexoforge' ), __( 'The AI changes nothing on the site: every page it creates, edits or deletes is stored as a proposal that a person reviews first. It also cannot publish or edit published content directly.', 'nexoforge' ) ),
+		);
+		foreach ( $levels as $value => $text ) {
+			printf(
+				'<p><label><input type="radio" name="mode" value="%s"%s /> <strong>%s</strong></label><br /><span class="description">%s</span></p>',
+				esc_attr( $value ),
+				checked( $mode, $value, false ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- core helper.
+				esc_html( $text[0] ),
+				esc_html( $text[1] )
+			);
+		}
+		echo '<button type="submit" class="button">' . esc_html__( 'Save', 'nexoforge' ) . '</button></form></td></tr>';
 		echo '</tbody></table>';
 	}
 
