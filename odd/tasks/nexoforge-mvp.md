@@ -45,6 +45,10 @@ Test runner: PHPUnit inside the local Docker (OrbStack) stack; exact command rec
 - S12 — "realicemos 8" (validator follow-up 8 as presented: "Costo del render de prueba — cada guardado renderiza la página una vez más"):
     - S12.1 Measure first: time of create-content/update-content broken down by step (validate, unsafe-URL scan, sanitize, serialize, trial render, snapshot, save) for small, medium and large Divi trees (up to the 2000-node limit), recorded in docs/perf-content-save.md with the method so it can be repeated.
     - S12.2 Optimise only what the numbers show is significant, without removing a safety net: the trial render still guards every save that could break the page; any shortcut must be provably equivalent (e.g. skip it only when the markup is byte-identical to what is already stored and rendered).
+- S13 — "El PR2 realiza un merge y después de eso continuamos con B1, B5 y B8":
+    - S13.1 (B1) Under non-URL keys, when there is whitespace between `data:` and the media type, only dangerous media types count as a data URL (text/html, application/xhtml+xml, image/svg+xml, any `*+xml`, text/xml, application/xml, text/javascript, application/javascript, text/ecmascript, application/ecmascript); so prose like `Data: input/output, summary` or `Data: n/a; pending, TBD` is accepted unchanged. Without whitespace (`data:text/html,…`, `data:,…`, `data:;base64,…`) the current rule stays.
+    - S13.2 (B5) When a refresh needs to re-fetch a CIMD document and it is unavailable (network error, 5xx, rate limit), the token endpoint answers 503 `temporarily_unavailable` with `Retry-After`, and the token family stays valid; an invalid or missing document still revokes (401 `invalid_client`).
+    - S13.3 (B8) The Claude Desktop / claude.ai guide shows the `?key=` URL as an alternative when "Allow the key in the URL" is on; the ChatGPT guide is marked as a template (not verified) until it is tried in the real UI.
 - S7 — Pro (later, separate add-on): write design system, size scale, Theme Builder, menus/site settings, WooCommerce, Figma import, project memory, multisite.
 
 ## Tasks
@@ -70,6 +74,7 @@ Test runner: PHPUnit inside the local Docker (OrbStack) stack; exact command rec
 - T14 — S10.1, S10.2 — worker — upload-media reuses own attachments; URL protocol filter from schema evidence. Risk: item 2 (sanitization guard) — done (4779c43, 0a73ba4, 161f1cb, 365e818; 647 with Divi / 529 without)
 - T15 — S11.1, S11.2 — worker — Reject dangerous URL values with a validation error; leave `data:` text intact. Risk: item 2 (sanitization guard) — done (cc08f3b, d88dc49; 658 with Divi / 534 without)
 - T16 — S12.1, S12.2 — worker — Measure content save cost, optimise what matters without weakening safety. Risk: item 6 (performance regressions are hard to catch) — done (3a40c15, 412cc76, bench fixes; 666 with Divi / 537 without)
+- T17 — S13.1–S13.3 — worker — B1 data-URL prose, B5 CIMD 503 on refresh, B8 guides. Risk: item 2 (sanitizer + OAuth) — in_progress
 
 Forecast: ~3,000–4,500 authored lines → multiple slices; boundaries recorded at commits.
 
