@@ -769,7 +769,7 @@ final class ContentToolsTest extends WP_UnitTestCase {
 
 	/** S11.2 */
 	public function test_text_starting_with_data_is_untouched_and_real_data_urls_are_dangerous_under_other_keys(): void {
-		$texts = array( 'data:algo', 'Data:2024', 'data: algo', 'data:texto sin coma', 'DATA:', 'data:a,b', 'data:text/html texto, con coma' );
+		$texts = array( 'data:algo', 'Data:2024', 'data: algo', 'data:texto sin coma', 'DATA:', 'data:a,b', 'data:text/html texto, con coma', 'data: algo, más texto', 'data:text/html', 'data:text/html ;a=1' );
 		foreach ( array( 'whatever', 'title', 'content' ) as $key ) {
 			foreach ( $texts as $text ) {
 				$tree = array( array( 'name' => 'divi/text', 'attrs' => array( $key => $text ) ) );
@@ -791,6 +791,14 @@ final class ContentToolsTest extends WP_UnitTestCase {
 			'data:text' . str_repeat( "\t", 400 ) . '/html,x',
 			'DATA:TEXT/HTML,x',
 			'javascript:data:algo',
+			'data:text/html ,<p>x',
+			'data: text/html;base64 ,x',
+			'data:text/html;a=1&b=2,x',
+			'data:text/html;a=1&amp;b=2,x',
+			'data:text/html;a=b c d,x',
+			'data: ,x',
+			'data:text/html&#44;x',
+			"data:text/html;a=\t1\n,x",
 		);
 		foreach ( array( 'whatever', 'title' ) as $key ) {
 			foreach ( $urls as $url ) {
@@ -802,7 +810,7 @@ final class ContentToolsTest extends WP_UnitTestCase {
 	}
 
 	public function test_data_prefix_scan_is_linear_for_a_megabyte(): void {
-		foreach ( array( 'data:' . str_repeat( "\t", 1000000 ) . 'algo', 'data:' . str_repeat( 'a', 1000000 ), 'data:text/html' . str_repeat( ';a', 400000 ) ) as $value ) {
+		foreach ( array( 'data:' . str_repeat( "\t", 1000000 ) . 'algo', 'data:' . str_repeat( 'a', 1000000 ), 'data:text/html' . str_repeat( ';a', 400000 ), 'data:' . str_repeat( ' ', 1000000 ) . 'algo', 'data:' . str_repeat( '&', 1000000 ), 'data:text/html;a=' . str_repeat( '&amp', 250000 ), 'data:' . str_repeat( 'a b ', 250000 ) ) as $value ) {
 			$start = microtime( true );
 			$out   = \NexoForge\Content\TreeSerializer::sanitize( array( array( 'name' => 'divi/text', 'attrs' => array( 'whatever' => $value ) ) ), false );
 			$this->assertLessThan( 10.0, microtime( true ) - $start );
@@ -838,6 +846,20 @@ final class ContentToolsTest extends WP_UnitTestCase {
 			$this->assertSame( 'Hero', get_the_title( $id ) );
 			$this->assertSame( 0, $this->snapshots( $id ), "$key $value" );
 		}
+	}
+
+	/** S11.1 @group divi */
+	public function test_more_than_fifty_unsafe_values_list_fifty_and_count_the_rest(): void {
+		$attrs = array();
+		for ( $n = 0; $n < 53; $n++ ) {
+			$attrs[ 'title' . $n ] = 'javascript:alert(1)';
+		}
+		$error = $this->tool_failure( 'nexoforge-create-content', array( 'type' => 'page', 'title' => 'x', 'status' => 'draft', 'tree' => $this->text_tree_with( $attrs ) ) );
+
+		$this->assertStringContainsString( '53 values', $error );
+		$this->assertSame( 50, substr_count( $error, ': javascript: is not allowed' ) );
+		$this->assertStringContainsString( '…and 3 more', $error );
+		$this->assertStringNotContainsString( 'attrs.title50', $error );
 	}
 
 	/** S11.1 @group divi */

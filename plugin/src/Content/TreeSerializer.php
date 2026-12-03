@@ -225,8 +225,7 @@ final class TreeSerializer {
 			if ( is_array( $value ) ) {
 				$values[ $key ] = self::sanitize_values( $value, $name );
 			} elseif ( is_string( $value ) ) {
-				$refused        = '';
-				$values[ $key ] = self::filter_value( $value, $name, $refused );
+				$values[ $key ] = self::filter_value( $value, $name );
 			}
 		}
 		return $values;
@@ -234,10 +233,10 @@ final class TreeSerializer {
 
 	/**
 	 * The one filter every string attr value goes through: kses for markup, then the URL protocol
-	 * filter. $refused receives the first refused scheme ('' when the protocol filter left the
-	 * value alone), so sanitize() and unsafe_urls() cannot disagree.
+	 * filter. $refused (optional) receives the first refused scheme ('' when the protocol filter left
+	 * the value alone), so sanitize() and unsafe_urls() cannot disagree.
 	 */
-	private static function filter_value( string $value, string $key, string &$refused ): string {
+	private static function filter_value( string $value, string $key, ?string &$refused = null ): string {
 		$refused = '';
 		if ( str_contains( $value, '<' ) ) {
 			$value = wp_kses_post( $value );
@@ -296,12 +295,15 @@ final class TreeSerializer {
 				if ( '' !== $refused ) {
 					$found[] = array(
 						'path'   => $at,
-						'scheme' => strlen( $refused ) > 30 ? substr( $refused, 0, 30 ) . '…' : $refused,
+						'scheme' => strlen( $refused ) > self::MAX_SCHEME_CHARS ? substr( $refused, 0, self::MAX_SCHEME_CHARS ) . '…' : $refused,
 					);
 				}
 			}
 		}
 	}
+
+	/** Longest scheme echoed in an error: it comes from user input and may be a huge stacked or junk prefix. */
+	private const MAX_SCHEME_CHARS = 30;
 
 	/**
 	 * Schemes that run code, read local files or embed documents when used as a URL. Anything
@@ -407,27 +409,25 @@ final class TreeSerializer {
 	}
 
 	/**
-	 * Whether what follows "data:" (from byte $from of $body) is a real data URL: an optional
-	 * MIME type/subtype, optional ";parameters" and a comma ("text/html,…", "image/svg+xml;base64,…",
-	 * ";base64,…", ",…"). Read with the same obfuscation rules as the scheme (tabs, newlines, NULs
-	 * skipped; entities decoded); a plain space ends the scan, so "data:algo", "data: algo" and
-	 * "data:texto sin coma" are text.
+	 * Whether what follows "data:" (from byte $from of $body) is a real data URL. The head is what
+	 * lies before the first comma (literal or an entity that decodes to one; no comma means it is
+	 * text). Read with the same obfuscation rules as the scheme (tabs, newlines, NULs skipped;
+	 * entities decoded), then trimmed of spaces, the head is a data URL's when it is empty, starts
+	 * with ";" or starts with a MIME type/subtype token optionally followed by ";parameters" made of
+	 * any characters. "data:algo", "data: algo, más texto" and "data:texto sin coma" are text.
 	 */
 	private static function data_url_follows( string $body, int $from ): bool {
 		$length = strlen( $body );
 		$head   = '';
 		for ( $i = $from; $i < $length; $i++ ) {
-			$step = self::decode_step( $body, $i );
-			if ( null === $step || ' ' === $step ) {
-				return false;
-			}
+			$step = self::decode_step( $body, $i ) ?? '&';
 			if ( "\t" === $step || "\r" === $step || "\n" === $step || "\0" === $step ) {
 				continue;
 			}
-			$head .= $step;
 			if ( ',' === $step ) {
-				return 1 === preg_match( '/^(?:[a-z0-9][a-z0-9!#$&^_.+\-]*\/[a-z0-9][a-z0-9!#$&^_.+\-]*)?(?:;[^,;\s]*)*,$/i', $head );
+				return 1 === preg_match( '/^ *+(?:[a-z0-9!#$&^_.+\-]++\/[a-z0-9!#$&^_.+\-]++ *+)?(?:;.*+)?$/is', $head );
 			}
+			$head .= $step;
 		}
 		return false;
 	}
@@ -436,7 +436,7 @@ final class TreeSerializer {
 	 * Removes leading schemes that are not allowed, repeatedly ("javascript:javascript:x").
 	 *
 	 * @param string $refused Set to the first scheme that was removed (untouched when none was).
-	 * @param bool   $allow_list True: keep only wp_allowed_protocols(). False: remove only DANGEROUS_SCHEMES, and only when the colon is not followed by a plain space ("File: informe.pdf" is text; a tab, newline or NUL after the colon is still a scheme).
+	 * @param bool   $allow_list True: keep only wp_allowed_protocols(). False: remove only DANGEROUS_SCHEMES, and (except "data:", decided by data_url_follows()) only when the colon is not followed by a plain space ("File: informe.pdf" is text; a tab, newline or NUL after the colon is still a scheme).
 	 */
 	private static function strip_schemes( string $value, bool $allow_list, string &$refused ): string {
 		for ( $round = 0; $round < 10; $round++ ) {
@@ -476,7 +476,7 @@ final class TreeSerializer {
 				return $value;
 			}
 			$rest = substr( $body, $cut );
-			if ( $allow_list ? in_array( $scheme, wp_allowed_protocols(), true ) : ( ! in_array( $scheme, self::DANGEROUS_SCHEMES, true ) || '' === $rest || ' ' === $rest[0] || ( 'data' === $scheme && ! self::data_url_follows( $body, $cut ) ) ) ) {
+			if ( $allow_list ? in_array( $scheme, wp_allowed_protocols(), true ) : ( ! in_array( $scheme, self::DANGEROUS_SCHEMES, true ) || '' === $rest || ( 'data' === $scheme ? ! self::data_url_follows( $body, $cut ) : ' ' === $rest[0] ) ) ) {
 				return $value;
 			}
 			if ( '' === $refused ) {

@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-03T16:00:32+00:00\n"
+"POT-Creation-Date: 2026-12-03T16:11:04+00:00\n"
 "Project-Id-Version: NexoForge – AI connector for Divi 5 0.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nexoforge\n"
 "X-Domain: nexoforge\n"
@@ -465,193 +465,193 @@ msgstr ""
 msgid "Restore"
 msgstr ""
 
-#: src/Content/Abilities.php:32
+#: src/Content/Abilities.php:35
 msgid "Content type: page, post or project (Divi project)."
 msgstr ""
 
-#: src/Content/Abilities.php:36
+#: src/Content/Abilities.php:39
 #: src/Snapshots/Abilities.php:27
 msgid "ID of the page, post or project."
 msgstr ""
 
-#: src/Content/Abilities.php:40
+#: src/Content/Abilities.php:43
 msgid "Divi 5 content: a list of top-level nodes {name, attrs, children}, normally divi/section > divi/row > divi/column > modules. name is a module such as divi/text (see list-modules), attrs an object (see get-module-schema), children a list of nodes."
 msgstr ""
 
-#: src/Content/Abilities.php:45
+#: src/Content/Abilities.php:48
 msgid "draft or publish. Publishing may be disabled on this site."
 msgstr ""
 
-#: src/Content/Abilities.php:50
+#: src/Content/Abilities.php:53
 msgid "List content"
 msgstr ""
 
-#: src/Content/Abilities.php:51
+#: src/Content/Abilities.php:54
 msgid "Lists pages, posts or Divi projects (newest changes first) with id, title, status, type, modified date, link and whether they use Divi 5."
 msgstr ""
 
-#: src/Content/Abilities.php:56
+#: src/Content/Abilities.php:59
 msgid "Only items with this status (default: any)."
 msgstr ""
 
-#: src/Content/Abilities.php:57
+#: src/Content/Abilities.php:60
 msgid "Search in title and content."
 msgstr ""
 
-#: src/Content/Abilities.php:58
+#: src/Content/Abilities.php:61
 msgid "Page of results, from 1."
 msgstr ""
 
-#: src/Content/Abilities.php:59
+#: src/Content/Abilities.php:62
 msgid "Items per page (1-50, default 20)."
 msgstr ""
 
-#: src/Content/Abilities.php:70
+#: src/Content/Abilities.php:73
 msgid "Get content"
 msgstr ""
 
-#: src/Content/Abilities.php:71
+#: src/Content/Abilities.php:74
 msgid "Returns a page, post or project with its Divi 5 content as a compact tree of {name, attrs, children} nodes, ready to edit and send back to update-content. Content that is not Divi 5 (classic editor or Gutenberg) comes back with is_divi5 false, an empty tree and its HTML in legacy_html. HTML and non-Divi blocks (for example core/paragraph or core/group) that sit between or around Divi blocks cannot be part of the tree: they are returned in legacy_html (full original block markup), with a warnings list, even when is_divi5 is true."
 msgstr ""
 
-#: src/Content/Abilities.php:84
+#: src/Content/Abilities.php:87
 msgid "Create content"
 msgstr ""
 
-#: src/Content/Abilities.php:85
+#: src/Content/Abilities.php:88
 msgid "Creates a page, post or Divi project from a content tree and saves it as valid Divi 5 content. Use status \"draft\" unless the user asked to publish. If PHP warnings from other plugins appeared while checking the page, the result lists them in warnings (the page is saved anyway). A link or other value with a protocol that is not allowed (javascript:, data:, file:… under URL attributes only http, https, mailto, tel, relative paths and anchors) is refused with an error that lists each path; nothing is saved."
 msgstr ""
 
-#: src/Content/Abilities.php:90
+#: src/Content/Abilities.php:93
 msgid "Title."
 msgstr ""
 
-#: src/Content/Abilities.php:103
+#: src/Content/Abilities.php:106
 msgid "Update content"
 msgstr ""
 
-#: src/Content/Abilities.php:104
+#: src/Content/Abilities.php:107
 msgid "Changes the title, status and/or content tree of a page, post or project. The previous version is saved as a snapshot first, so it can be restored with rollback. A tree replaces the whole content: call get-content first and send the modified tree. Existing non-Divi content (classic editor or Gutenberg) is replaced, not merged: rebuild it in the tree (get-content shows it in legacy_html) and the page is converted to Divi 5. Update replaces the whole content and never keeps non-Divi blocks (core/paragraph, core/group…) or loose HTML: any legacy_html that should stay on the page must be carried into a text module of the tree, or it is lost (it remains recoverable from the snapshot). If PHP warnings from other plugins appeared while checking the page, the result lists them in warnings (the page is saved anyway). A link or other value with a protocol that is not allowed (javascript:, data:, file:… under URL attributes only http, https, mailto, tel, relative paths and anchors) is refused with an error that lists each path; nothing is saved and no snapshot is taken."
 msgstr ""
 
-#: src/Content/Abilities.php:109
+#: src/Content/Abilities.php:112
 msgid "New title."
 msgstr ""
 
-#: src/Content/Abilities.php:122
+#: src/Content/Abilities.php:125
 msgid "Delete content"
 msgstr ""
 
-#: src/Content/Abilities.php:123
+#: src/Content/Abilities.php:126
 msgid "Moves a page, post or project to the trash (it is never deleted permanently). A snapshot is saved first and can be restored with rollback."
 msgstr ""
 
-#: src/Content/Abilities.php:136
+#: src/Content/Abilities.php:139
 msgid "Upload media"
 msgstr ""
 
-#: src/Content/Abilities.php:137
+#: src/Content/Abilities.php:140
 msgid "Downloads an image (JPEG, PNG, GIF, WebP or AVIF, max 10 MB) from a public http(s) URL into the media library and returns its id and URL. If the URL is a media library file of this same site (also a resized variant), nothing is downloaded or duplicated: the existing item is returned with reused: true (title and alt are not changed). Any other URL of this site is refused."
 msgstr ""
 
-#: src/Content/Abilities.php:141
+#: src/Content/Abilities.php:144
 msgid "Public http(s) URL of the image, or the URL of an existing media library item of this site."
 msgstr ""
 
-#: src/Content/Abilities.php:142
+#: src/Content/Abilities.php:145
 msgid "Media title."
 msgstr ""
 
-#: src/Content/Abilities.php:143
+#: src/Content/Abilities.php:146
 msgid "Alternative text."
 msgstr ""
 
-#: src/Content/Abilities.php:149
+#: src/Content/Abilities.php:152
 #: src/Content/MediaUploader.php:34
 msgid "You are not allowed to upload files."
 msgstr ""
 
-#: src/Content/Abilities.php:195
-#: src/Content/Abilities.php:207
-#: src/Content/Abilities.php:303
+#: src/Content/Abilities.php:198
+#: src/Content/Abilities.php:210
+#: src/Content/Abilities.php:306
 msgid "The type must be page, post or project."
 msgstr ""
 
-#: src/Content/Abilities.php:197
+#: src/Content/Abilities.php:200
 msgid "You are not allowed to list this content type."
 msgstr ""
 
-#: src/Content/Abilities.php:209
+#: src/Content/Abilities.php:212
 msgid "You are not allowed to create this content type."
 msgstr ""
 
-#: src/Content/Abilities.php:281
+#: src/Content/Abilities.php:284
 msgid "This content has HTML outside the Divi blocks (legacy_html). It is not part of the tree, and update-content replaces the whole content: if it should stay, add it to a text module in the tree."
 msgstr ""
 
 #. translators: %s: comma-separated block names such as core/paragraph.
-#: src/Content/Abilities.php:286
+#: src/Content/Abilities.php:289
 #, php-format
 msgid "This content has blocks that are not Divi modules (%s). They are complete in legacy_html, not part of the tree, and are lost if you send the tree to update-content without carrying their content into a text module."
 msgstr ""
 
-#: src/Content/Abilities.php:344
+#: src/Content/Abilities.php:347
 msgid "Nothing to update: send a title, a status or a tree."
 msgstr ""
 
-#: src/Content/Abilities.php:347
+#: src/Content/Abilities.php:350
 msgid "This content is in the trash. Restore it with rollback (list-snapshots shows the saved versions) before editing it."
 msgstr ""
 
-#: src/Content/Abilities.php:397
+#: src/Content/Abilities.php:400
 msgid "This content is already in the trash."
 msgstr ""
 
-#: src/Content/Abilities.php:401
+#: src/Content/Abilities.php:404
 msgid "The trash is disabled on this site, so the content was not deleted."
 msgstr ""
 
-#: src/Content/Abilities.php:409
+#: src/Content/Abilities.php:412
 msgid "The content could not be moved to the trash."
 msgstr ""
 
-#: src/Content/Abilities.php:433
+#: src/Content/Abilities.php:436
 msgid "Publishing is not allowed for the AI user on this site: it can only save drafts. Use status \"draft\"."
 msgstr ""
 
 #. translators: %d: number of problems.
-#: src/Content/Abilities.php:458
+#: src/Content/Abilities.php:461
 #, php-format
 msgid "The content tree has %d problem:"
 msgid_plural "The content tree has %d problems:"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Content/Abilities.php:479
+#: src/Content/Abilities.php:482
 msgid "The content is larger than 2 MB. Split it into several pages."
 msgstr ""
 
 #. translators: %s: URL scheme such as javascript.
-#: src/Content/Abilities.php:498
+#: src/Content/Abilities.php:501
 #, php-format
 msgid "%s: is not allowed"
 msgstr ""
 
 #. translators: %d: number of values not listed.
-#: src/Content/Abilities.php:502
+#: src/Content/Abilities.php:505
 #, php-format
 msgid "…and %d more"
 msgstr ""
 
 #. translators: %d: number of values.
-#: src/Content/Abilities.php:508
+#: src/Content/Abilities.php:511
 #, php-format
 msgid "Nothing was saved: %d value has a protocol that is not allowed."
 msgid_plural "Nothing was saved: %d values have a protocol that is not allowed."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Content/Abilities.php:510
+#: src/Content/Abilities.php:513
 msgid "Under URL attributes (url, linkUrl, src, srcset, href, background image/video…) use http, https, mailto, tel, a /relative/path, #anchor or ?query; in other text values never start a value with javascript:, vbscript:, file:, blob:, filesystem:, view-source: or a data: URL."
 msgstr ""
 

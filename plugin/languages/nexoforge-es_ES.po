@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: \n"
 "Last-Translator: \n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-03T16:00:34+00:00\n"
+"PO-Revision-Date: 2026-12-03T16:11:05+00:00\n"
 "POT-Creation-Date: 2026-12-03T01:51:12+00:00\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Project-Id-Version: NexoForge 0.1.0\n"
@@ -464,193 +464,193 @@ msgstr "¿Restaurar esta instantánea?"
 msgid "Restore"
 msgstr "Restaurar"
 
-#: src/Content/Abilities.php:32
+#: src/Content/Abilities.php:35
 msgid "Content type: page, post or project (Divi project)."
 msgstr "Tipo de contenido: página, entrada o proyecto (proyecto de Divi)."
 
-#: src/Content/Abilities.php:36
+#: src/Content/Abilities.php:39
 #: src/Snapshots/Abilities.php:27
 msgid "ID of the page, post or project."
 msgstr "ID de la página, entrada o proyecto."
 
-#: src/Content/Abilities.php:40
+#: src/Content/Abilities.php:43
 msgid "Divi 5 content: a list of top-level nodes {name, attrs, children}, normally divi/section > divi/row > divi/column > modules. name is a module such as divi/text (see list-modules), attrs an object (see get-module-schema), children a list of nodes."
 msgstr "Contenido de Divi 5: una lista de nodos de primer nivel {name, attrs, children}, normalmente divi/section > divi/row > divi/column > módulos. name es un módulo como divi/text (consulta list-modules), attrs un objeto (consulta get-module-schema) y children una lista de nodos."
 
-#: src/Content/Abilities.php:45
+#: src/Content/Abilities.php:48
 msgid "draft or publish. Publishing may be disabled on this site."
 msgstr "borrador (draft) o publicar (publish). Es posible que en este sitio no se permita publicar."
 
-#: src/Content/Abilities.php:50
+#: src/Content/Abilities.php:53
 msgid "List content"
 msgstr "Listar contenido"
 
-#: src/Content/Abilities.php:51
+#: src/Content/Abilities.php:54
 msgid "Lists pages, posts or Divi projects (newest changes first) with id, title, status, type, modified date, link and whether they use Divi 5."
 msgstr "Lista páginas, entradas o proyectos de Divi (primero los modificados más recientemente) con id, título, estado, tipo, fecha de modificación, enlace y si usan Divi 5."
 
-#: src/Content/Abilities.php:56
+#: src/Content/Abilities.php:59
 msgid "Only items with this status (default: any)."
 msgstr "Solo elementos con este estado (por defecto: cualquiera)."
 
-#: src/Content/Abilities.php:57
+#: src/Content/Abilities.php:60
 msgid "Search in title and content."
 msgstr "Busca en el título y el contenido."
 
-#: src/Content/Abilities.php:58
+#: src/Content/Abilities.php:61
 msgid "Page of results, from 1."
 msgstr "Página de resultados, desde 1."
 
-#: src/Content/Abilities.php:59
+#: src/Content/Abilities.php:62
 msgid "Items per page (1-50, default 20)."
 msgstr "Elementos por página (1-50, por defecto 20)."
 
-#: src/Content/Abilities.php:70
+#: src/Content/Abilities.php:73
 msgid "Get content"
 msgstr "Obtener contenido"
 
-#: src/Content/Abilities.php:71
+#: src/Content/Abilities.php:74
 msgid "Returns a page, post or project with its Divi 5 content as a compact tree of {name, attrs, children} nodes, ready to edit and send back to update-content. Content that is not Divi 5 (classic editor or Gutenberg) comes back with is_divi5 false, an empty tree and its HTML in legacy_html. HTML and non-Divi blocks (for example core/paragraph or core/group) that sit between or around Divi blocks cannot be part of the tree: they are returned in legacy_html (full original block markup), with a warnings list, even when is_divi5 is true."
 msgstr "Devuelve una página, entrada o proyecto con su contenido de Divi 5 como un árbol compacto de nodos {name, attrs, children}, listo para editarlo y enviarlo de vuelta a update-content. El contenido que no es de Divi 5 (editor clásico o Gutenberg) se devuelve con is_divi5 en false, un árbol vacío y su HTML en legacy_html. El HTML y los bloques que no son de Divi (por ejemplo core/paragraph o core/group) que están entre o alrededor de los bloques de Divi no pueden formar parte del árbol: se devuelven en legacy_html (con el marcado original completo del bloque), con una lista warnings, incluso cuando is_divi5 es true."
 
-#: src/Content/Abilities.php:84
+#: src/Content/Abilities.php:87
 msgid "Create content"
 msgstr "Crear contenido"
 
-#: src/Content/Abilities.php:85
+#: src/Content/Abilities.php:88
 msgid "Creates a page, post or Divi project from a content tree and saves it as valid Divi 5 content. Use status \"draft\" unless the user asked to publish. If PHP warnings from other plugins appeared while checking the page, the result lists them in warnings (the page is saved anyway). A link or other value with a protocol that is not allowed (javascript:, data:, file:… under URL attributes only http, https, mailto, tel, relative paths and anchors) is refused with an error that lists each path; nothing is saved."
 msgstr "Crea una página, entrada o proyecto de Divi a partir de un árbol de contenido y lo guarda como contenido válido de Divi 5. Usa el estado \"draft\" salvo que la persona usuaria haya pedido publicar. Si otros plugins lanzaron avisos de PHP mientras se comprobaba la página, el resultado los lista en warnings (la página se guarda igualmente). Un enlace u otro valor con un protocolo no permitido (javascript:, data:, file:… en atributos de URL solo http, https, mailto, tel, rutas relativas y anclas) se rechaza con un error que lista cada ruta; no se guarda nada."
 
-#: src/Content/Abilities.php:90
+#: src/Content/Abilities.php:93
 msgid "Title."
 msgstr "Título."
 
-#: src/Content/Abilities.php:103
+#: src/Content/Abilities.php:106
 msgid "Update content"
 msgstr "Actualizar contenido"
 
-#: src/Content/Abilities.php:104
+#: src/Content/Abilities.php:107
 msgid "Changes the title, status and/or content tree of a page, post or project. The previous version is saved as a snapshot first, so it can be restored with rollback. A tree replaces the whole content: call get-content first and send the modified tree. Existing non-Divi content (classic editor or Gutenberg) is replaced, not merged: rebuild it in the tree (get-content shows it in legacy_html) and the page is converted to Divi 5. Update replaces the whole content and never keeps non-Divi blocks (core/paragraph, core/group…) or loose HTML: any legacy_html that should stay on the page must be carried into a text module of the tree, or it is lost (it remains recoverable from the snapshot). If PHP warnings from other plugins appeared while checking the page, the result lists them in warnings (the page is saved anyway). A link or other value with a protocol that is not allowed (javascript:, data:, file:… under URL attributes only http, https, mailto, tel, relative paths and anchors) is refused with an error that lists each path; nothing is saved and no snapshot is taken."
 msgstr "Cambia el título, el estado y/o el árbol de contenido de una página, entrada o proyecto. Antes se guarda la versión anterior como instantánea, así que se puede restaurar con rollback. Un árbol reemplaza todo el contenido: llama primero a get-content y envía el árbol modificado. El contenido existente que no es de Divi (editor clásico o Gutenberg) se reemplaza, no se combina: reconstrúyelo en el árbol (get-content lo muestra en legacy_html) y la página se convierte a Divi 5. La actualización reemplaza todo el contenido y nunca conserva bloques que no son de Divi (core/paragraph, core/group…) ni HTML suelto: todo legacy_html que deba conservarse en la página tiene que pasarse a un módulo de texto del árbol, o se pierde (sigue recuperable desde la instantánea). Si otros plugins lanzaron avisos de PHP mientras se comprobaba la página, el resultado los lista en warnings (la página se guarda igualmente). Un enlace u otro valor con un protocolo no permitido (javascript:, data:, file:… en atributos de URL solo http, https, mailto, tel, rutas relativas y anclas) se rechaza con un error que lista cada ruta; no se guarda nada y no se toma ninguna instantánea."
 
-#: src/Content/Abilities.php:109
+#: src/Content/Abilities.php:112
 msgid "New title."
 msgstr "Título nuevo."
 
-#: src/Content/Abilities.php:122
+#: src/Content/Abilities.php:125
 msgid "Delete content"
 msgstr "Eliminar contenido"
 
-#: src/Content/Abilities.php:123
+#: src/Content/Abilities.php:126
 msgid "Moves a page, post or project to the trash (it is never deleted permanently). A snapshot is saved first and can be restored with rollback."
 msgstr "Mueve una página, entrada o proyecto a la papelera (nunca se elimina de forma permanente). Antes se guarda una instantánea que se puede restaurar con rollback."
 
-#: src/Content/Abilities.php:136
+#: src/Content/Abilities.php:139
 msgid "Upload media"
 msgstr "Subir medios"
 
-#: src/Content/Abilities.php:137
+#: src/Content/Abilities.php:140
 msgid "Downloads an image (JPEG, PNG, GIF, WebP or AVIF, max 10 MB) from a public http(s) URL into the media library and returns its id and URL. If the URL is a media library file of this same site (also a resized variant), nothing is downloaded or duplicated: the existing item is returned with reused: true (title and alt are not changed). Any other URL of this site is refused."
 msgstr "Descarga una imagen (JPEG, PNG, GIF, WebP o AVIF, máx. 10 MB) desde una URL http(s) pública a la biblioteca de medios y devuelve su id y su URL. Si la URL es un archivo de la biblioteca de medios de este mismo sitio (también una variante redimensionada), no se descarga ni se duplica nada: se devuelve el elemento existente con reused: true (el título y el texto alternativo no cambian). Cualquier otra URL de este sitio se rechaza."
 
-#: src/Content/Abilities.php:141
+#: src/Content/Abilities.php:144
 msgid "Public http(s) URL of the image, or the URL of an existing media library item of this site."
 msgstr "URL http(s) pública de la imagen, o la URL de un elemento existente de la biblioteca de medios de este sitio."
 
-#: src/Content/Abilities.php:142
+#: src/Content/Abilities.php:145
 msgid "Media title."
 msgstr "Título del medio."
 
-#: src/Content/Abilities.php:143
+#: src/Content/Abilities.php:146
 msgid "Alternative text."
 msgstr "Texto alternativo."
 
-#: src/Content/Abilities.php:149
+#: src/Content/Abilities.php:152
 #: src/Content/MediaUploader.php:34
 msgid "You are not allowed to upload files."
 msgstr "No tienes permiso para subir archivos."
 
-#: src/Content/Abilities.php:195
-#: src/Content/Abilities.php:207
-#: src/Content/Abilities.php:303
+#: src/Content/Abilities.php:198
+#: src/Content/Abilities.php:210
+#: src/Content/Abilities.php:306
 msgid "The type must be page, post or project."
 msgstr "El tipo debe ser page, post o project."
 
-#: src/Content/Abilities.php:197
+#: src/Content/Abilities.php:200
 msgid "You are not allowed to list this content type."
 msgstr "No tienes permiso para listar este tipo de contenido."
 
-#: src/Content/Abilities.php:209
+#: src/Content/Abilities.php:212
 msgid "You are not allowed to create this content type."
 msgstr "No tienes permiso para crear este tipo de contenido."
 
-#: src/Content/Abilities.php:281
+#: src/Content/Abilities.php:284
 msgid "This content has HTML outside the Divi blocks (legacy_html). It is not part of the tree, and update-content replaces the whole content: if it should stay, add it to a text module in the tree."
 msgstr "Este contenido tiene HTML fuera de los bloques de Divi (legacy_html). No forma parte del árbol y update-content reemplaza todo el contenido: si debe conservarse, añádelo a un módulo de texto del árbol."
 
 #. translators: %s: comma-separated block names such as core/paragraph.
-#: src/Content/Abilities.php:286
+#: src/Content/Abilities.php:289
 #, php-format
 msgid "This content has blocks that are not Divi modules (%s). They are complete in legacy_html, not part of the tree, and are lost if you send the tree to update-content without carrying their content into a text module."
 msgstr "Este contenido tiene bloques que no son módulos de Divi (%s). Están completos en legacy_html, no forman parte del árbol y se pierden si envías el árbol a update-content sin pasar su contenido a un módulo de texto."
 
-#: src/Content/Abilities.php:344
+#: src/Content/Abilities.php:347
 msgid "Nothing to update: send a title, a status or a tree."
 msgstr "No hay nada que actualizar: envía un título, un estado o un árbol."
 
-#: src/Content/Abilities.php:347
+#: src/Content/Abilities.php:350
 msgid "This content is in the trash. Restore it with rollback (list-snapshots shows the saved versions) before editing it."
 msgstr "Este contenido está en la papelera. Restáuralo con rollback (list-snapshots muestra las versiones guardadas) antes de editarlo."
 
-#: src/Content/Abilities.php:397
+#: src/Content/Abilities.php:400
 msgid "This content is already in the trash."
 msgstr "Este contenido ya está en la papelera."
 
-#: src/Content/Abilities.php:401
+#: src/Content/Abilities.php:404
 msgid "The trash is disabled on this site, so the content was not deleted."
 msgstr "La papelera está desactivada en este sitio, así que el contenido no se eliminó."
 
-#: src/Content/Abilities.php:409
+#: src/Content/Abilities.php:412
 msgid "The content could not be moved to the trash."
 msgstr "No se pudo mover el contenido a la papelera."
 
-#: src/Content/Abilities.php:433
+#: src/Content/Abilities.php:436
 msgid "Publishing is not allowed for the AI user on this site: it can only save drafts. Use status \"draft\"."
 msgstr "Publicar no está permitido para el usuario de IA en este sitio: solo puede guardar borradores. Usa el estado \"draft\"."
 
 #. translators: %d: number of problems.
-#: src/Content/Abilities.php:458
+#: src/Content/Abilities.php:461
 #, php-format
 msgid "The content tree has %d problem:"
 msgid_plural "The content tree has %d problems:"
 msgstr[0] "El árbol de contenido tiene %d problema:"
 msgstr[1] "El árbol de contenido tiene %d problemas:"
 
-#: src/Content/Abilities.php:479
+#: src/Content/Abilities.php:482
 msgid "The content is larger than 2 MB. Split it into several pages."
 msgstr "El contenido supera los 2 MB. Divídelo en varias páginas."
 
 #. translators: %s: URL scheme such as javascript.
-#: src/Content/Abilities.php:498
+#: src/Content/Abilities.php:501
 #, php-format
 msgid "%s: is not allowed"
 msgstr "%s: no está permitido"
 
 #. translators: %d: number of values not listed.
-#: src/Content/Abilities.php:502
+#: src/Content/Abilities.php:505
 #, php-format
 msgid "…and %d more"
 msgstr "…y %d más"
 
 #. translators: %d: number of values.
-#: src/Content/Abilities.php:508
+#: src/Content/Abilities.php:511
 #, php-format
 msgid "Nothing was saved: %d value has a protocol that is not allowed."
 msgid_plural "Nothing was saved: %d values have a protocol that is not allowed."
 msgstr[0] "No se guardó nada: %d valor tiene un protocolo no permitido."
 msgstr[1] "No se guardó nada: %d valores tienen un protocolo no permitido."
 
-#: src/Content/Abilities.php:510
+#: src/Content/Abilities.php:513
 msgid "Under URL attributes (url, linkUrl, src, srcset, href, background image/video…) use http, https, mailto, tel, a /relative/path, #anchor or ?query; in other text values never start a value with javascript:, vbscript:, file:, blob:, filesystem:, view-source: or a data: URL."
 msgstr "En los atributos de URL (url, linkUrl, src, srcset, href, imagen/vídeo de fondo…) usa http, https, mailto, tel, una /ruta/relativa, #ancla o ?consulta; en otros valores de texto nunca empieces un valor con javascript:, vbscript:, file:, blob:, filesystem:, view-source: ni una URL data:."
 

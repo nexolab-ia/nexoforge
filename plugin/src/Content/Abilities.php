@@ -16,6 +16,9 @@ use WP_Post;
  */
 final class Abilities {
 
+	/** Offending values listed in an unsafe-URL error: enough to fix by hand without flooding the reply; the rest is only counted. */
+	private const MAX_UNSAFE_LINES = 50;
+
 	private const STATUSES = array( 'publish', 'draft', 'pending', 'private', 'future' );
 
 	/** @var list<string> Third-party PHP diagnostics ignored by the last trial render. */
@@ -448,8 +451,8 @@ final class Abilities {
 			return $validator;
 		}
 		// Without unfiltered_html, unsafe URLs are all reported by unsafe_urls() below (same filter as sanitize()).
-		$filtered = ! current_user_can( 'unfiltered_html' );
-		$errors   = $validator->validate( $tree, TreeSerializer::layout_references( $stored_content ), ! $filtered );
+		$can_unfiltered = current_user_can( 'unfiltered_html' );
+		$errors         = $validator->validate( $tree, TreeSerializer::layout_references( $stored_content ), $can_unfiltered );
 		if ( array() !== $errors ) {
 			return new WP_Error(
 				'nexoforge_invalid_tree',
@@ -463,7 +466,7 @@ final class Abilities {
 
 		// A value the URL protocol filter would change is refused, not silently corrected. Nothing has
 		// been stored or snapshotted yet (callers save only after markup() succeeds).
-		if ( $filtered ) {
+		if ( ! $can_unfiltered ) {
 			$unsafe = TreeSerializer::unsafe_urls( (array) $tree );
 			if ( array() !== $unsafe ) {
 				return $this->unsafe_urls_error( $unsafe );
@@ -472,7 +475,7 @@ final class Abilities {
 
 		// Block attributes are JSON-escaped, so WordPress's own kses never sees the HTML inside
 		// them; strip it here the way kses would for a user without unfiltered_html.
-		$tree   = TreeSerializer::sanitize( TreeSerializer::global_colors( (array) $tree ), ! $filtered );
+		$tree   = TreeSerializer::sanitize( TreeSerializer::global_colors( (array) $tree ), $can_unfiltered );
 		// A client-supplied builderVersion survives only when the page being updated already stores it.
 		$markup = TreeSerializer::serialize( $tree, $gateway->version(), TreeSerializer::builder_versions( $stored_content ) );
 		if ( strlen( $markup ) > TreeValidator::MAX_BYTES ) {
@@ -493,13 +496,13 @@ final class Abilities {
 	 */
 	private function unsafe_urls_error( array $unsafe ): WP_Error {
 		$lines = array();
-		foreach ( array_slice( $unsafe, 0, 50 ) as $item ) {
+		foreach ( array_slice( $unsafe, 0, self::MAX_UNSAFE_LINES ) as $item ) {
 			/* translators: %s: URL scheme such as javascript. */
 			$lines[] = $item['path'] . ': ' . sprintf( __( '%s: is not allowed', 'nexoforge' ), $item['scheme'] );
 		}
-		if ( count( $unsafe ) > 50 ) {
+		if ( count( $unsafe ) > self::MAX_UNSAFE_LINES ) {
 			/* translators: %d: number of values not listed. */
-			$lines[] = sprintf( __( '…and %d more', 'nexoforge' ), count( $unsafe ) - 50 );
+			$lines[] = sprintf( __( '…and %d more', 'nexoforge' ), count( $unsafe ) - self::MAX_UNSAFE_LINES );
 		}
 		return new WP_Error(
 			'nexoforge_unsafe_url',
