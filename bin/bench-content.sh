@@ -10,7 +10,7 @@ runs="${1:-7}"
 docker compose up -d --wait >/dev/null 2>&1
 
 # Runs inside the cli container: plugin + bin/bench mounted, 1 GB for the 1900-node renders.
-# shellcheck disable=SC2016 # expanded by the container's shell, not here.
+# shellcheck disable=SC2016  # expanded inside the container, not here
 inner='
 set -u
 wpx() { php -d memory_limit=1024M /usr/local/bin/wp --path=/var/www/html eval-file /bench/content-bench.php "$@"; }
