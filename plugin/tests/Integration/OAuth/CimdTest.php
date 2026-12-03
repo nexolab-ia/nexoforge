@@ -708,10 +708,140 @@ final class CimdTest extends WP_UnitTestCase {
 		) );
 		$this->assertSame( 401, $exchange->get_status() );
 		$this->assertSame( 'invalid_client', $exchange->get_data()['error'] );
-		$refresh = $this->token_request( array( 'grant_type' => 'refresh_token', 'refresh_token' => $data['refresh_token'], 'client_id' => self::URL ) );
-		$this->assertSame( 401, $refresh->get_status() );
-		$this->assertSame( 'invalid_client', $refresh->get_data()['error'] );
+		// A refresh token nobody issued is not an authenticated caller: it never makes the server fetch.
+		$forged = $this->token_request( array( 'grant_type' => 'refresh_token', 'refresh_token' => 'forged', 'client_id' => self::URL ) );
+		$this->assertSame( 'invalid_grant', $forged->get_data()['error'] );
 		$this->assertCount( 1, $this->calls, 'no fetch from the token endpoint' );
+	}
+
+	/** @return string A CIMD client's refresh token, with the client now past its 24 h hard bound and nobody logged in. */
+	private function cimd_refresh_token_past_hard_bound(): string {
+		$this->respond_with( $this->document() );
+		$pkce = $this->pkce();
+		$over = array( 'client_id' => self::URL, 'redirect_uri' => 'https://app.example/callback' );
+		$code = $this->get_code( $pkce['challenge'], $over + array( 'scope' => 'nexoforge offline_access' ) );
+		$data = $this->exchange( $code, $pkce['verifier'], $over );
+		$this->assertArrayHasKey( 'refresh_token', $data );
+		$this->assertCount( 1, $this->calls );
+		$this->expire_cache( true );
+		wp_set_current_user( 0 );
+		return $data['refresh_token'];
+	}
+
+	private function refresh_cimd( string $token ): \WP_REST_Response {
+		return $this->token_request( array( 'grant_type' => 'refresh_token', 'refresh_token' => $token, 'client_id' => self::URL ) );
+	}
+
+	public function test_a_valid_refresh_token_keeps_a_cimd_app_refreshing_across_the_hard_bound(): void {
+		$token = $this->cimd_refresh_token_past_hard_bound();
+		// The global bucket is for new clients only: a full one must not stop a known client's refresh.
+		for ( $i = 0; $i < Cimd::GLOBAL_LIMIT + 1; $i++ ) {
+			RateLimiter::hit( 'cimd_all', Cimd::GLOBAL_LIMIT, Cimd::GLOBAL_WINDOW );
+		}
+		$this->respond_with( $this->document( array( 'client_name' => 'Renamed' ) ) );
+
+		$response = $this->refresh_cimd( $token );
+		$this->assertSame( 200, $response->get_status(), (string) wp_json_encode( $response->get_data() ) );
+		$data = $response->get_data();
+		$this->assertArrayHasKey( 'refresh_token', $data );
+		$this->assertNotSame( $token, $data['refresh_token'] );
+		$this->assertCount( 2, $this->calls, 'one fetch for the refresh' );
+		$this->assertSame( self::URL, $this->calls[1]['url'] );
+		$this->assertSame( 'Renamed', $this->stored()['name'] );
+		$this->assertFalse( Cimd::is_past_hard_bound( ( new ClientRepository() )->find_stored( self::URL ) ) );
+
+		// The bound moved: the next rotation needs no fetch.
+		$this->assertSame( 200, $this->refresh_cimd( $data['refresh_token'] )->get_status() );
+		$this->assertCount( 2, $this->calls );
+	}
+
+	/** @dataProvider invalid_documents */
+	public function test_a_cimd_refresh_with_an_invalid_or_missing_document_revokes_the_family_and_removes_the_client( int $status, string $client_id ): void {
+		$token = $this->cimd_refresh_token_past_hard_bound();
+		$this->respond_with( $this->document( array( 'client_id' => $client_id ) ), array(), $status );
+		$response = $this->refresh_cimd( $token );
+		$this->assertSame( 401, $response->get_status() );
+		$this->assertSame( 'invalid_client', $response->get_data()['error'] );
+		$this->assertNull( $this->stored(), 'client removed' );
+		$this->assertSame( array(), $this->rows( "client_id = '" . self::URL . "' AND revoked = 0" ), 'family revoked' );
+	}
+
+	/** @return array<string,array{int,string}> */
+	public static function invalid_documents(): array {
+		return array(
+			'404'                  => array( 404, self::URL ),
+			'client_id mismatch'   => array( 200, 'https://elsewhere.test/x.json' ),
+		);
+	}
+
+	public function test_a_cimd_refresh_past_the_hard_bound_with_the_document_unavailable_is_refused_but_keeps_the_family(): void {
+		$token = $this->cimd_refresh_token_past_hard_bound();
+		$this->respond_raw( 'oops', array(), 503 );
+		$response = $this->refresh_cimd( $token );
+		$this->assertSame( 401, $response->get_status() );
+		$this->assertSame( 'invalid_client', $response->get_data()['error'] );
+		$this->assertNotNull( $this->stored(), 'the client stays' );
+		$this->assertNotEmpty( $this->rows( "client_id = '" . self::URL . "' AND type = 'refresh' AND revoked = 0 AND used = 0" ), 'the refresh token is still usable' );
+		$this->assertCount( 2, $this->calls );
+
+		// A transport failure is the same.
+		$this->response = new \WP_Error( 'http_request_failed', 'down' );
+		$this->assertSame( 401, $this->refresh_cimd( $token )->get_status() );
+		$this->assertNotNull( $this->stored() );
+
+		// The client can retry once the document is back.
+		$this->respond_with( $this->document() );
+		$this->assertSame( 200, $this->refresh_cimd( $token )->get_status() );
+	}
+
+	public function test_a_cimd_refresh_past_the_hard_bound_respects_the_per_host_bucket_without_revoking(): void {
+		$token = $this->cimd_refresh_token_past_hard_bound();
+		for ( $i = 0; $i < Cimd::HOST_LIMIT; $i++ ) {
+			RateLimiter::hit( 'cimd_host_' . self::HOST, Cimd::HOST_LIMIT, Cimd::HOST_WINDOW );
+		}
+		$this->respond_with( $this->document() );
+		$this->assertSame( 401, $this->refresh_cimd( $token )->get_status() );
+		$this->assertCount( 1, $this->calls, 'no fetch while the host is limited' );
+		$this->assertNotEmpty( $this->rows( "client_id = '" . self::URL . "' AND type = 'refresh' AND revoked = 0" ) );
+	}
+
+	public function test_an_unknown_or_unusable_refresh_token_never_makes_the_server_fetch_a_cimd_document(): void {
+		$token = $this->cimd_refresh_token_past_hard_bound();
+		$this->respond_with( $this->document() );
+
+		$this->assertSame( 'invalid_grant', $this->refresh_cimd( 'not-a-token' )->get_data()['error'], 'forged token' );
+		$this->assertCount( 1, $this->calls );
+
+		// An access token is not a refresh token.
+		$access = $this->rows( "client_id = '" . self::URL . "' AND type = 'access'" )[0];
+		$this->assertCount( 1, $this->calls );
+
+		// A live refresh token that belongs to another (stored, past-bound) client.
+		$other = 'https://other.cimd-host.test/new.json';
+		$this->dns['other.cimd-host.test'] = array( '93.184.216.35' );
+		$this->respond_with( $this->document( array(), $other ) );
+		wp_set_current_user( $this->admin_id );
+		$this->find( $other );
+		$this->expire_cache( true );
+		wp_set_current_user( 0 );
+		$calls = count( $this->calls );
+		$wrong = $this->token_request( array( 'grant_type' => 'refresh_token', 'refresh_token' => $token, 'client_id' => $other ) );
+		$this->assertSame( 'invalid_grant', $wrong->get_data()['error'] );
+		$this->assertCount( $calls, $this->calls, 'a token of another client' );
+
+		// A revoked refresh token.
+		( new \NexoForge\OAuth\TokenStore() )->revoke_family( (string) $access['family_id'] );
+		$this->assertSame( 'invalid_grant', $this->refresh_cimd( $token )->get_data()['error'] );
+		$this->assertCount( $calls, $this->calls, 'a revoked token' );
+	}
+
+	public function test_an_expired_refresh_token_of_a_cimd_app_past_the_hard_bound_never_fetches(): void {
+		$token = $this->cimd_refresh_token_past_hard_bound();
+		global $wpdb;
+		$wpdb->query( 'UPDATE ' . Schema::tokens_table() . ' SET expires_at = ' . ( time() - 5 ) . " WHERE type = 'refresh'" ); // phpcs:ignore
+		$this->respond_with( $this->document() );
+		$this->assertSame( 'invalid_grant', $this->refresh_cimd( $token )->get_data()['error'] );
+		$this->assertCount( 1, $this->calls );
 	}
 
 	public function test_removing_a_cimd_client_revokes_its_tokens(): void {
@@ -745,6 +875,13 @@ final class CimdTest extends WP_UnitTestCase {
 		Cimd::reset_seams();
 
 		// Without the constant (a production request) the same call must not change anything.
+		$disabled = array_map( 'trim', explode( ',', (string) ini_get( 'disable_functions' ) ) );
+		if ( ! function_exists( 'shell_exec' ) || in_array( 'shell_exec', $disabled, true ) ) {
+			$this->markTestSkipped( 'This check runs PHP in a subprocess and shell_exec() is not available here.' );
+		}
+		if ( '' === PHP_BINARY || ! is_file( PHP_BINARY ) || ! is_executable( PHP_BINARY ) ) {
+			$this->markTestSkipped( 'This check runs PHP in a subprocess and PHP_BINARY (' . PHP_BINARY . ') is not an executable file.' );
+		}
 		$autoload = dirname( __DIR__, 3 ) . '/vendor/autoload.php';
 		$script   = 'require ' . var_export( $autoload, true ) . ';'
 			. 'try { \NexoForge\OAuth\Cimd::seam( "dns_get_record", static fn() => array( array( "ip" => "10.0.0.1" ) ) ); echo "ACCEPTED"; }'

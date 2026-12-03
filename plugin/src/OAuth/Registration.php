@@ -12,11 +12,11 @@ use NexoForge\Mcp\Server;
  *
  * Public clients only: `token_endpoint_auth_method` is "none" (the default), grant types are a
  * subset of authorization_code / refresh_token and response types a subset of code. The endpoint
- * is unauthenticated by design, so it is rate limited per IP and the number of registered clients
+ * is unauthenticated by design, so it is rate limited per IPv4 address / IPv6 /64 prefix and the number of registered clients
  * that never got a token is capped (the oldest are evicted to make room, but never one younger than
  * ClientRepository::EVICTION_MIN_AGE or with an outstanding authorization code: when none can be evicted the
  * answer is 503 temporarily_unavailable + Retry-After); those are purged after 24 hours
- * (ClientRepository::purge_unused_dcr). Each attempt (accepted or not) counts against the per-IP limit.
+ * (ClientRepository::purge_unused_dcr). Each attempt (accepted or not) counts against that limit.
  * The address is ClientIp::resolve(): REMOTE_ADDR, or CF-Connecting-IP behind Cloudflare; behind any
  * other reverse proxy that does not restore the client address, all callers share one budget unless
  * the `nexoforge_oauth_client_ip` filter supplies it.
@@ -66,7 +66,7 @@ final class Registration {
 
 	public function register_client( \WP_REST_Request $request ): \WP_REST_Response {
 		try {
-			$retry = RateLimiter::hit( 'dcr_ip_' . ClientIp::resolve(), self::IP_LIMIT, self::IP_WINDOW );
+			$retry = RateLimiter::hit( 'dcr_ip_' . self::bucket( ClientIp::resolve() ), self::IP_LIMIT, self::IP_WINDOW );
 			if ( $retry > 0 ) {
 				$response = $this->error( 'temporarily_unavailable', 'Too many registrations from this address. Try again later.', 429 );
 				$response->header( 'Retry-After', (string) $retry );
@@ -147,6 +147,22 @@ final class Registration {
 			error_log( 'NexoForge: OAuth registration failed internally: ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 			return $this->error( 'server_error', 'The client could not be registered.', 500 );
 		}
+	}
+
+	/**
+	 * The rate-limit key of an address: an IPv4 address itself, or the /64 prefix of an IPv6 one (a
+	 * single subscriber is routinely handed a whole /64, so per-address keys would be free to rotate).
+	 * IPv4-mapped IPv6 addresses count as the IPv4 address.
+	 */
+	public static function bucket( string $ip ): string {
+		$bin = @inet_pton( $ip ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		if ( false === $bin || 16 !== strlen( $bin ) ) {
+			return $ip;
+		}
+		if ( str_starts_with( $bin, str_repeat( "\0", 10 ) . "\xff\xff" ) ) {
+			return (string) inet_ntop( substr( $bin, 12 ) );
+		}
+		return (string) inet_ntop( substr( $bin, 0, 8 ) . str_repeat( "\0", 8 ) ) . '/64';
 	}
 
 	/** JSON object of the request body, or null when it is not one. @return array<string,mixed>|null */

@@ -196,6 +196,28 @@ final class RegistrationTest extends WP_UnitTestCase {
 		$this->assertSame( 201, $this->register( $this->metadata() )->get_status(), 'another address is unaffected' );
 	}
 
+	public function test_addresses_inside_one_ipv6_slash_64_share_one_budget(): void {
+		for ( $i = 1; $i <= Registration::IP_LIMIT; $i++ ) {
+			$_SERVER['REMOTE_ADDR'] = '2001:db8:1234:5678:' . dechex( 0x1000 + $i ) . '::' . dechex( $i );
+			$this->assertSame( 201, $this->register( $this->metadata() )->get_status(), 'registration ' . $i );
+		}
+		$_SERVER['REMOTE_ADDR'] = '2001:db8:1234:5678:ffff:ffff:ffff:ffff';
+		$this->assertSame( 429, $this->register( $this->metadata() )->get_status(), 'a new address in the same /64 is out of budget' );
+		$this->assertSame( Registration::IP_LIMIT, $this->count_clients() );
+
+		$_SERVER['REMOTE_ADDR'] = '2001:db8:1234:5679::1';
+		$this->assertSame( 201, $this->register( $this->metadata() )->get_status(), 'the next /64 is unaffected' );
+	}
+
+	public function test_ipv4_addresses_are_still_limited_one_by_one(): void {
+		for ( $i = 1; $i <= Registration::IP_LIMIT; $i++ ) {
+			$this->assertSame( 201, $this->register( $this->metadata() )->get_status() );
+		}
+		$this->assertSame( 429, $this->register( $this->metadata() )->get_status() );
+		$_SERVER['REMOTE_ADDR'] = '203.0.113.8';
+		$this->assertSame( 201, $this->register( $this->metadata() )->get_status(), 'a neighbouring IPv4 address has its own budget' );
+	}
+
 	public function test_rejected_attempts_count_towards_the_ip_limit(): void {
 		for ( $i = 1; $i <= Registration::IP_LIMIT; $i++ ) {
 			$this->assertSame( 400, $this->register( array() )->get_status() );

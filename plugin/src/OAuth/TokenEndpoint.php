@@ -169,7 +169,7 @@ final class TokenEndpoint {
 		if ( null === $client_id || null === $token ) {
 			return $this->error( 'invalid_request', 'client_id and refresh_token are required.' );
 		}
-		$client = $this->stored_client( $client_id, $token, TokenStore::REFRESH, $failure );
+		$client = $this->stored_client( $client_id, $token, TokenStore::REFRESH, $failure, true );
 		if ( null === $client ) {
 			return $failure;
 		}
@@ -204,6 +204,21 @@ final class TokenEndpoint {
 		}
 		if ( null !== ( $bad = $this->check_resource( $p, (string) $row['resource'] ) ) ) {
 			return $bad;
+		}
+
+		// The caller now holds a live refresh token of this client, which is what authenticates it: a
+		// CIMD client past its hard bound may be re-fetched so the app keeps refreshing (1 h + 30 days)
+		// without a daily re-consent. The code exchange never fetches (the authorize page just did).
+		if ( Cimd::is_past_hard_bound( $client ) ) {
+			$status = ( new Cimd() )->refresh_for_token( $client );
+			if ( 'invalid' === $status ) {
+				$this->store->revoke_family( (string) $row['family_id'] );
+				return $this->error( 'invalid_client', 'The metadata document of this client is no longer valid.', 401 );
+			}
+			if ( 'ok' !== $status ) {
+				// Unavailable (network, 5xx, rate limit): the client can retry, the family stays.
+				return $this->error( 'invalid_client', 'The metadata of this client is out of date and could not be refreshed. Try again later.', 401 );
+			}
 		}
 
 		$scope = (string) $row['scope'];
@@ -241,11 +256,12 @@ final class TokenEndpoint {
 	 *  - no client row, but the presented code/refresh token was issued to this id (orphan): its whole
 	 *    family is revoked and the grant is invalid_grant;
 	 *  - no client row and nothing issued to it: invalid_client;
-	 *  - a CIMD client past its 24 h hard bound (never fetched here): invalid_client.
+	 *  - a CIMD client past its 24 h hard bound: invalid_client (never fetched here; for a refresh grant
+	 *    `$allow_past_hard_bound` defers that to refresh_token(), which may re-fetch it).
 	 *
 	 * @param-out \WP_REST_Response|null $failure
 	 */
-	private function stored_client( string $client_id, string $credential, string $type, ?\WP_REST_Response &$failure ): ?Client {
+	private function stored_client( string $client_id, string $credential, string $type, ?\WP_REST_Response &$failure, bool $allow_past_hard_bound = false ): ?Client {
 		$client = ( new ClientRepository() )->find_stored( $client_id );
 		if ( null === $client ) {
 			$row = $this->store->find( $credential, $type );
@@ -257,7 +273,9 @@ final class TokenEndpoint {
 			$failure = $this->error( 'invalid_client', 'Unknown client.', 401 );
 			return null;
 		}
-		if ( Cimd::is_past_hard_bound( $client ) ) {
+		// A refresh grant may carry a client past its bound: whether it may be refreshed is decided in
+		// refresh_token() once the presented token has proved to be live and the client's own.
+		if ( ! $allow_past_hard_bound && Cimd::is_past_hard_bound( $client ) ) {
 			$failure = $this->error( 'invalid_client', 'The metadata of this client is out of date and cannot be refreshed here.', 401 );
 			return null;
 		}

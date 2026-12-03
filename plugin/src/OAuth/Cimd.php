@@ -29,8 +29,11 @@ namespace NexoForge\OAuth;
  *
  * Caching: a resolved client is stored (source `cimd`) and its freshness is kept in the
  * CACHE_OPTION. `Cache-Control: max-age` is honoured clamped to [5 min, 24 h] (1 h without it).
- * The token endpoint never fetches but refuses (invalid_client) a stored client past its 24 h hard
- * bound (is_past_hard_bound()). A stale entry is refetched on use; when the fetch is merely unavailable (transport error, 5xx,
+ * The token endpoint never fetches for a code exchange and refuses (invalid_client) a stored client
+ * past its 24 h hard bound (is_past_hard_bound()); a refresh grant whose refresh token is live and
+ * the client's own may re-fetch such a client (refresh_for_token()): valid keeps the rotation going,
+ * an invalid/missing document removes the client and revokes the family, an unavailable one refuses
+ * with invalid_client and revokes nothing. A stale entry is refetched on use; when the fetch is merely unavailable (transport error, 5xx,
  * 429, rate limited) the stored copy is used only while it is younger than 24 h, after which the
  * client is refused. A refetch that returns an invalid or missing document removes the client.
  *
@@ -188,6 +191,30 @@ final class Cimd {
 		( new ClientRepository() )->delete( $client->client_id );
 		self::forget( $key );
 		return null;
+	}
+
+	/**
+	 * Re-fetches a stored CIMD client on behalf of a caller that proved itself by presenting a live
+	 * refresh token of that client (the token endpoint, after validating it). Same fetch rules as
+	 * refresh(): SSRF checks and the per-host bucket, never the global one.
+	 *
+	 * @return string 'ok' (stored copy updated), 'invalid' (document invalid or gone: the client is
+	 *                deleted, which revokes its tokens) or 'unavailable' (nothing changed; retry later).
+	 */
+	public function refresh_for_token( Client $client ): string {
+		if ( 'cimd' !== $client->source ) {
+			return 'ok';
+		}
+		$result = $this->fetch( $client->client_id, true );
+		if ( 'unavailable' === $result['status'] ) {
+			return 'unavailable';
+		}
+		if ( 'ok' === $result['status'] && null !== $this->store( $client->client_id, $result, $client ) ) {
+			return 'ok';
+		}
+		( new ClientRepository() )->delete( $client->client_id );
+		self::forget( self::cache_key( $client->client_id ) );
+		return 'invalid';
 	}
 
 	/**
