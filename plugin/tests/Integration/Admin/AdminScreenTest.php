@@ -168,7 +168,16 @@ final class AdminScreenTest extends WP_UnitTestCase {
 		$html = $this->render();
 
 		$this->assertSame( 0, preg_match( '#<code class="nexoforge-key">#', $html ) );
+		$this->assertStringContainsString( 'The new key could not be displayed', $html );
 		$this->assertFalse( get_transient( 'nexoforge_new_key_' . $this->admin_id ) );
+		$this->assertStringNotContainsString( 'could not be displayed', $this->render() );
+	}
+
+	public function test_downgrade_note_names_the_real_reason(): void {
+		$this->assertSame( '', Snapshots::downgrade_note( '' ) );
+		$this->assertStringContainsString( 'was published', Snapshots::downgrade_note( 'future' ) );
+		$this->assertStringContainsString( 'in the trash', Snapshots::downgrade_note( 'trash' ) );
+		$this->assertStringContainsString( 'no usable status', Snapshots::downgrade_note( 'unknown' ) );
 	}
 
 	private function generate_key_via_form_render(): string {

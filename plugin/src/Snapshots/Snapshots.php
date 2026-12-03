@@ -164,6 +164,22 @@ final class Snapshots {
 	}
 
 	/**
+	 * Explains why rollback_to() restored a draft; '' when nothing was downgraded.
+	 */
+	public static function downgrade_note( string $downgraded ): string {
+		if ( '' === $downgraded ) {
+			return '';
+		}
+		if ( in_array( $downgraded, array( 'publish', 'private', 'future' ), true ) ) {
+			return __( 'The snapshot was published but the AI user can only save drafts on this site, so the content was restored as a draft.', 'nexoforge' );
+		}
+		if ( 'trash' === $downgraded ) {
+			return __( 'The snapshot was in the trash, so the content was restored as a draft.', 'nexoforge' );
+		}
+		return __( 'The snapshot has no usable status, so the content was restored as a draft.', 'nexoforge' );
+	}
+
+	/**
 	 * Puts the parent post back as the snapshot recorded it. Content is written without kses
 	 * on purpose: it is a byte-exact copy of content that was already on the site, and the AI
 	 * cannot write snapshots itself.

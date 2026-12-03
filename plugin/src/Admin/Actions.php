@@ -45,7 +45,9 @@ final class Actions {
 		$key = ( new ConnectorKey() )->generate();
 		// Shown once on the next render, then deleted. Until then it waits in a transient (an options
 		// row without a persistent object cache) for at most KEY_TTL, encrypted with a key derived
-		// from the site salts, so the database alone never holds the plaintext key.
+		// from the site salts. When AUTH_KEY/AUTH_SALT are defined in wp-config.php (the normal
+		// case) the database alone cannot decrypt it; if WordPress generated the salts itself they
+		// live in wp_options too, and only the short TTL limits the exposure.
 		set_transient( self::KEY_TRANSIENT . get_current_user_id(), self::seal( $key ), self::KEY_TTL );
 		$this->finish( 'generate_key', 'success', __( 'New connector key generated. Copy it now: it is shown only once. The previous key no longer works.', 'nexoforge' ) );
 	}

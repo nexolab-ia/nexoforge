@@ -56,6 +56,11 @@ final class Authenticator {
 		return true;
 	}
 
+	/** True when the request carries any credential (valid or not). */
+	public function has_credential( \WP_REST_Request $request ): bool {
+		return '' !== $this->extract_key( $request ) || $this->has_disabled_query_key( $request );
+	}
+
 	/**
 	 * Reads the key from the Authorization Bearer header, X-NexoForge-Key, or (only when the site
 	 * administrator enabled `nexoforge_allow_query_key`) the `key` query parameter.
@@ -64,11 +69,6 @@ final class Authenticator {
 	 * browser history, proxy and server access logs, so it is off by default and headers are
 	 * preferred wherever the client supports them.
 	 */
-	/** True when the request carries any credential (valid or not). */
-	public function has_credential( \WP_REST_Request $request ): bool {
-		return '' !== $this->extract_key( $request ) || $this->has_disabled_query_key( $request );
-	}
-
 	private function extract_key( \WP_REST_Request $request ): string {
 		$auth = (string) $request->get_header( 'authorization' );
 		if ( preg_match( '/^Bearer\s+(\S+)$/i', trim( $auth ), $matches ) ) {

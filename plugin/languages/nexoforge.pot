@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-03T11:23:03+00:00\n"
+"POT-Creation-Date: 2026-12-03T11:57:51+00:00\n"
 "Project-Id-Version: NexoForge – AI connector for Divi 5 0.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nexoforge\n"
 "X-Domain: nexoforge\n"
@@ -49,41 +49,41 @@ msgstr ""
 msgid "The AI user could not be deleted."
 msgstr ""
 
-#: src/Admin/Actions.php:50
+#: src/Admin/Actions.php:52
 msgid "New connector key generated. Copy it now: it is shown only once. The previous key no longer works."
 msgstr ""
 
-#: src/Admin/Actions.php:57
+#: src/Admin/Actions.php:59
 msgid "Connector key revoked. No AI app can connect until you generate a new one."
 msgstr ""
 
-#: src/Admin/Actions.php:63
-#: src/Admin/Actions.php:78
-#: src/Admin/Actions.php:84
+#: src/Admin/Actions.php:65
+#: src/Admin/Actions.php:80
+#: src/Admin/Actions.php:86
 msgid "Setting saved."
 msgstr ""
 
-#: src/Admin/Actions.php:72
+#: src/Admin/Actions.php:74
 msgid "AI user ready."
 msgstr ""
 
-#: src/Admin/Actions.php:93
+#: src/Admin/Actions.php:95
 msgid "AI user deleted. Its content now belongs to you."
 msgstr ""
 
-#: src/Admin/Actions.php:103
+#: src/Admin/Actions.php:105
 msgid "That snapshot no longer exists."
 msgstr ""
 
-#: src/Admin/Actions.php:106
+#: src/Admin/Actions.php:108
 msgid "You are not allowed to edit this content."
 msgstr ""
 
-#: src/Admin/Actions.php:113
+#: src/Admin/Actions.php:115
 msgid "Snapshot restored. The previous state was saved as a new snapshot."
 msgstr ""
 
-#: src/Admin/Actions.php:154
+#: src/Admin/Actions.php:156
 #: src/Admin/Screen.php:64
 msgid "You are not allowed to do this."
 msgstr ""
@@ -151,7 +151,7 @@ msgstr ""
 #: src/Admin/Screen.php:34
 #: src/Admin/Screen.php:35
 #: src/Admin/Screen.php:71
-#: src/Mcp/Server.php:68
+#: src/Mcp/Server.php:98
 msgid "NexoForge"
 msgstr ""
 
@@ -161,12 +161,12 @@ msgid "Connection"
 msgstr ""
 
 #: src/Admin/Screen.php:57
-#: src/Admin/Screen.php:200
+#: src/Admin/Screen.php:203
 msgid "AI access"
 msgstr ""
 
 #: src/Admin/Screen.php:58
-#: src/Admin/Screen.php:258
+#: src/Admin/Screen.php:261
 msgid "Activity"
 msgstr ""
 
@@ -179,178 +179,182 @@ msgid "Connector key"
 msgstr ""
 
 #: src/Admin/Screen.php:140
+msgid "The new key could not be displayed. Generate a new key to connect your AI app."
+msgstr ""
+
+#: src/Admin/Screen.php:143
 msgid "Copy your key now. It is shown only once."
 msgstr ""
 
-#: src/Admin/Screen.php:143
+#: src/Admin/Screen.php:146
 msgid "Status: a key is configured."
 msgstr ""
 
-#: src/Admin/Screen.php:143
+#: src/Admin/Screen.php:146
 msgid "Status: no key configured."
 msgstr ""
 
-#: src/Admin/Screen.php:145
+#: src/Admin/Screen.php:148
 msgid "Regenerate key"
 msgstr ""
 
-#: src/Admin/Screen.php:145
+#: src/Admin/Screen.php:148
 msgid "Generate key"
 msgstr ""
 
-#: src/Admin/Screen.php:148
+#: src/Admin/Screen.php:151
 msgid "Regenerate the key? The current key stops working immediately."
 msgstr ""
 
-#: src/Admin/Screen.php:156
+#: src/Admin/Screen.php:159
 msgid "Revoke the key? AI apps using it will stop working."
 msgstr ""
 
-#: src/Admin/Screen.php:157
+#: src/Admin/Screen.php:160
 msgid "Revoke key"
 msgstr ""
 
-#: src/Admin/Screen.php:163
+#: src/Admin/Screen.php:166
 msgid "Allow the key in the URL"
 msgstr ""
 
-#: src/Admin/Screen.php:168
+#: src/Admin/Screen.php:171
 msgid "Accept ?key=… in the endpoint URL"
 msgstr ""
 
-#: src/Admin/Screen.php:170
-#: src/Admin/Screen.php:223
-#: src/Admin/Screen.php:229
+#: src/Admin/Screen.php:173
+#: src/Admin/Screen.php:226
+#: src/Admin/Screen.php:232
 msgid "Save"
 msgstr ""
 
-#: src/Admin/Screen.php:171
+#: src/Admin/Screen.php:174
 msgid "Warning:"
 msgstr ""
 
-#: src/Admin/Screen.php:172
+#: src/Admin/Screen.php:175
 msgid "URLs that contain the key end up in server and proxy logs and in browser history. Leave this off unless your AI app can only take a URL. OAuth sign-in (coming) is the safer option for cloud apps."
 msgstr ""
 
-#: src/Admin/Screen.php:176
+#: src/Admin/Screen.php:179
 msgid "Connect an AI app"
 msgstr ""
 
-#: src/Admin/Screen.php:178
+#: src/Admin/Screen.php:181
 msgid "The guides show a placeholder instead of your key. Generate a key to see them filled in once."
 msgstr ""
 
-#: src/Admin/Screen.php:183
+#: src/Admin/Screen.php:186
 msgid "template, not verified"
 msgstr ""
 
-#: src/Admin/Screen.php:189
+#: src/Admin/Screen.php:192
 msgid "Official documentation"
 msgstr ""
 
-#: src/Admin/Screen.php:202
+#: src/Admin/Screen.php:205
 msgid "AI user"
 msgstr ""
 
 #. translators: %s: login of the AI user.
-#: src/Admin/Screen.php:205
+#: src/Admin/Screen.php:208
 #, php-format
 msgid "Status: user \"%s\" exists."
 msgstr ""
 
-#: src/Admin/Screen.php:209
+#: src/Admin/Screen.php:212
 msgid "Delete the AI user? Its content will be reassigned to you."
 msgstr ""
 
-#: src/Admin/Screen.php:210
+#: src/Admin/Screen.php:213
 msgid "Delete AI user"
 msgstr ""
 
-#: src/Admin/Screen.php:214
+#: src/Admin/Screen.php:217
 msgid "Status: there is no AI user yet."
 msgstr ""
 
-#: src/Admin/Screen.php:216
+#: src/Admin/Screen.php:219
 msgid "Create AI user"
 msgstr ""
 
-#: src/Admin/Screen.php:220
+#: src/Admin/Screen.php:223
 msgid "AI access enabled"
 msgstr ""
 
-#: src/Admin/Screen.php:222
+#: src/Admin/Screen.php:225
 msgid "The AI may connect and work on the site"
 msgstr ""
 
-#: src/Admin/Screen.php:224
+#: src/Admin/Screen.php:227
 msgid "When off, the AI user has no permissions at all and every connection is refused."
 msgstr ""
 
-#: src/Admin/Screen.php:226
+#: src/Admin/Screen.php:229
 msgid "Require drafts"
 msgstr ""
 
-#: src/Admin/Screen.php:228
+#: src/Admin/Screen.php:231
 msgid "The AI may only work on drafts"
 msgstr ""
 
-#: src/Admin/Screen.php:230
+#: src/Admin/Screen.php:233
 msgid "When on, the AI cannot publish, and cannot edit or delete content that is already published. It can still create and change drafts."
 msgstr ""
 
-#: src/Admin/Screen.php:239
+#: src/Admin/Screen.php:242
 msgid "Before an AI update"
 msgstr ""
 
-#: src/Admin/Screen.php:240
+#: src/Admin/Screen.php:243
 msgid "Before an AI deletion"
 msgstr ""
 
-#: src/Admin/Screen.php:241
+#: src/Admin/Screen.php:244
 msgid "Before a restore"
 msgstr ""
 
-#: src/Admin/Screen.php:259
+#: src/Admin/Screen.php:262
 msgid "The most recent snapshots saved before the AI changed your content. Restore one to go back; the current state is saved first."
 msgstr ""
 
-#: src/Admin/Screen.php:261
+#: src/Admin/Screen.php:264
 msgid "No snapshots yet."
 msgstr ""
 
-#: src/Admin/Screen.php:266
+#: src/Admin/Screen.php:269
 msgid "Content"
 msgstr ""
 
-#: src/Admin/Screen.php:266
+#: src/Admin/Screen.php:269
 msgid "Reason"
 msgstr ""
 
-#: src/Admin/Screen.php:266
+#: src/Admin/Screen.php:269
 msgid "Author"
 msgstr ""
 
-#: src/Admin/Screen.php:266
+#: src/Admin/Screen.php:269
 msgid "Date"
 msgstr ""
 
-#: src/Admin/Screen.php:266
+#: src/Admin/Screen.php:269
 msgid "Actions"
 msgstr ""
 
-#: src/Admin/Screen.php:277
+#: src/Admin/Screen.php:280
 msgid "(no title)"
 msgstr ""
 
-#: src/Admin/Screen.php:283
+#: src/Admin/Screen.php:286
 msgid "Pinned"
 msgstr ""
 
-#: src/Admin/Screen.php:292
+#: src/Admin/Screen.php:295
 msgid "Restore this snapshot?"
 msgstr ""
 
-#: src/Admin/Screen.php:293
+#: src/Admin/Screen.php:296
 msgid "Restore"
 msgstr ""
 
@@ -696,7 +700,7 @@ msgstr ""
 msgid "AI access is disabled on this site."
 msgstr ""
 
-#: src/Mcp/Server.php:69
+#: src/Mcp/Server.php:99
 msgid "Abilities that let an AI assistant work on your Divi 5 site."
 msgstr ""
 
@@ -708,7 +712,7 @@ msgstr ""
 msgid "Returns basic information about the site: name, URL, WordPress, Divi and NexoForge versions, and the user the AI is acting as."
 msgstr ""
 
-#: src/Plugin.php:68
+#: src/Plugin.php:70
 msgid "NexoForge needs the Divi 5 theme (or a child theme of it) to be active."
 msgstr ""
 
@@ -750,16 +754,8 @@ msgstr ""
 msgid "Snapshot ID from list-snapshots."
 msgstr ""
 
-#: src/Snapshots/Abilities.php:117
-msgid "The snapshot was published but the AI user can only save drafts on this site, so the content was restored as a draft."
-msgstr ""
-
-#: src/Snapshots/Abilities.php:118
-msgid "The snapshot was in the trash, so the content was restored as a draft."
-msgstr ""
-
 #. translators: %d: snapshot ID.
-#: src/Snapshots/Abilities.php:142
+#: src/Snapshots/Abilities.php:137
 #, php-format
 msgid "No snapshot found with ID %d."
 msgstr ""
@@ -770,4 +766,16 @@ msgstr ""
 
 #: src/Snapshots/Snapshots.php:67
 msgid "The content to snapshot does not exist."
+msgstr ""
+
+#: src/Snapshots/Snapshots.php:174
+msgid "The snapshot was published but the AI user can only save drafts on this site, so the content was restored as a draft."
+msgstr ""
+
+#: src/Snapshots/Snapshots.php:177
+msgid "The snapshot was in the trash, so the content was restored as a draft."
+msgstr ""
+
+#: src/Snapshots/Snapshots.php:179
+msgid "The snapshot has no usable status, so the content was restored as a draft."
 msgstr ""

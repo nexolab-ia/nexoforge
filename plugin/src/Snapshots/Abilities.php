@@ -111,12 +111,7 @@ final class Abilities {
 			return $rolled;
 		}
 		$restored = $rolled['id'];
-		$note     = '';
-		if ( '' !== $rolled['downgraded'] ) {
-			$note = in_array( $rolled['downgraded'], array( 'publish', 'private', 'future' ), true )
-				? __( 'The snapshot was published but the AI user can only save drafts on this site, so the content was restored as a draft.', 'nexoforge' )
-				: __( 'The snapshot was in the trash, so the content was restored as a draft.', 'nexoforge' );
-		}
+		$note     = Snapshots::downgrade_note( $rolled['downgraded'] );
 
 		$result = array(
 			'id'            => $restored,

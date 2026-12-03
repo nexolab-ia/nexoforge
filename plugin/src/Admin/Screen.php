@@ -136,6 +136,9 @@ final class Screen {
 		echo '<table class="form-table" role="presentation"><tbody>';
 		echo '<tr><th scope="row">' . esc_html__( 'Endpoint URL', 'nexoforge' ) . '</th><td><code>' . esc_html( $endpoint ) . '</code></td></tr>';
 		echo '<tr><th scope="row">' . esc_html__( 'Connector key', 'nexoforge' ) . '</th><td>';
+		if ( false !== $pending && '' === $new_key ) {
+			echo '<div class="notice notice-error inline"><p>' . esc_html__( 'The new key could not be displayed. Generate a new key to connect your AI app.', 'nexoforge' ) . '</p></div>';
+		}
 		if ( '' !== $new_key ) {
 			echo '<div class="notice notice-warning inline"><p><strong>' . esc_html__( 'Copy your key now. It is shown only once.', 'nexoforge' ) . '</strong></p>'
 				. '<p><code class="nexoforge-key">' . esc_html( $new_key ) . '</code></p></div>';
