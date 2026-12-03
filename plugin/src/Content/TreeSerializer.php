@@ -312,6 +312,13 @@ final class TreeSerializer {
 	private const DANGEROUS_SCHEMES = array( 'javascript', 'vbscript', 'livescript', 'mocha', 'data', 'file', 'blob', 'filesystem', 'view-source' );
 
 	/**
+	 * IANA top-level media types. With whitespace after "data:", a head is a data URL only when its
+	 * type is a real media type: browsers run data URLs of almost any type as scripts, so a list of
+	 * "dangerous" types can never be complete, while prose like "input/output" or "n/a" is not one.
+	 */
+	private const MEDIA_TOP_LEVEL_TYPES = array( 'application', 'audio', 'example', 'font', 'haptics', 'image', 'message', 'model', 'multipart', 'text', 'video' );
+
+	/**
 	 * Whole words that mark an attribute key as holding a URL. Taken from the site's Divi module
 	 * schema (see ContentToolsTest::schema_url_leaves): url (linkUrl, facebookUrl, imageUrl,
 	 * redirectUrl), src (image, logo, lottie, svg), link, href, srcset, and the background video
@@ -415,17 +422,36 @@ final class TreeSerializer {
 	 * entities decoded), then trimmed of spaces, the head is a data URL's when it is empty, starts
 	 * with ";" or starts with a MIME type/subtype token optionally followed by ";parameters" made of
 	 * any characters. "data:algo", "data: algo, más texto" and "data:texto sin coma" are text.
+	 * When whitespace (space, tab, CR, LF, raw or entity encoded) separates "data:" from the head, a
+	 * typed head counts only when its top-level type is a real one (MEDIA_TOP_LEVEL_TYPES), so prose
+	 * like "Data: input/output, summary" is text; an empty or ";" head stays a data URL.
 	 */
 	private static function data_url_follows( string $body, int $from ): bool {
 		$length = strlen( $body );
 		$head   = '';
+		$spaced = false;
 		for ( $i = $from; $i < $length; $i++ ) {
 			$step = self::decode_step( $body, $i ) ?? '&';
-			if ( "\t" === $step || "\r" === $step || "\n" === $step || "\0" === $step ) {
+			if ( "\0" === $step ) {
 				continue;
 			}
+			if ( "\t" === $step || "\r" === $step || "\n" === $step || ' ' === $step ) {
+				$spaced = $spaced || '' === $head;
+				if ( ' ' !== $step ) {
+					continue;
+				}
+			}
 			if ( ',' === $step ) {
-				return 1 === preg_match( '/^ *+(?:[a-z0-9!#$&^_.+\-]++\/[a-z0-9!#$&^_.+\-]++ *+)?(?:;.*+)?$/is', $head );
+				if ( 1 !== preg_match( '/^ *+(?:[a-z0-9!#$&^_.+\-]++\/[a-z0-9!#$&^_.+\-]++ *+)?(?:;.*+)?$/is', $head ) ) {
+					return false;
+				}
+				if ( ! $spaced || 1 !== preg_match( '/^ *+([a-z0-9!#$&^_.+\-]++\/[a-z0-9!#$&^_.+\-]++)/i', $head, $type ) ) {
+					return true;
+				}
+				$type = strtolower( $type[1] );
+				$top  = strstr( $type, '/', true );
+				// Also unregistered "x-" top-level types and any "+xml" subtype (rendered as XML).
+				return in_array( $top, self::MEDIA_TOP_LEVEL_TYPES, true ) || str_starts_with( $top, 'x-' ) || str_ends_with( $type, '+xml' );
 			}
 			$head .= $step;
 		}

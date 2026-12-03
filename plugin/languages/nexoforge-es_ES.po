@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: \n"
 "Last-Translator: \n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-03T16:11:05+00:00\n"
+"PO-Revision-Date: 2026-12-03T17:04:46+00:00\n"
 "POT-Creation-Date: 2026-12-03T01:51:12+00:00\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Project-Id-Version: NexoForge 0.1.0\n"
@@ -124,6 +124,10 @@ msgstr "Claude Desktop / claude.ai (conector personalizado)"
 #: src/Admin/Guides.php:44
 msgid "Go to Customize → Connectors, click + Add and choose Add custom connector. Enter a name, paste this URL and continue; Claude detects that the site uses OAuth. Keep \"Use Claude's published identity (Recommended)\" (or choose \"Register automatically\") and sign in with WordPress when asked:"
 msgstr "Ve a Customize → Connectors, haz clic en + Add y elige Add custom connector. Escribe un nombre, pega esta URL y continúa; Claude detecta que el sitio usa OAuth. Deja \"Use Claude's published identity (Recommended)\" (o elige \"Register automatically\") e inicia sesión con WordPress cuando te lo pida:"
+
+#: src/Admin/Guides.php:46
+msgid "OAuth above is preferred. Only if the connector cannot sign in, you can use the connector key in the URL (you enabled this above; the key will appear in server logs):"
+msgstr "Se prefiere OAuth, el de arriba. Solo si el conector no puede iniciar sesión, puedes usar la clave del conector en la URL (lo activaste arriba; la clave aparecerá en los registros del servidor):"
 
 #: src/Admin/Guides.php:48
 msgid "Nothing else to configure: the callback https://claude.ai/api/mcp/auth_callback is accepted automatically. Claude connects from Anthropic's servers, so the site must be reachable from the internet. Do not use request headers for the connector key: custom header names need Anthropic approval."
@@ -594,63 +598,63 @@ msgstr "Este contenido tiene HTML fuera de los bloques de Divi (legacy_html). No
 msgid "This content has blocks that are not Divi modules (%s). They are complete in legacy_html, not part of the tree, and are lost if you send the tree to update-content without carrying their content into a text module."
 msgstr "Este contenido tiene bloques que no son módulos de Divi (%s). Están completos en legacy_html, no forman parte del árbol y se pierden si envías el árbol a update-content sin pasar su contenido a un módulo de texto."
 
-#: src/Content/Abilities.php:347
+#: src/Content/Abilities.php:350
 msgid "Nothing to update: send a title, a status or a tree."
 msgstr "No hay nada que actualizar: envía un título, un estado o un árbol."
 
-#: src/Content/Abilities.php:350
+#: src/Content/Abilities.php:353
 msgid "This content is in the trash. Restore it with rollback (list-snapshots shows the saved versions) before editing it."
 msgstr "Este contenido está en la papelera. Restáuralo con rollback (list-snapshots muestra las versiones guardadas) antes de editarlo."
 
-#: src/Content/Abilities.php:400
+#: src/Content/Abilities.php:403
 msgid "This content is already in the trash."
 msgstr "Este contenido ya está en la papelera."
 
-#: src/Content/Abilities.php:404
+#: src/Content/Abilities.php:407
 msgid "The trash is disabled on this site, so the content was not deleted."
 msgstr "La papelera está desactivada en este sitio, así que el contenido no se eliminó."
 
-#: src/Content/Abilities.php:412
+#: src/Content/Abilities.php:415
 msgid "The content could not be moved to the trash."
 msgstr "No se pudo mover el contenido a la papelera."
 
-#: src/Content/Abilities.php:436
+#: src/Content/Abilities.php:439
 msgid "Publishing is not allowed for the AI user on this site: it can only save drafts. Use status \"draft\"."
 msgstr "Publicar no está permitido para el usuario de IA en este sitio: solo puede guardar borradores. Usa el estado \"draft\"."
 
 #. translators: %d: number of problems.
-#: src/Content/Abilities.php:461
+#: src/Content/Abilities.php:464
 #, php-format
 msgid "The content tree has %d problem:"
 msgid_plural "The content tree has %d problems:"
 msgstr[0] "El árbol de contenido tiene %d problema:"
 msgstr[1] "El árbol de contenido tiene %d problemas:"
 
-#: src/Content/Abilities.php:482
+#: src/Content/Abilities.php:485
 msgid "The content is larger than 2 MB. Split it into several pages."
 msgstr "El contenido supera los 2 MB. Divídelo en varias páginas."
 
 #. translators: %s: URL scheme such as javascript.
-#: src/Content/Abilities.php:501
+#: src/Content/Abilities.php:511
 #, php-format
 msgid "%s: is not allowed"
 msgstr "%s: no está permitido"
 
 #. translators: %d: number of values not listed.
-#: src/Content/Abilities.php:505
+#: src/Content/Abilities.php:515
 #, php-format
 msgid "…and %d more"
 msgstr "…y %d más"
 
 #. translators: %d: number of values.
-#: src/Content/Abilities.php:511
+#: src/Content/Abilities.php:521
 #, php-format
 msgid "Nothing was saved: %d value has a protocol that is not allowed."
 msgid_plural "Nothing was saved: %d values have a protocol that is not allowed."
 msgstr[0] "No se guardó nada: %d valor tiene un protocolo no permitido."
 msgstr[1] "No se guardó nada: %d valores tienen un protocolo no permitido."
 
-#: src/Content/Abilities.php:513
+#: src/Content/Abilities.php:523
 msgid "Under URL attributes (url, linkUrl, src, srcset, href, background image/video…) use http, https, mailto, tel, a /relative/path, #anchor or ?query; in other text values never start a value with javascript:, vbscript:, file:, blob:, filesystem:, view-source: or a data: URL."
 msgstr "En los atributos de URL (url, linkUrl, src, srcset, href, imagen/vídeo de fondo…) usa http, https, mailto, tel, una /ruta/relativa, #ancla o ?consulta; en otros valores de texto nunca empieces un valor con javascript:, vbscript:, file:, blob:, filesystem:, view-source: ni una URL data:."
 

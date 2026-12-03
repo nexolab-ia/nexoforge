@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-03T16:11:04+00:00\n"
+"POT-Creation-Date: 2026-12-03T17:04:45+00:00\n"
 "Project-Id-Version: NexoForge – AI connector for Divi 5 0.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nexoforge\n"
 "X-Domain: nexoforge\n"
@@ -124,6 +124,10 @@ msgstr ""
 
 #: src/Admin/Guides.php:44
 msgid "Go to Customize → Connectors, click + Add and choose Add custom connector. Enter a name, paste this URL and continue; Claude detects that the site uses OAuth. Keep \"Use Claude's published identity (Recommended)\" (or choose \"Register automatically\") and sign in with WordPress when asked:"
+msgstr ""
+
+#: src/Admin/Guides.php:46
+msgid "OAuth above is preferred. Only if the connector cannot sign in, you can use the connector key in the URL (you enabled this above; the key will appear in server logs):"
 msgstr ""
 
 #: src/Admin/Guides.php:48
@@ -595,63 +599,63 @@ msgstr ""
 msgid "This content has blocks that are not Divi modules (%s). They are complete in legacy_html, not part of the tree, and are lost if you send the tree to update-content without carrying their content into a text module."
 msgstr ""
 
-#: src/Content/Abilities.php:347
+#: src/Content/Abilities.php:350
 msgid "Nothing to update: send a title, a status or a tree."
 msgstr ""
 
-#: src/Content/Abilities.php:350
+#: src/Content/Abilities.php:353
 msgid "This content is in the trash. Restore it with rollback (list-snapshots shows the saved versions) before editing it."
 msgstr ""
 
-#: src/Content/Abilities.php:400
+#: src/Content/Abilities.php:403
 msgid "This content is already in the trash."
 msgstr ""
 
-#: src/Content/Abilities.php:404
+#: src/Content/Abilities.php:407
 msgid "The trash is disabled on this site, so the content was not deleted."
 msgstr ""
 
-#: src/Content/Abilities.php:412
+#: src/Content/Abilities.php:415
 msgid "The content could not be moved to the trash."
 msgstr ""
 
-#: src/Content/Abilities.php:436
+#: src/Content/Abilities.php:439
 msgid "Publishing is not allowed for the AI user on this site: it can only save drafts. Use status \"draft\"."
 msgstr ""
 
 #. translators: %d: number of problems.
-#: src/Content/Abilities.php:461
+#: src/Content/Abilities.php:464
 #, php-format
 msgid "The content tree has %d problem:"
 msgid_plural "The content tree has %d problems:"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Content/Abilities.php:482
+#: src/Content/Abilities.php:485
 msgid "The content is larger than 2 MB. Split it into several pages."
 msgstr ""
 
 #. translators: %s: URL scheme such as javascript.
-#: src/Content/Abilities.php:501
+#: src/Content/Abilities.php:511
 #, php-format
 msgid "%s: is not allowed"
 msgstr ""
 
 #. translators: %d: number of values not listed.
-#: src/Content/Abilities.php:505
+#: src/Content/Abilities.php:515
 #, php-format
 msgid "…and %d more"
 msgstr ""
 
 #. translators: %d: number of values.
-#: src/Content/Abilities.php:511
+#: src/Content/Abilities.php:521
 #, php-format
 msgid "Nothing was saved: %d value has a protocol that is not allowed."
 msgid_plural "Nothing was saved: %d values have a protocol that is not allowed."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Content/Abilities.php:513
+#: src/Content/Abilities.php:523
 msgid "Under URL attributes (url, linkUrl, src, srcset, href, background image/video…) use http, https, mailto, tel, a /relative/path, #anchor or ?query; in other text values never start a value with javascript:, vbscript:, file:, blob:, filesystem:, view-source: or a data: URL."
 msgstr ""
 

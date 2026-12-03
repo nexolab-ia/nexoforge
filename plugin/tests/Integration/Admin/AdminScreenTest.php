@@ -312,6 +312,10 @@ final class AdminScreenTest extends WP_UnitTestCase {
 		$this->assertSame( $endpoint, $desktop['code'] );
 		$this->assertStringContainsString( 'https://claude.ai/api/mcp/auth_callback', $all );
 		$this->assertTrue( $desktop['verified'] );
+		$this->assertFalse( $guides['chatgpt']['verified'], 'S13.3: ChatGPT stays a template until tried in the real UI' );
+		$this->assertSame( '', $desktop['alt_code'], 'S13.3: no key alternative while the key in the URL is off' );
+		$this->assertSame( '', $desktop['alt_intro'] );
+		$this->assertSame( '', $guides['chatgpt']['alt_code'] );
 
 		$this->assertSame( 'claude mcp add --transport http nexoforge ' . $endpoint, $guides['claude-code']['code'] );
 		$this->assertStringContainsString( '/mcp', $guides['claude-code']['intro'] . $guides['claude-code']['note'] );
@@ -324,6 +328,39 @@ final class AdminScreenTest extends WP_UnitTestCase {
 		foreach ( $guides as $guide ) {
 			$this->assertStringStartsWith( 'https://', $guide['docs'] );
 		}
+	}
+
+	/** S13.3 */
+	public function test_claude_desktop_shows_the_key_url_as_the_alternative_only_when_the_url_key_is_on(): void {
+		$endpoint = Screen::endpoint();
+		$on       = array();
+		foreach ( \NexoForge\Admin\Guides::all( $endpoint, 'SECRETKEY', true ) as $guide ) {
+			$on[ $guide['id'] ] = $guide;
+		}
+		$desktop = $on['claude-desktop'];
+		$this->assertSame( $endpoint, $desktop['code'] );
+		$this->assertSame( add_query_arg( 'key', 'SECRETKEY', $endpoint ), $desktop['alt_code'] );
+		$this->assertStringContainsString( 'OAuth', $desktop['alt_intro'] );
+		$this->assertStringContainsString( 'server logs', $desktop['alt_intro'] );
+		$this->assertStringNotContainsString( 'SECRETKEY', $desktop['code'] );
+		$this->assertTrue( $desktop['verified'] );
+		$this->assertFalse( $on['chatgpt']['verified'] );
+		$this->assertSame( add_query_arg( 'key', 'SECRETKEY', $endpoint ), $on['chatgpt']['alt_code'] );
+
+		foreach ( \NexoForge\Admin\Guides::all( $endpoint, 'SECRETKEY', false ) as $guide ) {
+			if ( in_array( $guide['id'], array( 'claude-desktop', 'chatgpt' ), true ) ) {
+				$this->assertSame( '', $guide['alt_code'], $guide['id'] );
+				$this->assertSame( '', $guide['alt_intro'], $guide['id'] );
+			}
+		}
+		$placeholder = \NexoForge\Admin\Guides::all( $endpoint, '', true )[1];
+		$this->assertStringContainsString( \NexoForge\Admin\Guides::PLACEHOLDER, $placeholder['alt_code'] );
+	}
+
+	public function test_chatgpt_guide_is_flagged_as_a_template_in_the_connection_tab(): void {
+		$html = $this->render();
+		$this->assertStringContainsString( 'template, not verified', $this->guide_html( $html, 'ChatGPT' ) );
+		$this->assertStringNotContainsString( 'template, not verified', $this->guide_html( $html, 'Claude Desktop' ) );
 	}
 
 	public function test_connection_tab_explains_the_ai_user_and_warns_to_prefer_oauth(): void {
