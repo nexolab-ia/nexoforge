@@ -58,9 +58,6 @@ final class Cimd {
 	public const ALLOW_PRIVATE_FILTER = 'nexoforge_oauth_cimd_allow_private';
 	public const RESOLVE_HOST_FILTER  = 'nexoforge_oauth_cimd_resolve_host';
 
-	private const GRANT_TYPES    = array( 'authorization_code', 'refresh_token' );
-	private const RESPONSE_TYPES = array( 'code' );
-
 	/** Blocked IPv4 ranges (network, prefix length). */
 	private const BLOCKED_V4 = array(
 		array( '0.0.0.0', 8 ),
@@ -400,11 +397,14 @@ final class Cimd {
 		if ( array_key_exists( 'client_secret', $d ) || array_key_exists( 'client_secret_expires_at', $d ) ) {
 			return null;
 		}
-		foreach ( array( 'grant_types' => self::GRANT_TYPES, 'response_types' => self::RESPONSE_TYPES ) as $field => $allowed ) {
+		// Clients may declare grant or response types this server does not support (Claude's
+		// document lists the jwt-bearer grant): ignore those, but the document must at least allow
+		// the authorization code flow. Only supported grants are stored (see the return below).
+		foreach ( array( 'grant_types' => 'authorization_code', 'response_types' => 'code' ) as $field => $required ) {
 			if ( ! array_key_exists( $field, $d ) ) {
 				continue;
 			}
-			if ( ! is_array( $d[ $field ] ) || array() === $d[ $field ] || array_diff( $d[ $field ], $allowed ) ) {
+			if ( ! is_array( $d[ $field ] ) || ! array_is_list( $d[ $field ] ) || ! in_array( $required, $d[ $field ], true ) ) {
 				return null;
 			}
 		}
@@ -419,7 +419,7 @@ final class Cimd {
 		return array(
 			'name'          => $name,
 			'redirect_uris' => array_values( $uris ),
-			'grant_types'   => array_key_exists( 'grant_types', $d ) ? array_values( array_intersect( Client::DEFAULT_GRANTS, $d['grant_types'] ) ) : Client::DEFAULT_GRANTS,
+			'grant_types'   => array_key_exists( 'grant_types', $d ) ? array_values( array_intersect( Client::DEFAULT_GRANTS, array_filter( $d['grant_types'], 'is_string' ) ) ) : Client::DEFAULT_GRANTS,
 		);
 	}
 

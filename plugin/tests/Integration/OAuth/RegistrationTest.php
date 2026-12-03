@@ -154,11 +154,11 @@ final class RegistrationTest extends WP_UnitTestCase {
 			'grant password'            => array( $ok + array( 'grant_types' => array( 'password' ) ), 'invalid_client_metadata' ),
 			'grant implicit'            => array( $ok + array( 'grant_types' => array( 'implicit' ) ), 'invalid_client_metadata' ),
 			'grant client_credentials'  => array( $ok + array( 'grant_types' => array( 'client_credentials' ) ), 'invalid_client_metadata' ),
-			'grant mixed bad'           => array( $ok + array( 'grant_types' => array( 'authorization_code', 'password' ) ), 'invalid_client_metadata' ),
+			'grant refresh only'        => array( $ok + array( 'grant_types' => array( 'refresh_token' ) ), 'invalid_client_metadata' ),
+			'grant not a string'        => array( $ok + array( 'grant_types' => array( array( 'authorization_code' ) ) ), 'invalid_client_metadata' ),
 			'grant empty'               => array( $ok + array( 'grant_types' => array() ), 'invalid_client_metadata' ),
 			'grant string'              => array( $ok + array( 'grant_types' => 'authorization_code' ), 'invalid_client_metadata' ),
 			'response token'            => array( $ok + array( 'response_types' => array( 'token' ) ), 'invalid_client_metadata' ),
-			'response mixed bad'        => array( $ok + array( 'response_types' => array( 'code', 'token' ) ), 'invalid_client_metadata' ),
 			'response empty'            => array( $ok + array( 'response_types' => array() ), 'invalid_client_metadata' ),
 			'name not string'           => array( $ok + array( 'client_name' => array( 'x' ) ), 'invalid_client_metadata' ),
 		);
@@ -310,6 +310,19 @@ final class RegistrationTest extends WP_UnitTestCase {
 		$none = (array) $this->register( $this->metadata() )->get_data();
 		$this->assertSame( array( 'authorization_code' ), $none['grant_types'], 'RFC 7591 default' );
 		$this->assertSame( array( 'authorization_code' ), $repo->find_stored( $none['client_id'] )->grant_types );
+	}
+
+	public function test_unsupported_extra_grant_and_response_types_are_dropped_not_refused(): void {
+		$response = $this->register( $this->metadata( array(
+			'grant_types'    => array( 'authorization_code', 'refresh_token', 'urn:ietf:params:oauth:grant-type:jwt-bearer' ),
+			'response_types' => array( 'code', 'token' ),
+		) ) );
+
+		$this->assertSame( 201, $response->get_status() );
+		$data = (array) $response->get_data();
+		$this->assertSame( array( 'authorization_code', 'refresh_token' ), $data['grant_types'], 'response lists only what was accepted' );
+		$this->assertSame( array( 'code' ), $data['response_types'] );
+		$this->assertSame( array( 'authorization_code', 'refresh_token' ), ( new ClientRepository() )->find_stored( $data['client_id'] )->grant_types );
 	}
 
 	// -- Client address (R3-004) ---------------------------------------------------------------------

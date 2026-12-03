@@ -95,13 +95,13 @@ final class Registration {
 			if ( array_key_exists( 'token_endpoint_auth_method', $body ) && 'none' !== $body['token_endpoint_auth_method'] ) {
 				return $this->error( 'invalid_client_metadata', 'Only public clients are supported: token_endpoint_auth_method must be "none".' );
 			}
-			$grants = $this->subset( $body, 'grant_types', self::GRANT_TYPES, array( 'authorization_code' ) );
+			$grants = $this->supported( $body, 'grant_types', self::GRANT_TYPES, 'authorization_code' );
 			if ( null === $grants ) {
-				return $this->error( 'invalid_client_metadata', 'grant_types must be a non-empty subset of: ' . implode( ', ', self::GRANT_TYPES ) . '.' );
+				return $this->error( 'invalid_client_metadata', 'grant_types must be a list of strings that includes authorization_code.' );
 			}
-			$responses = $this->subset( $body, 'response_types', self::RESPONSE_TYPES, array( 'code' ) );
+			$responses = $this->supported( $body, 'response_types', self::RESPONSE_TYPES, 'code' );
 			if ( null === $responses ) {
-				return $this->error( 'invalid_client_metadata', 'response_types must be a non-empty subset of: ' . implode( ', ', self::RESPONSE_TYPES ) . '.' );
+				return $this->error( 'invalid_client_metadata', 'response_types must be a list of strings that includes code.' );
 			}
 			if ( array_key_exists( 'client_name', $body ) && ! is_string( $body['client_name'] ) ) {
 				return $this->error( 'invalid_client_metadata', 'client_name must be a string.' );
@@ -172,25 +172,23 @@ final class Registration {
 	}
 
 	/**
+	 * The supported values a client asked for. Unsupported extras (Claude declares the jwt-bearer
+	 * grant, for example) are dropped rather than refused, as RFC 7591 allows; the response then
+	 * lists only what was accepted. `$required` must be present.
+	 *
 	 * @param array<string,mixed> $body
 	 * @param list<string> $allowed
-	 * @param list<string> $default
-	 * @return list<string>|null Null when present but not a non-empty subset of `$allowed`.
+	 * @return list<string>|null Null when present but not a list of strings containing `$required`.
 	 */
-	private function subset( array $body, string $field, array $allowed, array $default ): ?array {
+	private function supported( array $body, string $field, array $allowed, string $required ): ?array {
 		if ( ! array_key_exists( $field, $body ) ) {
-			return $default;
+			return array( $required );
 		}
 		$value = $body[ $field ];
-		if ( ! is_array( $value ) || array() === $value || ! array_is_list( $value ) ) {
+		if ( ! is_array( $value ) || ! array_is_list( $value ) || array_filter( $value, static fn( $v ) => ! is_string( $v ) ) || ! in_array( $required, $value, true ) ) {
 			return null;
 		}
-		foreach ( $value as $item ) {
-			if ( ! is_string( $item ) || ! in_array( $item, $allowed, true ) ) {
-				return null;
-			}
-		}
-		return array_values( array_unique( $value ) );
+		return array_values( array_intersect( $allowed, $value ) );
 	}
 
 	/** 192 bits of randomness, URL-safe. */

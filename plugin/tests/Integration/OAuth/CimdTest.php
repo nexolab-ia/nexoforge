@@ -220,7 +220,9 @@ final class CimdTest extends WP_UnitTestCase {
 			'private key jwt'     => array( array( 'token_endpoint_auth_method' => 'private_key_jwt' ) ),
 			'auth method not str' => array( array( 'token_endpoint_auth_method' => array( 'none' ) ) ),
 			'client_secret'       => array( array( 'client_secret' => 's3cret' ) ),
-			'bad grant'           => array( array( 'grant_types' => array( 'authorization_code', 'password' ) ) ),
+			'no code grant'       => array( array( 'grant_types' => array( 'refresh_token', 'password' ) ) ),
+			'grants not list'     => array( array( 'grant_types' => 'authorization_code' ) ),
+			'empty grants'        => array( array( 'grant_types' => array() ) ),
 			'bad response type'   => array( array( 'response_types' => array( 'token' ) ) ),
 			'no redirect_uris'    => array( array( 'redirect_uris' => null ) ),
 			'empty redirect_uris' => array( array( 'redirect_uris' => array() ) ),
@@ -1092,5 +1094,19 @@ final class CimdTest extends WP_UnitTestCase {
 		$this->expire_cache( false );
 		$this->respond_with( $this->document( array( 'grant_types' => array( 'authorization_code', 'refresh_token' ) ), $other ) );
 		$this->assertSame( array( 'authorization_code', 'refresh_token' ), $this->find( $other )->grant_types, 'a refresh picks up the change' );
+	}
+
+	public function test_unsupported_extra_grant_and_response_types_are_ignored_like_claudes_document(): void {
+		// Shape of https://claude.ai/oauth/mcp-oauth-client-metadata (checked 2026-12-03).
+		$this->respond_with( $this->document( array(
+			'grant_types'    => array( 'authorization_code', 'refresh_token', 'urn:ietf:params:oauth:grant-type:jwt-bearer' ),
+			'response_types' => array( 'code', 'token' ),
+		) ) );
+
+		$client = $this->find();
+
+		$this->assertNotNull( $client, 'document with extra grant types is accepted' );
+		$this->assertSame( array( 'authorization_code', 'refresh_token' ), $client->grant_types, 'only supported grants are stored' );
+		$this->assertFalse( $client->allows_grant( 'urn:ietf:params:oauth:grant-type:jwt-bearer' ) );
 	}
 }
