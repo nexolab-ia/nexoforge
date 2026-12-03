@@ -122,11 +122,59 @@ final class AdminScreenTest extends WP_UnitTestCase {
 		} catch ( \WPDieException $e ) {
 			$this->assertTrue( true );
 		}
-		try {
-			$this->act( 'set_ai_access', array( 'enabled' => '0' ), null, 'bad' );
-		} catch ( \WPDieException $e ) {
-			$this->assertFalse( get_option( AiUser::ACCESS_OPTION, false ) );
+	}
+
+	public function test_every_action_rejects_a_bad_nonce_and_changes_nothing(): void {
+		$ai_user = ( new AiUser() )->create_ai_user();
+		$this->assertIsInt( $ai_user );
+		$key = ( new ConnectorKey() )->generate();
+
+		foreach ( array( 'generate_key', 'revoke_key', 'set_query_key', 'create_ai_user', 'set_ai_access', 'set_require_draft', 'delete_ai_user', 'restore_snapshot' ) as $name ) {
+			try {
+				$this->act( $name, array( 'enabled' => '1', 'snapshot_id' => '1' ), null, 'bad' );
+				$this->fail( $name . ' ran with a bad nonce' );
+			} catch ( \WPDieException $e ) {
+				$this->assertNotSame( '', $e->getMessage(), $name );
+			}
 		}
+
+		$this->assertTrue( ( new ConnectorKey() )->verify( $key ), 'key unchanged' );
+		$this->assertFalse( get_option( 'nexoforge_allow_query_key', false ) );
+		$this->assertFalse( get_option( AiUser::DRAFT_OPTION, false ) );
+		$this->assertSame( $ai_user, ( new AiUser() )->get_ai_user_id() );
+		$this->assertNotFalse( get_userdata( $ai_user ) );
+	}
+
+	public function test_new_key_is_never_stored_in_plaintext_and_expires_quickly(): void {
+		global $wpdb;
+		$this->act( 'generate_key' );
+
+		$name   = '_transient_nexoforge_new_key_' . $this->admin_id;
+		$stored = (string) $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $name ) );
+		$this->assertNotSame( '', $stored, 'pending key kept until displayed' );
+		$this->assertFalse( ( new ConnectorKey() )->verify( $stored ), 'pending key is not stored in plaintext' );
+		$timeout = (int) $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", '_transient_timeout_nexoforge_new_key_' . $this->admin_id ) );
+		$this->assertLessThanOrEqual( time() + 60, $timeout );
+
+		$key = $this->generate_key_via_form_render();
+		$this->assertTrue( ( new ConnectorKey() )->verify( $key ) );
+		$this->assertStringNotContainsString( $key, $stored );
+	}
+
+	public function test_tampered_pending_key_is_not_displayed(): void {
+		$this->act( 'generate_key' );
+		set_transient( 'nexoforge_new_key_' . $this->admin_id, 'not-a-valid-box', 60 );
+
+		$html = $this->render();
+
+		$this->assertSame( 0, preg_match( '#<code class="nexoforge-key">#', $html ) );
+		$this->assertFalse( get_transient( 'nexoforge_new_key_' . $this->admin_id ) );
+	}
+
+	private function generate_key_via_form_render(): string {
+		$html = $this->render();
+		$this->assertSame( 1, preg_match( '#<code class="nexoforge-key">([^<]+)</code>#', $html, $m ), 'key shown' );
+		return $m[1];
 	}
 
 	public function test_all_three_tabs_render_in_a_tab_wrapper(): void {

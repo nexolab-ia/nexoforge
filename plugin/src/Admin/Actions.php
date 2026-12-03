@@ -3,6 +3,7 @@
 namespace NexoForge\Admin;
 
 use NexoForge\Access\AiUser;
+use NexoForge\Mcp\Authenticator;
 use NexoForge\Mcp\ConnectorKey;
 use NexoForge\Snapshots\Snapshots;
 
@@ -12,8 +13,10 @@ use NexoForge\Snapshots\Snapshots;
  */
 final class Actions {
 
-	public const QUERY_KEY_OPTION = 'nexoforge_allow_query_key';
+	public const QUERY_KEY_OPTION = Authenticator::QUERY_KEY_OPTION;
 	public const KEY_TRANSIENT    = 'nexoforge_new_key_';
+	/** How long a just-generated key waits to be displayed. */
+	public const KEY_TTL = MINUTE_IN_SECONDS;
 	public const NOTICE_TRANSIENT = 'nexoforge_notice_';
 
 	private const HANDLERS = array(
@@ -40,8 +43,10 @@ final class Actions {
 	public function handle_generate_key(): void {
 		$this->guard( 'generate_key' );
 		$key = ( new ConnectorKey() )->generate();
-		// Shown once on the next render, then deleted; never stored in options or logs.
-		set_transient( self::KEY_TRANSIENT . get_current_user_id(), $key, 5 * MINUTE_IN_SECONDS );
+		// Shown once on the next render, then deleted. Until then it waits in a transient (an options
+		// row without a persistent object cache) for at most KEY_TTL, encrypted with a key derived
+		// from the site salts, so the database alone never holds the plaintext key.
+		set_transient( self::KEY_TRANSIENT . get_current_user_id(), self::seal( $key ), self::KEY_TTL );
 		$this->finish( 'generate_key', 'success', __( 'New connector key generated. Copy it now: it is shown only once. The previous key no longer works.', 'nexoforge' ) );
 	}
 
@@ -101,23 +106,44 @@ final class Actions {
 			$this->finish( 'restore_snapshot', 'error', __( 'You are not allowed to edit this content.', 'nexoforge' ) );
 		}
 
-		$status = (string) get_post_meta( $snapshot->ID, Snapshots::STATUS_META, true );
-		$type   = get_post_type_object( (string) get_post_type( $snapshot->post_parent ) );
-		if ( ! in_array( $status, array( 'draft', 'pending' ), true ) ) {
-			$can_publish = $type && current_user_can( $type->cap->publish_posts );
-			$status      = $can_publish && in_array( $status, array( 'publish', 'private' ), true ) ? $status : 'draft';
-		}
-
-		// Same sequence as the rollback ability: snapshot the current state first so this can be undone.
-		$taken = $snapshots->take( $snapshot->post_parent, 'rollback', $snapshot->ID );
-		if ( is_wp_error( $taken ) ) {
-			$this->finish( 'restore_snapshot', 'error', $taken->get_error_message() );
-		}
-		$restored = $snapshots->restore( $snapshot, $status );
-		if ( is_wp_error( $restored ) ) {
-			$this->finish( 'restore_snapshot', 'error', $restored->get_error_message() );
+		$rolled = $snapshots->rollback_to( $snapshot );
+		if ( is_wp_error( $rolled ) ) {
+			$this->finish( 'restore_snapshot', 'error', $rolled->get_error_message() );
 		}
 		$this->finish( 'restore_snapshot', 'success', __( 'Snapshot restored. The previous state was saved as a new snapshot.', 'nexoforge' ) );
+	}
+
+	/**
+	 * Encrypts a just-generated key for its short wait in a transient.
+	 */
+	public static function seal( string $key ): string {
+		$nonce = random_bytes( SODIUM_CRYPTO_SECRETBOX_NONCEBYTES );
+		return base64_encode( $nonce . sodium_crypto_secretbox( $key, $nonce, self::box_key() ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- binary ciphertext.
+	}
+
+	/**
+	 * The key sealed by seal(), or '' when the value is missing, malformed or was tampered with.
+	 *
+	 * @param mixed $sealed
+	 */
+	public static function open( $sealed ): string {
+		if ( ! is_string( $sealed ) ) {
+			return '';
+		}
+		$raw = base64_decode( $sealed, true ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- binary ciphertext.
+		if ( false === $raw || strlen( $raw ) <= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES + SODIUM_CRYPTO_SECRETBOX_MACBYTES ) {
+			return '';
+		}
+		try {
+			$key = sodium_crypto_secretbox_open( substr( $raw, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES ), substr( $raw, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES ), self::box_key() );
+		} catch ( \SodiumException $e ) {
+			return '';
+		}
+		return is_string( $key ) ? $key : '';
+	}
+
+	private static function box_key(): string {
+		return sodium_crypto_generichash( 'nexoforge-pending-key|' . wp_salt( 'auth' ), '', SODIUM_CRYPTO_SECRETBOX_KEYBYTES );
 	}
 
 	/**

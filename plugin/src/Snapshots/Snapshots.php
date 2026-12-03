@@ -130,6 +130,40 @@ final class Snapshots {
 	}
 
 	/**
+	 * The full rollback sequence shared by the MCP ability and the admin screen: pick the status
+	 * the current user may set, snapshot the current state (so the rollback can be undone), then
+	 * restore.
+	 *
+	 * @return array{id:int,downgraded:string}|WP_Error `downgraded` is the original status when
+	 *         the content had to be restored as a draft, otherwise ''.
+	 */
+	public function rollback_to( WP_Post $snapshot ) {
+		$status     = (string) get_post_meta( $snapshot->ID, self::STATUS_META, true );
+		$downgraded = '';
+		if ( ! in_array( $status, array( 'draft', 'pending' ), true ) ) {
+			$type        = get_post_type_object( (string) get_post_type( $snapshot->post_parent ) );
+			$can_publish = $type && current_user_can( $type->cap->publish_posts );
+			if ( ! $can_publish || ! in_array( $status, array( 'publish', 'private' ), true ) ) {
+				$downgraded = '' !== $status ? $status : 'unknown';
+				$status     = 'draft';
+			}
+		}
+
+		$taken = $this->take( $snapshot->post_parent, 'rollback', $snapshot->ID );
+		if ( is_wp_error( $taken ) ) {
+			return $taken;
+		}
+		$restored = $this->restore( $snapshot, $status );
+		if ( is_wp_error( $restored ) ) {
+			return $restored;
+		}
+		return array(
+			'id'         => $restored,
+			'downgraded' => $downgraded,
+		);
+	}
+
+	/**
 	 * Puts the parent post back as the snapshot recorded it. Content is written without kses
 	 * on purpose: it is a byte-exact copy of content that was already on the site, and the AI
 	 * cannot write snapshots itself.

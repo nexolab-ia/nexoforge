@@ -106,31 +106,16 @@ final class Abilities {
 			return $snapshot;
 		}
 
-		$status = (string) get_post_meta( $snapshot->ID, Snapshots::STATUS_META, true );
-		$note   = '';
-		if ( ! in_array( $status, array( 'draft', 'pending' ), true ) ) {
-			$type = get_post_type_object( (string) get_post_type( $snapshot->post_parent ) );
-			if ( 'publish' === $status && $type && current_user_can( $type->cap->publish_posts ) ) {
-				$status = 'publish';
-			} elseif ( 'private' === $status && $type && current_user_can( $type->cap->publish_posts ) ) {
-				$status = 'private';
-			} else {
-				$note   = in_array( $status, array( 'publish', 'private', 'future' ), true )
-					? __( 'The snapshot was published but the AI user can only save drafts on this site, so the content was restored as a draft.', 'nexoforge' )
-					: __( 'The snapshot was in the trash, so the content was restored as a draft.', 'nexoforge' );
-				$status = 'draft';
-			}
+		$rolled = ( new Snapshots() )->rollback_to( $snapshot );
+		if ( is_wp_error( $rolled ) ) {
+			return $rolled;
 		}
-
-		$snapshots = new Snapshots();
-		// Keep the current state so the rollback itself can be undone.
-		$taken = $snapshots->take( $snapshot->post_parent, 'rollback', $snapshot->ID );
-		if ( is_wp_error( $taken ) ) {
-			return $taken;
-		}
-		$restored = $snapshots->restore( $snapshot, $status );
-		if ( is_wp_error( $restored ) ) {
-			return $restored;
+		$restored = $rolled['id'];
+		$note     = '';
+		if ( '' !== $rolled['downgraded'] ) {
+			$note = in_array( $rolled['downgraded'], array( 'publish', 'private', 'future' ), true )
+				? __( 'The snapshot was published but the AI user can only save drafts on this site, so the content was restored as a draft.', 'nexoforge' )
+				: __( 'The snapshot was in the trash, so the content was restored as a draft.', 'nexoforge' );
 		}
 
 		$result = array(

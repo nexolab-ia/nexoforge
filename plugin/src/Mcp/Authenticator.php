@@ -12,6 +12,9 @@ use NexoForge\Access\AiUser;
  */
 final class Authenticator {
 
+	/** '1' lets the key arrive as `?key=` (off by default: URLs end up in logs). */
+	public const QUERY_KEY_OPTION = 'nexoforge_allow_query_key';
+
 	/**
 	 * @return true|\WP_Error
 	 */
@@ -72,7 +75,7 @@ final class Authenticator {
 			return $header;
 		}
 
-		return '1' === (string) get_option( 'nexoforge_allow_query_key', '0' ) ? $this->query_key( $request ) : '';
+		return '1' === (string) get_option( self::QUERY_KEY_OPTION, '0' ) ? $this->query_key( $request ) : '';
 	}
 
 	private function query_key( \WP_REST_Request $request ): string {

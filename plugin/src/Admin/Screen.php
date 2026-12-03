@@ -125,9 +125,9 @@ final class Screen {
 		$user_id   = get_current_user_id();
 
 		// Read once, then delete: the plaintext key is never shown again.
-		$new_key = get_transient( Actions::KEY_TRANSIENT . $user_id );
-		$new_key = is_string( $new_key ) ? $new_key : '';
-		if ( '' !== $new_key ) {
+		$pending = get_transient( Actions::KEY_TRANSIENT . $user_id );
+		$new_key = Actions::open( $pending );
+		if ( false !== $pending ) {
 			delete_transient( Actions::KEY_TRANSIENT . $user_id );
 		}
 		$url_keys = '1' === (string) get_option( Actions::QUERY_KEY_OPTION, '0' );
