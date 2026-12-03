@@ -56,6 +56,7 @@ final class Proposals {
 	public function register(): void {
 		add_action( 'init', array( $this, 'register_post_type' ) );
 		( new Abilities() )->register();
+		( new Preview() )->register();
 	}
 
 	public function register_post_type(): void {
@@ -276,6 +277,7 @@ final class Proposals {
 			'operation'   => $data['operation'],
 			'type'        => $data['type'],
 			'summary'     => $this->summary( $data ),
+			'preview_url' => Preview::open_url( $id ),
 			'message'     => sprintf(
 				/* translators: %d: proposal ID. */
 				__( 'Saved as proposal #%1$d. Nothing was changed on the site: a person must review and approve it first. Tell the user that proposal #%1$d is waiting for approval; list-proposals shows its status and any comment from the reviewer.', 'nexoforge' ),
@@ -342,7 +344,7 @@ final class Proposals {
 	 *
 	 * @return mixed
 	 */
-	private static function without_kses( callable $callback ) {
+	public static function without_kses( callable $callback ) {
 		$had = false !== has_filter( 'content_save_pre', 'wp_filter_post_kses' );
 		if ( $had ) {
 			kses_remove_filters();

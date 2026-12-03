@@ -6,6 +6,7 @@ use NexoForge\Access\AiUser;
 use NexoForge\Access\WriteMode;
 use NexoForge\Content\ContentPipeline;
 use NexoForge\Content\PreparedContent;
+use NexoForge\Proposals\Preview;
 use NexoForge\Proposals\Proposals;
 use NexoForge\Snapshots\Snapshots;
 use NexoForge\Tests\Integration\Mcp\McpClient;
@@ -76,7 +77,8 @@ final class ProposalModeToolsTest extends WP_UnitTestCase {
 
 		$result = $this->tool_ok( 'nexoforge-create-content', array( 'type' => 'page', 'title' => 'Landing', 'status' => 'draft', 'tree' => self::tree(), 'reason' => 'Asked by the client' ) );
 
-		$this->assertSame( array( 'proposal_id', 'status', 'target', 'operation', 'type', 'summary', 'message' ), array_keys( $result ) );
+		$this->assertSame( array( 'proposal_id', 'status', 'target', 'operation', 'type', 'summary', 'preview_url', 'message' ), array_keys( $result ) );
+		$this->assertSame( \NexoForge\Proposals\Preview::open_url( $result['proposal_id'] ), $result['preview_url'] );
 		$this->assertSame( 'pending', $result['status'] );
 		$this->assertSame( 'create', $result['operation'] );
 		$this->assertSame( 0, $result['target'] );
@@ -383,4 +385,39 @@ final class ProposalModeToolsTest extends WP_UnitTestCase {
 		$this->assertNotContains( $id, array_column( $list['items'], 'id' ) );
 		$this->assertNotSame( '', $this->tool_failure( 'nexoforge-get-content', array( 'id' => $id ) ) );
 	}
+	/** @group divi */
+	public function test_every_proposal_result_carries_the_reviewer_link(): void {
+		$page   = $this->human_page();
+		$update = $this->tool_ok( 'nexoforge-update-content', array( 'id' => $page->ID, 'tree' => self::tree( '<p>AI</p>' ) ) );
+		$delete = $this->tool_ok( 'nexoforge-delete-content', array( 'id' => $page->ID ) );
+
+		foreach ( array( $update, $delete ) as $result ) {
+			$this->assertSame( admin_url( 'admin-post.php' ) . '?action=nexoforge_preview&proposal=' . $result['proposal_id'], $result['preview_url'] );
+		}
+	}
+
+	/** @group divi */
+	public function test_get_proposal_returns_the_preview_link_and_the_structured_change_summary(): void {
+		$page = $this->human_page();
+		$id   = $this->tool_ok( 'nexoforge-update-content', array( 'id' => $page->ID, 'tree' => self::tree( '<p>Changed by the AI</p>' ) ) )['proposal_id'];
+		$new  = $this->tool_ok( 'nexoforge-create-content', array( 'type' => 'page', 'title' => 'Brand new', 'tree' => self::tree( '<p>New</p>' ) ) )['proposal_id'];
+		$del  = $this->tool_ok( 'nexoforge-delete-content', array( 'id' => $page->ID ) )['proposal_id'];
+
+		$one = $this->tool_ok( 'nexoforge-get-proposal', array( 'id' => $id ) );
+
+		$this->assertSame( Preview::open_url( $id ), $one['preview_url'] );
+		$this->assertSame( array( 'added' => 0, 'removed' => 0, 'changed' => 1, 'moved' => 0 ), $one['summary']['counts'] );
+		$this->assertSame( 0, $one['summary']['omitted'] );
+		$this->assertFalse( $one['summary']['approximate'] );
+		$change = $one['summary']['changes'][0];
+		$this->assertSame( array( 'changed', 'divi/text' ), array( $change['kind'], $change['module'] ) );
+		$this->assertSame( array( 'text', 'Changed by the AI' ), array( $change['changes'][0]['attribute'], $change['changes'][0]['after'] ) );
+		$this->assertStringContainsString( 'Human text', $change['changes'][0]['before'] );
+		$this->assertSame( 1, $this->tool_ok( 'nexoforge-get-proposal', array( 'id' => $new ) )['summary']['counts']['added'] );
+		$this->assertNull( $this->tool_ok( 'nexoforge-get-proposal', array( 'id' => $del ) )['summary'] );
+		( new Proposals() )->set_status( $new, 'rejected' );
+		$this->assertNull( $this->tool_ok( 'nexoforge-get-proposal', array( 'id' => $new ) )['preview_url'], 'a rejected new page has nothing left to preview' );
+		$this->assertArrayNotHasKey( 'summary', $this->tool_ok( 'nexoforge-list-proposals' )['proposals'][0], 'the list stays small' );
+	}
+
 }
