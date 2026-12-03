@@ -593,6 +593,18 @@ final class ContentToolsTest extends WP_UnitTestCase {
 		}
 	}
 
+	public function test_zero_padded_and_semicolon_less_numeric_references_cannot_hide_a_scheme(): void {
+		$values = array( 'javascript&#0000000000058;alert(1)', "java&#0000000009;script:alert(1)", 'javascript&#58alert(1)', 'javascript&#x3aalert(1)', 'javascript&#X00003A;alert(1)', 'jav&#x0000000000061;script:alert(1)' );
+		foreach ( array( 'linkUrl', 'srcset', 'title' ) as $key ) {
+			foreach ( $values as $value ) {
+				$out = \NexoForge\Content\TreeSerializer::sanitize( array( array( 'name' => 'divi/text', 'attrs' => array( $key => $value ) ) ), false )[0]['attrs'][ $key ];
+				// What a browser would see: numeric references decoded (with or without ";"), tabs dropped.
+				$seen = preg_replace( '/[\t\r\n\0]/', '', preg_replace_callback( '/&#(?:x0*([0-9a-f]+)|0*([0-9]+));?/i', static fn( $m ) => chr( '' !== $m[1] ? hexdec( $m[1] ) : (int) $m[2] ), $out ) );
+				$this->assertDoesNotMatchRegularExpression( '/^\s*javascript:/i', (string) $seen, "$key $value" );
+			}
+		}
+	}
+
 	public function test_stacked_schemes_beyond_the_round_limit_are_cleared_not_left_live(): void {
 		$stacked = str_repeat( 'javascript:', 11 ) . 'alert(1)';
 		foreach ( array( 'linkUrl' => $stacked, 'src' => $stacked, 'srcset' => $stacked . ' 1x', 'title' => $stacked ) as $key => $value ) {

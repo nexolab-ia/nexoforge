@@ -322,7 +322,16 @@ final class TreeSerializer {
 			$name   = '';
 			for ( $i = 0; $i < $length; $i++ ) {
 				$step = $body[ $i ];
-				if ( '&' === $step ) {
+				if ( '&' === $step && preg_match( '/\G&#(?:[xX]0*([0-9a-fA-F]{1,6})|0*([0-9]{1,7}));?/', $body, $num, 0, $i ) ) {
+					// Numeric references as browsers read them: any number of leading zeros, ";"
+					// optional ("&#0000058;", "&#58", "&#x00003A"). Each is consumed once: linear.
+					$code = '' !== $num[1] ? hexdec( $num[1] ) : (int) $num[2];
+					if ( $code < 1 || $code > 127 ) {
+						break;
+					}
+					$step = chr( (int) $code );
+					$i   += strlen( $num[0] ) - 1;
+				} elseif ( '&' === $step ) {
 					$end = strpos( $body, ';', $i );
 					if ( false === $end || $end - $i > 12 ) {
 						break;
