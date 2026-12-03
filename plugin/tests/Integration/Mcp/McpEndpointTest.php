@@ -10,78 +10,16 @@ use WP_UnitTestCase;
 
 final class McpEndpointTest extends WP_UnitTestCase {
 
-	private int $ai_id = 0;
+	use McpClient;
 
 	public function set_up(): void {
 		parent::set_up();
-		// The bundled adapter logs a one-off "bundled dependency" deprecation the first time it
-		// initialises; the test harness turns that into a failure, so mark the adapter as loaded.
-		if ( ! defined( 'WP_MCP_VERSION' ) ) {
-			define( 'WP_MCP_VERSION', \WP\MCP\Core\McpAdapter::VERSION );
-		}
-		( new Role() )->ensure();
-		delete_option( AiUser::ACCESS_OPTION );
-		delete_option( AiUser::DRAFT_OPTION );
-		( new ConnectorKey() )->revoke();
-		$this->ai_id = ( new AiUser() )->create_ai_user();
-
-		// The adapter initialises once per process; let every test build its own server and routes.
-		foreach ( array( 'initialized' => false, 'servers' => null ) as $prop => $value ) {
-			$ref = new \ReflectionProperty( \WP\MCP\Core\McpAdapter::class, $prop );
-			$ref->setAccessible( true );
-			if ( 'servers' === $prop ) {
-				$ref->setValue( \WP\MCP\Core\McpAdapter::instance(), array() );
-			} else {
-				$ref->setValue( null, $value );
-			}
-		}
+		$this->set_up_mcp();
 	}
 
 	public function tear_down(): void {
 		wp_set_current_user( 0 );
 		parent::tear_down();
-	}
-
-	/**
-	 * @param array<string,string> $headers
-	 * @param array<string,string> $query
-	 */
-	private function rpc( string $method, array $params = array(), array $headers = array(), array $query = array(), int $id = 1, string $route = '/nexoforge/mcp' ): \WP_REST_Response {
-		$request = new WP_REST_Request( 'POST', $route );
-		$request->set_header( 'Content-Type', 'application/json' );
-		foreach ( $headers as $name => $value ) {
-			$request->set_header( $name, $value );
-		}
-		$request->set_query_params( $query );
-		$request->set_body( (string) wp_json_encode( array_filter( array(
-			'jsonrpc' => '2.0',
-			'id'      => $id,
-			'method'  => $method,
-			'params'  => $params ? $params : null,
-		), static fn( $v ) => null !== $v ) ) );
-		return rest_get_server()->dispatch( $request );
-	}
-
-	/** @return array<string,mixed> JSON-RPC payload as a plain array. */
-	private function payload( \WP_REST_Response $response ): array {
-		return json_decode( (string) wp_json_encode( $response->get_data() ), true );
-	}
-
-	private function initialize( array $headers = array(), array $query = array() ): \WP_REST_Response {
-		return $this->rpc(
-			'initialize',
-			array(
-				'protocolVersion' => '2025-11-25',
-				'capabilities'    => new \stdClass(),
-				'clientInfo'      => array( 'name' => 'phpunit', 'version' => '1' ),
-			),
-			$headers,
-			$query
-		);
-	}
-
-	private function bearer( string $key ): array {
-		return array( 'Authorization' => 'Bearer ' . $key );
 	}
 
 	public function test_no_key_is_401(): void {
@@ -211,6 +149,48 @@ final class McpEndpointTest extends WP_UnitTestCase {
 		$this->assertTrue( $ability->check_permissions() );
 		wp_set_current_user( 0 );
 		$this->assertNotTrue( $ability->check_permissions() );
+	}
+
+	public function test_valid_session_id_without_key_is_401(): void {
+		$key  = ( new ConnectorKey() )->generate();
+		$init = $this->initialize( $this->bearer( $key ) );
+		$sid  = $init->get_headers()['Mcp-Session-Id'] ?? '';
+		$this->assertNotSame( '', $sid );
+		wp_set_current_user( 0 );
+
+		$response = $this->rpc( 'tools/list', array(), array( 'Mcp-Session-Id' => $sid ), array(), 2 );
+
+		$this->assertSame( 401, $response->get_status() );
+	}
+
+	public function test_access_off_with_wrong_key_is_401_not_403(): void {
+		( new ConnectorKey() )->generate();
+		update_option( AiUser::ACCESS_OPTION, '0' );
+
+		$this->assertSame( 401, $this->initialize( $this->bearer( 'nope' ) )->get_status() );
+	}
+
+	public function test_revoking_the_last_key_returns_401(): void {
+		$connector = new ConnectorKey();
+		$key       = $connector->generate();
+		$this->assertSame( 200, $this->initialize( $this->bearer( $key ) )->get_status() );
+		$connector->revoke();
+
+		$this->assertSame( 401, $this->initialize( $this->bearer( $key ) )->get_status() );
+	}
+
+	public function test_admin_cookie_with_valid_key_still_runs_as_ai_user(): void {
+		$key = ( new ConnectorKey() )->generate();
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$headers = $this->bearer( $key );
+		$init    = $this->initialize( $headers );
+		$this->assertSame( 200, $init->get_status() );
+		$headers['Mcp-Session-Id'] = $init->get_headers()['Mcp-Session-Id'] ?? '';
+
+		$call = $this->payload( $this->rpc( 'tools/call', array( 'name' => 'nexoforge-get-site-info', 'arguments' => new \stdClass() ), $headers, array(), 3 ) );
+
+		$info = $call['result']['structuredContent'] ?? json_decode( $call['result']['content'][0]['text'], true );
+		$this->assertSame( 'nexoforge-ai', $info['current_user_login'] );
 	}
 
 	public function test_x_nexoforge_key_header_initializes(): void {

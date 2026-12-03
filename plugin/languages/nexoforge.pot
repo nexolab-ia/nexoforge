@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-03T02:05:59+00:00\n"
+"POT-Creation-Date: 2026-12-03T02:14:18+00:00\n"
 "Project-Id-Version: NexoForge – AI connector for Divi 5 0.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nexoforge\n"
 "X-Domain: nexoforge\n"
@@ -49,6 +49,44 @@ msgstr ""
 msgid "The AI user could not be deleted."
 msgstr ""
 
+#: src/Divi/Abilities.php:20
+msgid "Get design system"
+msgstr ""
+
+#: src/Divi/Abilities.php:21
+msgid "Returns the site design system: global colors, global variables (fonts, numbers, colors, gradients, …) and module/group presets. Use these IDs and values instead of hard-coding styles."
+msgstr ""
+
+#: src/Divi/Abilities.php:26
+msgid "List Divi modules"
+msgstr ""
+
+#: src/Divi/Abilities.php:27
+msgid "Lists every core Divi 5 module (name such as divi/text, title, description, category and allowed child modules)."
+msgstr ""
+
+#: src/Divi/Abilities.php:36
+msgid "Get module schema"
+msgstr ""
+
+#: src/Divi/Abilities.php:37
+msgid "Returns a compact schema for one Divi 5 module: content field paths, available design options and default attrs."
+msgstr ""
+
+#: src/Divi/Abilities.php:45
+msgid "Module name, e.g. divi/text."
+msgstr ""
+
+#. translators: %s: Divi module name such as divi/text.
+#: src/Divi/Gateway.php:150
+#, php-format
+msgid "Unknown Divi module \"%s\". Call nexoforge-list-modules to see the available names."
+msgstr ""
+
+#: src/Divi/Gateway.php:173
+msgid "The Divi 5 APIs NexoForge needs are not available. Make sure the Divi 5 theme is active."
+msgstr ""
+
 #: src/Mcp/Authenticator.php:24
 msgid "Missing or invalid connector key."
 msgstr ""
@@ -77,6 +115,6 @@ msgstr ""
 msgid "Returns basic information about the site: name, URL, WordPress, Divi and NexoForge versions, and the user the AI is acting as."
 msgstr ""
 
-#: src/Plugin.php:58
+#: src/Plugin.php:60
 msgid "NexoForge needs the Divi 5 theme (or a child theme of it) to be active."
 msgstr ""

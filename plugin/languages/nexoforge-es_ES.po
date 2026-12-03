@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: \n"
 "Last-Translator: \n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-03T02:06:00+00:00\n"
+"PO-Revision-Date: 2026-12-03T02:14:19+00:00\n"
 "POT-Creation-Date: 2026-12-03T01:51:12+00:00\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Project-Id-Version: NexoForge 0.1.0\n"
@@ -48,6 +48,44 @@ msgstr "Elige un usuario existente, distinto del usuario de IA, para recibir su 
 msgid "The AI user could not be deleted."
 msgstr "No se pudo eliminar el usuario de IA."
 
+#: src/Divi/Abilities.php:20
+msgid "Get design system"
+msgstr "Obtener el sistema de diseño"
+
+#: src/Divi/Abilities.php:21
+msgid "Returns the site design system: global colors, global variables (fonts, numbers, colors, gradients, …) and module/group presets. Use these IDs and values instead of hard-coding styles."
+msgstr "Devuelve el sistema de diseño del sitio: colores globales, variables globales (fuentes, números, colores, degradados, …) y presets de módulos y grupos. Usa estos IDs y valores en lugar de escribir estilos fijos."
+
+#: src/Divi/Abilities.php:26
+msgid "List Divi modules"
+msgstr "Listar módulos de Divi"
+
+#: src/Divi/Abilities.php:27
+msgid "Lists every core Divi 5 module (name such as divi/text, title, description, category and allowed child modules)."
+msgstr "Lista todos los módulos principales de Divi 5 (nombre como divi/text, título, descripción, categoría y módulos hijos permitidos)."
+
+#: src/Divi/Abilities.php:36
+msgid "Get module schema"
+msgstr "Obtener el esquema de un módulo"
+
+#: src/Divi/Abilities.php:37
+msgid "Returns a compact schema for one Divi 5 module: content field paths, available design options and default attrs."
+msgstr "Devuelve un esquema compacto de un módulo de Divi 5: rutas de los campos de contenido, opciones de diseño disponibles y atributos por defecto."
+
+#: src/Divi/Abilities.php:45
+msgid "Module name, e.g. divi/text."
+msgstr "Nombre del módulo, p. ej. divi/text."
+
+#. translators: %s: Divi module name such as divi/text.
+#: src/Divi/Gateway.php:150
+#, php-format
+msgid "Unknown Divi module \"%s\". Call nexoforge-list-modules to see the available names."
+msgstr "Módulo de Divi desconocido «%s». Llama a nexoforge-list-modules para ver los nombres disponibles."
+
+#: src/Divi/Gateway.php:173
+msgid "The Divi 5 APIs NexoForge needs are not available. Make sure the Divi 5 theme is active."
+msgstr "Las APIs de Divi 5 que NexoForge necesita no están disponibles. Asegúrate de que el tema Divi 5 esté activo."
+
 #: src/Mcp/Authenticator.php:24
 msgid "Missing or invalid connector key."
 msgstr "Falta la clave del conector o no es válida."
@@ -76,6 +114,6 @@ msgstr "Obtener información del sitio"
 msgid "Returns basic information about the site: name, URL, WordPress, Divi and NexoForge versions, and the user the AI is acting as."
 msgstr "Devuelve información básica del sitio: nombre, URL, versiones de WordPress, Divi y NexoForge, y el usuario con el que actúa la IA."
 
-#: src/Plugin.php:58
+#: src/Plugin.php:60
 msgid "NexoForge needs the Divi 5 theme (or a child theme of it) to be active."
 msgstr "NexoForge necesita que el tema Divi 5 (o un tema hijo de Divi 5) esté activo."
