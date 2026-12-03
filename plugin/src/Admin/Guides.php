@@ -74,8 +74,10 @@ final class Guides {
 			array(
 				'id'        => 'cursor',
 				'title'     => __( 'Cursor / generic MCP client (JSON)', 'nexoforge' ),
-				'intro'     => __( 'Add this to .cursor/mcp.json (or the MCP settings of your client) with the connector key:', 'nexoforge' ),
-				'code'      => $json(
+				'intro'     => __( 'Add this to .cursor/mcp.json (or the MCP settings of your client) with the URL alone and sign in with WordPress (OAuth) when the client asks:', 'nexoforge' ),
+				'code'      => $json( array( 'mcpServers' => array( 'nexoforge' => array( 'url' => $endpoint ) ) ) ),
+				'alt_intro' => __( 'Alternative without signing in, with the connector key (for clients without OAuth support for remote servers):', 'nexoforge' ),
+				'alt_code'  => $json(
 					array(
 						'mcpServers' => array(
 							'nexoforge' => array(
@@ -85,8 +87,6 @@ final class Guides {
 						),
 					)
 				),
-				'alt_intro' => __( 'If your client supports OAuth for remote servers, use the URL alone and sign in with WordPress when it asks:', 'nexoforge' ),
-				'alt_code'  => $json( array( 'mcpServers' => array( 'nexoforge' => array( 'url' => $endpoint ) ) ) ),
 				'note'      => __( 'Cursor documents OAuth with dynamic client registration for remote servers; the OAuth variant above was not tested with every client version.', 'nexoforge' ),
 				'verified'  => true,
 				'docs'      => 'https://cursor.com/docs/context/mcp',

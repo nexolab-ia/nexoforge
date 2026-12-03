@@ -13,7 +13,9 @@ use NexoForge\Mcp\Server;
  * Public clients only: `token_endpoint_auth_method` is "none" (the default), grant types are a
  * subset of authorization_code / refresh_token and response types a subset of code. The endpoint
  * is unauthenticated by design, so it is rate limited per IP and the number of registered clients
- * that never got a token is capped (the oldest are evicted to make room); those are purged after 24 hours
+ * that never got a token is capped (the oldest are evicted to make room, but never one younger than
+ * ClientRepository::EVICTION_MIN_AGE or with an outstanding authorization code: when none can be evicted the
+ * answer is 503 temporarily_unavailable + Retry-After); those are purged after 24 hours
  * (ClientRepository::purge_unused_dcr). Each attempt (accepted or not) counts against the per-IP limit.
  * The address is ClientIp::resolve(): REMOTE_ADDR, or CF-Connecting-IP behind Cloudflare; behind any
  * other reverse proxy that does not restore the client address, all callers share one budget unless
@@ -26,6 +28,7 @@ final class Registration {
 	public const IP_WINDOW    = HOUR_IN_SECONDS;
 	public const UNUSED_CAP   = 200;
 	public const NAME_MAX     = 100;
+	public const RETRY_AFTER  = 60;
 	public const MAX_REDIRECT_URIS = 10;
 
 	private const GRANT_TYPES    = array( 'authorization_code', 'refresh_token' );
@@ -114,7 +117,13 @@ final class Registration {
 			$repo   = new ClientRepository();
 			$unused = $repo->count_unused( 'dcr' );
 			if ( $unused >= self::UNUSED_CAP ) {
-				$repo->evict_oldest_unused_dcr( $unused - self::UNUSED_CAP + 1 );
+				$evicted = $repo->evict_oldest_unused_dcr( $unused - self::UNUSED_CAP + 1 );
+				if ( $unused - $evicted >= self::UNUSED_CAP ) {
+					// Everything left is young or mid sign-in: refuse rather than break somebody's flow.
+					$response = $this->error( 'temporarily_unavailable', 'Too many registrations are in progress. Try again later.', 503 );
+					$response->header( 'Retry-After', (string) self::RETRY_AFTER );
+					return $response;
+				}
 			}
 
 			$client = $repo->create( self::new_client_id(), $name, $uris, 'dcr', $grants );

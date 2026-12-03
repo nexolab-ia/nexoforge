@@ -601,7 +601,7 @@ final class CimdTest extends WP_UnitTestCase {
 		$code = $this->get_code( $pkce['challenge'], $over + array( 'scope' => 'nexoforge offline_access' ) );
 		$this->assertCount( 1, $this->calls );
 
-		$this->expire_cache( true ); // Long past freshness AND the hard bound; a fetch would now be needed.
+		$this->expire_cache( false ); // Past freshness (a fetch would be needed) but inside the hard bound.
 		wp_set_current_user( 0 );
 		$data = $this->exchange( $code, $pkce['verifier'], $over );
 		$this->assertArrayHasKey( 'refresh_token', $data, (string) wp_json_encode( $data ) );
@@ -688,6 +688,71 @@ final class CimdTest extends WP_UnitTestCase {
 	}
 
 	// -- R1-004 / R3-006 / R4-002: the real resolution path and the pin -----------------------------------
+
+	public function test_the_token_endpoint_refuses_a_stored_cimd_client_past_its_hard_bound_without_fetching(): void {
+		$this->respond_with( $this->document() );
+		$pkce = $this->pkce();
+		$over = array( 'client_id' => self::URL, 'redirect_uri' => 'https://app.example/callback' );
+		$code = $this->get_code( $pkce['challenge'], $over + array( 'scope' => 'nexoforge offline_access' ) );
+		$data = $this->exchange( $code, $pkce['verifier'], $over );
+		$this->assertArrayHasKey( 'refresh_token', $data );
+		$pkce2 = $this->pkce();
+		$code2 = $this->get_code( $pkce2['challenge'], $over + array( 'scope' => 'nexoforge offline_access' ) );
+		$this->assertCount( 1, $this->calls );
+
+		$this->expire_cache( true );
+		wp_set_current_user( 0 );
+		$exchange = $this->token_request( array(
+			'grant_type' => 'authorization_code', 'code' => $code2, 'client_id' => self::URL,
+			'redirect_uri' => 'https://app.example/callback', 'code_verifier' => $pkce2['verifier'],
+		) );
+		$this->assertSame( 401, $exchange->get_status() );
+		$this->assertSame( 'invalid_client', $exchange->get_data()['error'] );
+		$refresh = $this->token_request( array( 'grant_type' => 'refresh_token', 'refresh_token' => $data['refresh_token'], 'client_id' => self::URL ) );
+		$this->assertSame( 401, $refresh->get_status() );
+		$this->assertSame( 'invalid_client', $refresh->get_data()['error'] );
+		$this->assertCount( 1, $this->calls, 'no fetch from the token endpoint' );
+	}
+
+	public function test_removing_a_cimd_client_revokes_its_tokens(): void {
+		$this->respond_with( $this->document() );
+		$pkce = $this->pkce();
+		$over = array( 'client_id' => self::URL, 'redirect_uri' => 'https://app.example/callback' );
+		$code = $this->get_code( $pkce['challenge'], $over + array( 'scope' => 'nexoforge offline_access' ) );
+		$this->assertArrayHasKey( 'access_token', $this->exchange( $code, $pkce['verifier'], $over ) );
+		$this->assertNotEmpty( $this->rows( "client_id = '" . self::URL . "' AND revoked = 0" ) );
+
+		$this->expire_cache( false );
+		$this->respond_with( $this->document(), array(), 404 );
+		$this->assertNull( $this->find(), 'refresh removes the client' );
+		$this->assertSame( array(), $this->rows( "client_id = '" . self::URL . "' AND revoked = 0" ), 'refresh removal revoked the tokens' );
+	}
+
+	public function test_the_purge_revokes_the_tokens_of_the_cimd_clients_it_removes(): void {
+		$this->respond_with( $this->document() );
+		$this->find();
+		( new \NexoForge\OAuth\TokenStore() )->issue( 'access', array( 'client_id' => self::URL, 'family_id' => 'fam', 'resource' => 'r', 'scope' => 'nexoforge', 'user_id' => $this->admin_id ), 100 );
+		$this->expire_cache( true );
+		Cimd::purge();
+		$this->assertNull( $this->stored() );
+		$this->assertSame( array(), $this->rows( "client_id = '" . self::URL . "' AND revoked = 0" ) );
+	}
+
+	public function test_the_dns_seams_are_a_test_only_switch(): void {
+		// In the test run the constant is defined by tests/bootstrap.php: seams work.
+		$this->assertTrue( defined( 'NEXOFORGE_TESTING' ) );
+		Cimd::seam( 'dns_get_record', static fn() => array() );
+		Cimd::reset_seams();
+
+		// Without the constant (a production request) the same call must not change anything.
+		$autoload = dirname( __DIR__, 3 ) . '/vendor/autoload.php';
+		$script   = 'require ' . var_export( $autoload, true ) . ';'
+			. 'try { \NexoForge\OAuth\Cimd::seam( "dns_get_record", static fn() => array( array( "ip" => "10.0.0.1" ) ) ); echo "ACCEPTED"; }'
+			. 'catch ( \Throwable $e ) { echo "REFUSED"; }'
+			. 'echo "|" . ( defined( "NEXOFORGE_TESTING" ) ? "defined" : "undefined" );';
+		$output = (string) shell_exec( escapeshellarg( PHP_BINARY ) . ' -d display_errors=0 -r ' . escapeshellarg( $script ) . ' 2>&1' );
+		$this->assertStringStartsWith( 'REFUSED|undefined', $output );
+	}
 
 	private function use_real_resolver(): void {
 		remove_filter( 'nexoforge_oauth_cimd_resolve_host', array( $this, 'fake_dns' ), 10 );

@@ -279,6 +279,19 @@ final class AdminScreenTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( '--header &quot;Authorization: Bearer &lt;YOUR_KEY&gt;&quot;', $html );
 	}
 
+	public function test_every_guide_leads_with_oauth_and_offers_the_key_as_the_alternative(): void {
+		$endpoint = Screen::endpoint();
+		foreach ( \NexoForge\Admin\Guides::all( $endpoint, 'SECRETKEY', false ) as $guide ) {
+			$this->assertStringNotContainsString( 'SECRETKEY', $guide['code'], $guide['id'] . ': the main variant is OAuth, without the key' );
+			if ( '' !== $guide['alt_code'] ) {
+				$this->assertStringContainsString( 'SECRETKEY', $guide['alt_code'], $guide['id'] );
+			}
+		}
+		$cursor = array_values( array_filter( \NexoForge\Admin\Guides::all( $endpoint, 'SECRETKEY', false ), static fn( $g ) => 'cursor' === $g['id'] ) )[0];
+		$this->assertStringContainsString( 'OAuth', $cursor['intro'] );
+		$this->assertStringContainsString( 'connector key', $cursor['alt_intro'] );
+	}
+
 	public function test_guides_use_oauth_and_never_say_coming(): void {
 		$endpoint = Screen::endpoint();
 		$guides   = array();

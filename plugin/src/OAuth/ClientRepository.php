@@ -28,6 +28,9 @@ final class ClientRepository {
 	/** DCR clients that never got a token are removed after this long. */
 	public const UNUSED_DCR_TTL = DAY_IN_SECONDS;
 
+	/** A DCR client younger than this is never evicted (its user may still be on the consent page). */
+	public const EVICTION_MIN_AGE = 15 * MINUTE_IN_SECONDS;
+
 	/** Filter: private-use URI schemes without a dot that may be registered (reverse-DNS ones never need listing). */
 	public const ALLOWED_SCHEMES_FILTER = 'nexoforge_oauth_allowed_redirect_schemes';
 
@@ -126,21 +129,41 @@ final class ClientRepository {
 	}
 
 	/**
-	 * Deletes the `$count` oldest DCR clients that never got a token (registration is open, so when
-	 * the cap is reached the newest registration wins over the stalest one instead of being refused).
-	 * Served by the (source, last_used, created_at) index.
+	 * Deletes up to `$count` of the oldest DCR clients that never got a token (registration is open,
+	 * so when the cap is reached the newest registration wins over the stalest one instead of being
+	 * refused). A client that may be mid sign-in is never evicted: younger than EVICTION_MIN_AGE, or
+	 * with an outstanding (unused, unrevoked, unexpired) authorization code. Tokens of the evicted
+	 * clients are revoked with them.
+	 *
+	 * @return int How many clients were evicted (possibly fewer than `$count`).
 	 */
-	public function evict_oldest_unused_dcr( int $count ): void {
+	public function evict_oldest_unused_dcr( int $count ): int {
 		global $wpdb;
-		if ( $count > 0 ) {
-			$wpdb->query( $wpdb->prepare( 'DELETE FROM ' . Schema::clients_table() . " WHERE source = 'dcr' AND last_used IS NULL ORDER BY created_at ASC, client_id ASC LIMIT %d", $count ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		if ( $count <= 0 ) {
+			return 0;
 		}
+		$ids = (array) $wpdb->get_col( $wpdb->prepare( // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+			'SELECT c.client_id FROM ' . Schema::clients_table() . ' c WHERE c.source = \'dcr\' AND c.last_used IS NULL AND c.created_at <= %d'
+			. ' AND NOT EXISTS ( SELECT 1 FROM ' . Schema::tokens_table() . ' t WHERE t.client_id = c.client_id AND t.type = %s AND t.used = 0 AND t.revoked = 0 AND t.expires_at >= %d )'
+			. ' ORDER BY c.created_at ASC, c.client_id ASC LIMIT %d',
+			time() - self::EVICTION_MIN_AGE,
+			TokenStore::CODE,
+			time(),
+			$count
+		) );
+		foreach ( $ids as $id ) {
+			$this->delete( (string) $id );
+		}
+		return count( $ids );
 	}
 
 	/** Daily cron: DCR clients that never got a token and are older than UNUSED_DCR_TTL. */
 	public function purge_unused_dcr(): void {
 		global $wpdb;
-		$wpdb->query( $wpdb->prepare( 'DELETE FROM ' . Schema::clients_table() . " WHERE source = 'dcr' AND last_used IS NULL AND created_at < %d", time() - self::UNUSED_DCR_TTL ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		$ids = (array) $wpdb->get_col( $wpdb->prepare( 'SELECT client_id FROM ' . Schema::clients_table() . " WHERE source = 'dcr' AND last_used IS NULL AND created_at < %d", time() - self::UNUSED_DCR_TTL ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		foreach ( $ids as $id ) {
+			$this->delete( (string) $id );
+		}
 	}
 
 	public function touch( string $client_id ): void {
@@ -148,8 +171,10 @@ final class ClientRepository {
 		$wpdb->update( Schema::clients_table(), array( 'last_used' => time() ), array( 'client_id' => $client_id ) );
 	}
 
+	/** Deletes the client and, in the same operation, revokes every token it was issued. */
 	public function delete( string $client_id ): void {
 		global $wpdb;
+		( new TokenStore() )->revoke_client( $client_id );
 		$wpdb->delete( Schema::clients_table(), array( 'client_id' => $client_id ) );
 	}
 

@@ -117,9 +117,9 @@ final class TokenEndpoint {
 			return $this->error( 'invalid_request', 'code_verifier must be 43-128 characters from [A-Za-z0-9-._~].' );
 		}
 		// Stored clients only: this endpoint is unauthenticated and must never make the server fetch a URL.
-		$client = ( new ClientRepository() )->find_stored( $client_id );
+		$client = $this->stored_client( $client_id, $code, TokenStore::CODE, $failure );
 		if ( null === $client ) {
-			return $this->error( 'invalid_client', 'Unknown client.', 401 );
+			return $failure;
 		}
 
 		$row = $this->store->find( $code, TokenStore::CODE );
@@ -169,9 +169,9 @@ final class TokenEndpoint {
 		if ( null === $client_id || null === $token ) {
 			return $this->error( 'invalid_request', 'client_id and refresh_token are required.' );
 		}
-		$client = ( new ClientRepository() )->find_stored( $client_id );
+		$client = $this->stored_client( $client_id, $token, TokenStore::REFRESH, $failure );
 		if ( null === $client ) {
-			return $this->error( 'invalid_client', 'Unknown client.', 401 );
+			return $failure;
 		}
 		if ( ! $client->allows_grant( 'refresh_token' ) ) {
 			return $this->error( 'unauthorized_client', 'This client did not register the refresh_token grant type.' );
@@ -234,6 +234,34 @@ final class TokenEndpoint {
 			}
 			return $this->issue( $row, $scope );
 		} );
+	}
+
+	/**
+	 * The stored client a grant is for, or null with `$failure` set:
+	 *  - no client row, but the presented code/refresh token was issued to this id (orphan): its whole
+	 *    family is revoked and the grant is invalid_grant;
+	 *  - no client row and nothing issued to it: invalid_client;
+	 *  - a CIMD client past its 24 h hard bound (never fetched here): invalid_client.
+	 *
+	 * @param-out \WP_REST_Response|null $failure
+	 */
+	private function stored_client( string $client_id, string $credential, string $type, ?\WP_REST_Response &$failure ): ?Client {
+		$client = ( new ClientRepository() )->find_stored( $client_id );
+		if ( null === $client ) {
+			$row = $this->store->find( $credential, $type );
+			if ( null !== $row && hash_equals( (string) $row['client_id'], $client_id ) ) {
+				$this->store->revoke_family( (string) $row['family_id'] );
+				$failure = $this->error( 'invalid_grant', 'The client of this grant no longer exists.' );
+				return null;
+			}
+			$failure = $this->error( 'invalid_client', 'Unknown client.', 401 );
+			return null;
+		}
+		if ( Cimd::is_past_hard_bound( $client ) ) {
+			$failure = $this->error( 'invalid_client', 'The metadata of this client is out of date and cannot be refreshed here.', 401 );
+			return null;
+		}
+		return $client;
 	}
 
 	/**

@@ -73,18 +73,12 @@ final class Actions {
 		$id = is_string( $id ) ? $id : '';
 		$this->guard( 'disconnect_app', $id );
 
-		$apps = new ConnectedApps();
-		$name = '';
-		foreach ( $apps->all() as $app ) {
-			if ( $app['client_id'] === $id ) {
-				$name = $app['name'];
-			}
-		}
-		if ( ! $apps->disconnect( $id ) ) {
+		$app = ( new ConnectedApps() )->disconnect( $id );
+		if ( null === $app ) {
 			$this->finish( 'disconnect_app', 'error', __( 'That app is no longer connected.', 'nexoforge' ) );
 		}
 		/* translators: %s: name of the app, as given by the app itself. */
-		$this->finish( 'disconnect_app', 'success', sprintf( __( '%s was disconnected. Its access is revoked.', 'nexoforge' ), $name ) );
+		$this->finish( 'disconnect_app', 'success', sprintf( __( '%s was disconnected. Its access is revoked.', 'nexoforge' ), $app['name'] ) );
 	}
 
 	public function handle_disconnect_all_apps(): void {

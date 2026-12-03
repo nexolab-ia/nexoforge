@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-03T12:49:49+00:00\n"
+"POT-Creation-Date: 2026-12-03T13:00:56+00:00\n"
 "Project-Id-Version: NexoForge – AI connector for Divi 5 0.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nexoforge\n"
 "X-Domain: nexoforge\n"
@@ -58,50 +58,50 @@ msgid "Connector key revoked. No AI app can connect until you generate a new one
 msgstr ""
 
 #: src/Admin/Actions.php:68
+#: src/Admin/Actions.php:105
 #: src/Admin/Actions.php:111
-#: src/Admin/Actions.php:117
 msgid "Setting saved."
 msgstr ""
 
-#: src/Admin/Actions.php:84
+#: src/Admin/Actions.php:78
 msgid "That app is no longer connected."
 msgstr ""
 
 #. translators: %s: name of the app, as given by the app itself.
-#: src/Admin/Actions.php:87
+#: src/Admin/Actions.php:81
 #, php-format
 msgid "%s was disconnected. Its access is revoked."
 msgstr ""
 
-#: src/Admin/Actions.php:94
+#: src/Admin/Actions.php:88
 msgid "No apps were connected."
 msgstr ""
 
-#: src/Admin/Actions.php:96
+#: src/Admin/Actions.php:90
 msgid "All apps were disconnected. Their access is revoked."
 msgstr ""
 
-#: src/Admin/Actions.php:105
+#: src/Admin/Actions.php:99
 msgid "AI user ready."
 msgstr ""
 
-#: src/Admin/Actions.php:126
+#: src/Admin/Actions.php:120
 msgid "AI user deleted. Its content now belongs to you."
 msgstr ""
 
-#: src/Admin/Actions.php:136
+#: src/Admin/Actions.php:130
 msgid "That snapshot no longer exists."
 msgstr ""
 
-#: src/Admin/Actions.php:139
+#: src/Admin/Actions.php:133
 msgid "You are not allowed to edit this content."
 msgstr ""
 
-#: src/Admin/Actions.php:146
+#: src/Admin/Actions.php:140
 msgid "Snapshot restored. The previous state was saved as a new snapshot."
 msgstr ""
 
-#: src/Admin/Actions.php:187
+#: src/Admin/Actions.php:181
 #: src/Admin/Screen.php:65
 msgid "You are not allowed to do this."
 msgstr ""
@@ -159,11 +159,11 @@ msgid "Cursor / generic MCP client (JSON)"
 msgstr ""
 
 #: src/Admin/Guides.php:77
-msgid "Add this to .cursor/mcp.json (or the MCP settings of your client) with the connector key:"
+msgid "Add this to .cursor/mcp.json (or the MCP settings of your client) with the URL alone and sign in with WordPress (OAuth) when the client asks:"
 msgstr ""
 
-#: src/Admin/Guides.php:88
-msgid "If your client supports OAuth for remote servers, use the URL alone and sign in with WordPress when it asks:"
+#: src/Admin/Guides.php:79
+msgid "Alternative without signing in, with the connector key (for clients without OAuth support for remote servers):"
 msgstr ""
 
 #: src/Admin/Guides.php:90
@@ -909,7 +909,7 @@ msgstr ""
 msgid "Deny"
 msgstr ""
 
-#: src/OAuth/Registration.php:108
+#: src/OAuth/Registration.php:111
 msgid "Unnamed app"
 msgstr ""
 

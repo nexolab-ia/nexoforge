@@ -66,30 +66,36 @@ final class ConnectedApps {
 	 * Revokes every token family of the app. A DCR app is deleted too (it only exists because the
 	 * app registered itself and will register again); other apps keep their (document-backed) record.
 	 *
-	 * @return bool False when the app is not connected (nothing was changed).
+	 * @return array{client_id:string,name:string,source:string,approvers:list<int>,since:int,last_used:?int}|null
+	 *         The app as it was listed, or null when it is not connected (nothing was changed).
 	 */
-	public function disconnect( string $client_id ): bool {
+	public function disconnect( string $client_id ): ?array {
 		foreach ( $this->all() as $app ) {
 			if ( $app['client_id'] === $client_id ) {
 				$this->revoke( $client_id, $app['source'] );
-				return true;
+				return $app;
 			}
 		}
-		return false;
+		return null;
 	}
 
-	/** @return int Number of apps disconnected. */
+	/**
+	 * Disconnects every listed app and revokes every other live token row too (families whose client
+	 * row is gone are not listed but must not outlive "disconnect all").
+	 *
+	 * @return int Number of listed apps disconnected.
+	 */
 	public function disconnect_all(): int {
 		$apps = $this->all();
 		foreach ( $apps as $app ) {
 			$this->revoke( $app['client_id'], $app['source'] );
 		}
+		( new TokenStore() )->revoke_all();
 		return count( $apps );
 	}
 
 	private function revoke( string $client_id, string $source ): void {
-		global $wpdb;
-		$wpdb->update( Schema::tokens_table(), array( 'revoked' => 1 ), array( 'client_id' => $client_id ) );
+		( new TokenStore() )->revoke_client( $client_id );
 		if ( 'dcr' === $source ) {
 			( new ClientRepository() )->delete( $client_id );
 		}

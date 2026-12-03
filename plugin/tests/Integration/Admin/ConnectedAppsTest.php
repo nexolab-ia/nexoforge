@@ -286,4 +286,83 @@ final class ConnectedAppsTest extends WP_UnitTestCase {
 		$this->assertSame( 200, $this->mcp_status( $b['access_token'] ) );
 		$this->assertNotNull( ( new ClientRepository() )->find_stored( self::DCR ) );
 	}
+
+	// -- Orphan tokens: the client row is gone --------------------------------------------------------
+
+	private function drop_client_row( string $client_id ): void {
+		global $wpdb;
+		$wpdb->delete( Schema::clients_table(), array( 'client_id' => $client_id ) ); // Bypasses ClientRepository on purpose.
+	}
+
+	public function test_an_access_token_whose_client_row_is_gone_is_rejected_and_revoked(): void {
+		$tokens = $this->issue_tokens();
+		$this->assertSame( 200, $this->mcp_status( $tokens['access_token'] ) );
+
+		$this->drop_client_row( self::CLIENT );
+
+		$this->assertSame( 401, $this->mcp_status( $tokens['access_token'] ) );
+		$this->assertSame( array(), $this->rows( "client_id = '" . self::CLIENT . "' AND revoked = 0" ), 'the whole family is revoked' );
+	}
+
+	public function test_a_refresh_token_whose_client_row_is_gone_is_rejected_and_revoked(): void {
+		$tokens = $this->issue_tokens();
+		$this->drop_client_row( self::CLIENT );
+
+		$response = $this->token_request( array( 'grant_type' => 'refresh_token', 'refresh_token' => $tokens['refresh_token'], 'client_id' => self::CLIENT ) );
+
+		$this->assertSame( 400, $response->get_status() );
+		$this->assertSame( 'invalid_grant', $response->get_data()['error'] );
+		$this->assertSame( array(), $this->rows( "client_id = '" . self::CLIENT . "' AND revoked = 0" ) );
+	}
+
+	public function test_a_code_whose_client_row_is_gone_is_rejected_and_revoked(): void {
+		$pkce = $this->pkce();
+		$code = $this->get_code( $pkce['challenge'] );
+		$this->drop_client_row( self::CLIENT );
+
+		$data = $this->exchange( $code, $pkce['verifier'] );
+
+		$this->assertSame( 'invalid_grant', $data['error'] ?? null );
+		$this->assertSame( array(), $this->rows( "client_id = '" . self::CLIENT . "' AND revoked = 0" ) );
+	}
+
+	public function test_an_unknown_client_with_no_token_is_still_invalid_client(): void {
+		$response = $this->token_request( array( 'grant_type' => 'refresh_token', 'refresh_token' => 'nfr_nothing', 'client_id' => 'never-registered' ) );
+		$this->assertSame( 401, $response->get_status() );
+		$this->assertSame( 'invalid_client', $response->get_data()['error'] );
+	}
+
+	public function test_disconnect_all_revokes_every_live_token_even_without_a_client_row(): void {
+		[ $a, $b ] = $this->connect_two();
+		$this->token( TokenStore::ACCESS, 'ghost-client', 'ghost-fam', 3600 );
+		$this->token( TokenStore::REFRESH, 'ghost-client', 'ghost-fam', 3600 );
+		$this->assertTrue( $this->live( 'ghost-client' ) );
+
+		$this->act( 'disconnect_all_apps' );
+
+		$this->assertFalse( $this->live( 'ghost-client' ), 'orphan family revoked' );
+		$this->assertSame( array(), $this->rows( 'revoked = 0 AND type <> \'code\'' ), 'nothing live remains' );
+		$this->assertSame( 401, $this->mcp_status( $a['access_token'] ) );
+		$this->assertSame( 401, $this->mcp_status( $b['access_token'] ) );
+	}
+
+	public function test_deleting_a_client_revokes_its_tokens_in_the_same_operation(): void {
+		$tokens = $this->issue_tokens();
+		( new ClientRepository() )->delete( self::CLIENT );
+		$this->assertSame( array(), $this->rows( "client_id = '" . self::CLIENT . "' AND revoked = 0" ) );
+		$this->assertSame( 401, $this->mcp_status( $tokens['access_token'] ) );
+	}
+
+	public function test_disconnect_returns_the_disconnected_app_or_null(): void {
+		$this->connect_two();
+		$apps = new \NexoForge\OAuth\ConnectedApps();
+
+		$this->assertNull( $apps->disconnect( 'not-connected' ) );
+		$app = $apps->disconnect( self::DCR );
+
+		$this->assertIsArray( $app );
+		$this->assertSame( self::DCR, $app['client_id'] );
+		$this->assertSame( 'Registered App', $app['name'] );
+		$this->assertNull( $apps->disconnect( self::DCR ), 'already disconnected' );
+	}
 }

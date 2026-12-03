@@ -101,6 +101,11 @@ final class TokenStore {
 		if ( ! hash_equals( Endpoints::resource(), (string) $row['resource'] ) ) {
 			return null;
 		}
+		if ( ! $this->client_exists( (string) $row['client_id'] ) ) {
+			// Orphan: its client was removed. Nothing may keep working under a client that is gone.
+			$this->revoke_family( (string) $row['family_id'] );
+			return null;
+		}
 		if ( ! get_userdata( (int) $row['user_id'] ) || ! user_can( (int) $row['user_id'], 'manage_options' ) ) {
 			$this->revoke_family( (string) $row['family_id'] );
 			return null;
@@ -216,6 +221,24 @@ final class TokenStore {
 			$id,
 			time()
 		) );
+	}
+
+	/** Whether a client row (any source) exists for `$client_id`. */
+	public function client_exists( string $client_id ): bool {
+		global $wpdb;
+		return null !== $wpdb->get_var( $wpdb->prepare( 'SELECT 1 FROM ' . Schema::clients_table() . ' WHERE client_id = %s', $client_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+	}
+
+	/** Revokes every token row of `$client_id` (all families, codes included). */
+	public function revoke_client( string $client_id ): void {
+		global $wpdb;
+		$wpdb->update( Schema::tokens_table(), array( 'revoked' => 1 ), array( 'client_id' => $client_id ) );
+	}
+
+	/** Revokes every live token row, whatever client it belongs to (even one without a client row). */
+	public function revoke_all(): void {
+		global $wpdb;
+		$wpdb->update( Schema::tokens_table(), array( 'revoked' => 1 ), array( 'revoked' => 0 ) );
 	}
 
 	public function revoke_family( string $family_id ): void {

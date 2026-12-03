@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: \n"
 "Last-Translator: \n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-03T12:49:50+00:00\n"
+"PO-Revision-Date: 2026-12-03T13:00:57+00:00\n"
 "POT-Creation-Date: 2026-12-03T01:51:12+00:00\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Project-Id-Version: NexoForge 0.1.0\n"
@@ -57,50 +57,50 @@ msgid "Connector key revoked. No AI app can connect until you generate a new one
 msgstr "Clave del conector revocada. Ninguna app de IA podrá conectarse hasta que generes una nueva."
 
 #: src/Admin/Actions.php:68
+#: src/Admin/Actions.php:105
 #: src/Admin/Actions.php:111
-#: src/Admin/Actions.php:117
 msgid "Setting saved."
 msgstr "Ajuste guardado."
 
-#: src/Admin/Actions.php:84
+#: src/Admin/Actions.php:78
 msgid "That app is no longer connected."
 msgstr "Esa aplicación ya no está conectada."
 
 #. translators: %s: name of the app, as given by the app itself.
-#: src/Admin/Actions.php:87
+#: src/Admin/Actions.php:81
 #, php-format
 msgid "%s was disconnected. Its access is revoked."
 msgstr "%s se desconectó. Su acceso fue revocado."
 
-#: src/Admin/Actions.php:94
+#: src/Admin/Actions.php:88
 msgid "No apps were connected."
 msgstr "No había aplicaciones conectadas."
 
-#: src/Admin/Actions.php:96
+#: src/Admin/Actions.php:90
 msgid "All apps were disconnected. Their access is revoked."
 msgstr "Todas las aplicaciones se desconectaron. Su acceso fue revocado."
 
-#: src/Admin/Actions.php:105
+#: src/Admin/Actions.php:99
 msgid "AI user ready."
 msgstr "Usuario de IA listo."
 
-#: src/Admin/Actions.php:126
+#: src/Admin/Actions.php:120
 msgid "AI user deleted. Its content now belongs to you."
 msgstr "Usuario de IA eliminado. Su contenido ahora es tuyo."
 
-#: src/Admin/Actions.php:136
+#: src/Admin/Actions.php:130
 msgid "That snapshot no longer exists."
 msgstr "Esa instantánea ya no existe."
 
-#: src/Admin/Actions.php:139
+#: src/Admin/Actions.php:133
 msgid "You are not allowed to edit this content."
 msgstr "No tienes permiso para editar este contenido."
 
-#: src/Admin/Actions.php:146
+#: src/Admin/Actions.php:140
 msgid "Snapshot restored. The previous state was saved as a new snapshot."
 msgstr "Instantánea restaurada. El estado anterior se guardó como una nueva instantánea."
 
-#: src/Admin/Actions.php:187
+#: src/Admin/Actions.php:181
 #: src/Admin/Screen.php:65
 msgid "You are not allowed to do this."
 msgstr "No tienes permiso para hacer esto."
@@ -158,12 +158,12 @@ msgid "Cursor / generic MCP client (JSON)"
 msgstr "Cursor / cliente MCP genérico (JSON)"
 
 #: src/Admin/Guides.php:77
-msgid "Add this to .cursor/mcp.json (or the MCP settings of your client) with the connector key:"
-msgstr "Añade esto a .cursor/mcp.json (o a los ajustes MCP de tu cliente) con la clave del conector:"
+msgid "Add this to .cursor/mcp.json (or the MCP settings of your client) with the URL alone and sign in with WordPress (OAuth) when the client asks:"
+msgstr "Añade esto a .cursor/mcp.json (o a los ajustes MCP de tu cliente) solo con la URL e inicia sesión con WordPress (OAuth) cuando el cliente lo pida:"
 
-#: src/Admin/Guides.php:88
-msgid "If your client supports OAuth for remote servers, use the URL alone and sign in with WordPress when it asks:"
-msgstr "Si tu cliente admite OAuth para servidores remotos, usa solo la URL e inicia sesión con WordPress cuando te lo pida:"
+#: src/Admin/Guides.php:79
+msgid "Alternative without signing in, with the connector key (for clients without OAuth support for remote servers):"
+msgstr "Alternativa sin iniciar sesión, con la clave del conector (para clientes sin soporte de OAuth en servidores remotos):"
 
 #: src/Admin/Guides.php:90
 msgid "Cursor documents OAuth with dynamic client registration for remote servers; the OAuth variant above was not tested with every client version."
@@ -908,7 +908,7 @@ msgstr "Aprobar"
 msgid "Deny"
 msgstr "Denegar"
 
-#: src/OAuth/Registration.php:108
+#: src/OAuth/Registration.php:111
 msgid "Unnamed app"
 msgstr "App sin nombre"
 

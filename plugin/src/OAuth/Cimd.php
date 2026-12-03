@@ -29,7 +29,8 @@ namespace NexoForge\OAuth;
  *
  * Caching: a resolved client is stored (source `cimd`) and its freshness is kept in the
  * CACHE_OPTION. `Cache-Control: max-age` is honoured clamped to [5 min, 24 h] (1 h without it).
- * A stale entry is refetched on use; when the fetch is merely unavailable (transport error, 5xx,
+ * The token endpoint never fetches but refuses (invalid_client) a stored client past its 24 h hard
+ * bound (is_past_hard_bound()). A stale entry is refetched on use; when the fetch is merely unavailable (transport error, 5xx,
  * 429, rate limited) the stored copy is used only while it is younger than 24 h, after which the
  * client is refused. A refetch that returns an invalid or missing document removes the client.
  *
@@ -94,8 +95,15 @@ final class Cimd {
 	/** @var array<string,callable> */
 	private static array $seams = array();
 
-	/** Test seam: replace one of dns_get_record, gethostbynamel, curl_setopt, curl_transport (null restores it). */
+	/**
+	 * Test seam: replace one of dns_get_record, gethostbynamel, curl_setopt, curl_transport (null
+	 * restores it). It can replace SSRF inputs, so it only works when the tests define NEXOFORGE_TESTING
+	 * (plugin/tests/bootstrap.php); anywhere else it throws.
+	 */
 	public static function seam( string $name, ?callable $replacement ): void {
+		if ( ! defined( 'NEXOFORGE_TESTING' ) || true !== NEXOFORGE_TESTING ) {
+			throw new \LogicException( 'Cimd::seam() is only available in the test suite.' );
+		}
 		if ( null === $replacement ) {
 			unset( self::$seams[ $name ] );
 			return;
@@ -104,6 +112,9 @@ final class Cimd {
 	}
 
 	public static function reset_seams(): void {
+		if ( ! defined( 'NEXOFORGE_TESTING' ) || true !== NEXOFORGE_TESTING ) {
+			return;
+		}
 		self::$seams = array();
 	}
 
@@ -177,6 +188,20 @@ final class Cimd {
 		( new ClientRepository() )->delete( $client->client_id );
 		self::forget( $key );
 		return null;
+	}
+
+	/**
+	 * True when a stored CIMD client is past its hard bound (24 h since it was last fetched, or since
+	 * it was created when there is no cache entry): it may no longer be used, not even from the
+	 * stored copy. No fetch happens here; the token endpoint uses it to refuse such clients.
+	 */
+	public static function is_past_hard_bound( Client $client ): bool {
+		if ( 'cimd' !== $client->source ) {
+			return false;
+		}
+		$entry = self::cache()[ self::cache_key( $client->client_id ) ] ?? null;
+		$hard  = null !== $entry ? (int) $entry['hard_until'] : $client->created_at + self::MAX_TTL;
+		return $hard < time();
 	}
 
 	/** Daily cron: drops CIMD clients (and cache entries) that are beyond their hard bound. */

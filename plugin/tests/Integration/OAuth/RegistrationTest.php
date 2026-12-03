@@ -242,6 +242,7 @@ final class RegistrationTest extends WP_UnitTestCase {
 		for ( $i = 0; $i < Registration::UNUSED_CAP + 3; $i++ ) {
 			$repo->create( 'dcr-' . $i, 'App ' . $i, array( 'https://app.example/cb' ), 'dcr' );
 		}
+		$this->age_clients( HOUR_IN_SECONDS );
 		$this->assertSame( 201, $this->register( $this->metadata() )->get_status() );
 		$this->assertSame( Registration::UNUSED_CAP, $repo->count_unused( 'dcr' ) );
 	}
@@ -442,6 +443,100 @@ final class RegistrationTest extends WP_UnitTestCase {
 
 		$this->assertNotNull( ( new ClientRepository() )->find( $client['client_id'] )->last_used );
 		$this->assertSame( 0, $this->count_unused_after_use() );
+	}
+
+	// -- Eviction never touches a sign-in in flight --------------------------------------------------
+
+	private function age_clients( int $seconds ): void {
+		global $wpdb;
+		$wpdb->query( $wpdb->prepare( 'UPDATE ' . Schema::clients_table() . ' SET created_at = created_at - %d', $seconds ) ); // phpcs:ignore
+	}
+
+	private function fill_cap(): void {
+		$repo = new ClientRepository();
+		for ( $i = 0; $i < Registration::UNUSED_CAP; $i++ ) {
+			$repo->create( 'dcr-' . $i, 'App ' . $i, array( 'https://app.example/cb' ), 'dcr' );
+		}
+	}
+
+	public function test_a_client_younger_than_15_minutes_is_never_evicted_and_a_full_cap_answers_503(): void {
+		$this->fill_cap();
+		$this->age_clients( 14 * MINUTE_IN_SECONDS );
+
+		$response = $this->register( $this->metadata() );
+
+		$this->assertRejected( $response, 'temporarily_unavailable', 503 );
+		$this->assertGreaterThan( 0, (int) ( $response->get_headers()['Retry-After'] ?? 0 ) );
+		$this->assertSame( Registration::UNUSED_CAP, $this->count_clients(), 'nothing was evicted or added' );
+	}
+
+	public function test_a_client_with_an_outstanding_code_survives_a_registration_flood(): void {
+		global $wpdb;
+		$repo = new ClientRepository();
+		$this->fill_cap();
+		$this->age_clients( HOUR_IN_SECONDS );
+		// dcr-0 and dcr-1 are the stalest; dcr-0 is mid sign-in (consent approved, code not exchanged yet).
+		$wpdb->update( Schema::clients_table(), array( 'created_at' => time() - 3 * HOUR_IN_SECONDS ), array( 'client_id' => 'dcr-0' ) );
+		$wpdb->update( Schema::clients_table(), array( 'created_at' => time() - 2 * HOUR_IN_SECONDS ), array( 'client_id' => 'dcr-1' ) );
+		( new \NexoForge\OAuth\TokenStore() )->issue( 'code', array(
+			'client_id' => 'dcr-0', 'family_id' => 'fam-0', 'resource' => Endpoints::resource(), 'scope' => 'nexoforge', 'user_id' => $this->admin_id,
+			'redirect_uri' => 'https://app.example/cb', 'code_challenge' => 'x',
+		), \NexoForge\OAuth\TokenStore::CODE_TTL );
+
+		$statuses = array();
+		for ( $i = 0; $i < 5; $i++ ) {
+			$_SERVER['REMOTE_ADDR'] = '203.0.113.' . ( 10 + $i );
+			$statuses[]             = $this->register( $this->metadata() )->get_status();
+		}
+
+		$this->assertNotNull( $repo->find_stored( 'dcr-0' ), 'the mid-flow client survives' );
+		$this->assertNull( $repo->find_stored( 'dcr-1' ), 'the stalest client without a code is the one evicted' );
+		$this->assertSame( 201, $statuses[0] );
+		$this->assertSame( array(), $this->rows( "client_id = 'dcr-0' AND revoked = 1" ), 'its code stays valid' );
+		$this->assertLessThanOrEqual( Registration::UNUSED_CAP, $repo->count_unused( 'dcr' ) );
+	}
+
+	public function test_a_full_cap_of_protected_clients_answers_503_instead_of_evicting(): void {
+		global $wpdb;
+		$this->fill_cap();
+		$this->age_clients( HOUR_IN_SECONDS );
+		$store = new \NexoForge\OAuth\TokenStore();
+		for ( $i = 0; $i < Registration::UNUSED_CAP; $i++ ) {
+			$store->issue( 'code', array( 'client_id' => 'dcr-' . $i, 'family_id' => 'f' . $i, 'resource' => Endpoints::resource(), 'scope' => 'nexoforge', 'user_id' => $this->admin_id ), 60 );
+		}
+		$response = $this->register( $this->metadata() );
+		$this->assertRejected( $response, 'temporarily_unavailable', 503 );
+		$this->assertArrayHasKey( 'Retry-After', $response->get_headers() );
+		$this->assertSame( Registration::UNUSED_CAP, $this->count_clients() );
+	}
+
+	public function test_an_expired_code_does_not_protect_a_client(): void {
+		global $wpdb;
+		$this->fill_cap();
+		$this->age_clients( HOUR_IN_SECONDS );
+		( new \NexoForge\OAuth\TokenStore() )->issue( 'code', array( 'client_id' => 'dcr-0', 'family_id' => 'f0', 'resource' => Endpoints::resource(), 'scope' => 'nexoforge', 'user_id' => $this->admin_id ), -5 );
+		$wpdb->update( Schema::clients_table(), array( 'created_at' => time() - 3 * HOUR_IN_SECONDS ), array( 'client_id' => 'dcr-0' ) );
+		$this->assertSame( 201, $this->register( $this->metadata() )->get_status() );
+		$this->assertNull( ( new ClientRepository() )->find_stored( 'dcr-0' ) );
+	}
+
+	public function test_evicting_or_purging_a_dcr_client_revokes_its_tokens(): void {
+		global $wpdb;
+		$store = new \NexoForge\OAuth\TokenStore();
+		$repo  = new ClientRepository();
+		foreach ( array( 'evict-me', 'purge-me' ) as $id ) {
+			$repo->create( $id, $id, array( 'https://app.example/cb' ), 'dcr' );
+			$store->issue( 'code', array( 'client_id' => $id, 'family_id' => 'fam-' . $id, 'resource' => Endpoints::resource(), 'scope' => 'nexoforge', 'user_id' => $this->admin_id ), 60 );
+			$wpdb->update( Schema::clients_table(), array( 'created_at' => time() - 3 * DAY_IN_SECONDS ), array( 'client_id' => $id ) );
+		}
+		$wpdb->update( Schema::tokens_table(), array( 'expires_at' => time() - 10 ), array( 'client_id' => 'purge-me' ) );
+
+		$this->assertSame( 1, $repo->evict_oldest_unused_dcr( 1 ) );
+		$repo->purge_unused_dcr();
+
+		$this->assertNull( $repo->find_stored( 'evict-me' ) );
+		$this->assertNull( $repo->find_stored( 'purge-me' ) );
+		$this->assertSame( array(), $this->rows( "client_id IN ('evict-me','purge-me') AND revoked = 0" ) );
 	}
 
 	private function count_unused_after_use(): int {
