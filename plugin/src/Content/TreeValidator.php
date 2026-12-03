@@ -211,13 +211,18 @@ final class TreeValidator {
 	}
 
 	/**
-	 * Rejects script-capable URL schemes anywhere in the attrs.
+	 * Rejects values Divi cannot render (null anywhere; an innerContent that is not a breakpoint
+	 * map, which makes ModuleUtils::has_value throw a TypeError) and script-capable URL schemes.
 	 *
 	 * @param array<mixed> $values
 	 */
 	private function check_values( array $values, string $path ): void {
 		foreach ( $values as $key => $value ) {
-			if ( is_array( $value ) ) {
+			if ( null === $value ) {
+				$this->errors[] = "{$path}.{$key}: " . __( 'null is not allowed (omit the key)', 'nexoforge' );
+			} elseif ( 'innerContent' === $key && ( ! is_array( $value ) || ( array() !== $value && array_is_list( $value ) ) ) ) {
+				$this->errors[] = "{$path}.{$key}: " . __( 'innerContent must be an object keyed by breakpoint, e.g. {"desktop":{"value":…}}', 'nexoforge' );
+			} elseif ( is_array( $value ) ) {
 				$this->check_values( $value, "{$path}.{$key}" );
 			} elseif ( is_string( $value ) && preg_match( '/^[\s\x00-\x20]*(javascript|vbscript)\s*:/i', $value ) ) {
 				$this->errors[] = "{$path}.{$key}: " . __( 'unsafe URL scheme', 'nexoforge' );

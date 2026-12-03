@@ -458,4 +458,108 @@ final class ContentToolsTest extends WP_UnitTestCase {
 	public function test_update_description_says_non_divi_content_is_replaced(): void {
 		$this->assertStringContainsString( 'replaced, not merged', wp_get_ability( 'nexoforge/update-content' )->get_description() );
 	}
+
+	/** @return array<string,mixed> */
+	private static function bare_tree(): array {
+		$tree = self::hero();
+		$tree[0]['children'][0]['children'][0]['children'][0]['attrs'] = array( 'content' => array( 'innerContent' => '<p>x</p>' ) );
+		return $tree;
+	}
+
+	/** @return array<string,mixed> */
+	private static function null_tree(): array {
+		$tree = self::hero();
+		$tree[0]['children'][0]['children'][0]['children'][1]['attrs']['button']['innerContent']['desktop']['value']['text'] = null;
+		return $tree;
+	}
+
+	private function snapshots( int $id ): int {
+		return count( get_posts( array( 'post_type' => 'nexoforge_snapshot', 'post_parent' => $id, 'post_status' => 'any', 'numberposts' => -1 ) ) );
+	}
+
+	public function test_create_rejects_trees_divi_cannot_render_and_creates_nothing(): void {
+		$count = wp_count_posts( 'page' )->draft;
+
+		foreach ( array( self::bare_tree(), self::null_tree() ) as $tree ) {
+			$error = $this->tool_failure( 'nexoforge-create-content', array( 'type' => 'page', 'title' => 'x', 'status' => 'draft', 'tree' => $tree ) );
+			$this->assertMatchesRegularExpression( '/innerContent must be an object|null is not allowed/', $error );
+		}
+		$this->assertSame( $count, wp_count_posts( 'page' )->draft );
+	}
+
+	public function test_update_rejects_trees_divi_cannot_render_and_changes_nothing(): void {
+		$id    = $this->create()['id'];
+		$saved = get_post( $id )->post_content;
+
+		foreach ( array( self::bare_tree(), self::null_tree() ) as $tree ) {
+			$error = $this->tool_failure( 'nexoforge-update-content', array( 'id' => $id, 'title' => 'Changed', 'tree' => $tree ) );
+			$this->assertMatchesRegularExpression( '/innerContent must be an object|null is not allowed/', $error );
+		}
+		$this->assertSame( $saved, get_post( $id )->post_content );
+		$this->assertSame( 'Hero', get_the_title( $id ) );
+		$this->assertSame( 0, $this->snapshots( $id ) );
+	}
+
+	public function test_valid_tree_still_saves_after_the_trial_render(): void {
+		$id = $this->create()['id'];
+		$this->tool_ok( 'nexoforge-update-content', array( 'id' => $id, 'tree' => self::hero( '<h2>Again</h2>' ) ) );
+
+		$this->assertStringContainsString( 'Again', get_post( $id )->post_content );
+		$this->assertSame( 1, $this->snapshots( $id ) );
+	}
+
+	/** The guard itself: a render failure the validator cannot foresee still blocks the save. */
+	public function test_trial_render_failure_blocks_create_and_update(): void {
+		$id    = $this->create()['id'];
+		$saved = get_post( $id )->post_content;
+		$count = wp_count_posts( 'page' )->draft;
+
+		add_filter(
+			'render_block',
+			static function ( $content, $block ) {
+				if ( str_contains( wp_json_encode( $block['attrs'] ?? array() ), 'BOOM-MARKER' ) ) {
+					throw new \RuntimeException( 'boom from render' );
+				}
+				return $content;
+			},
+			10,
+			2
+		);
+
+		$create = $this->tool_failure( 'nexoforge-create-content', array( 'type' => 'page', 'title' => 'x', 'status' => 'draft', 'tree' => self::hero( 'BOOM-MARKER' ) ) );
+		$update = $this->tool_failure( 'nexoforge-update-content', array( 'id' => $id, 'tree' => self::hero( 'BOOM-MARKER' ) ) );
+
+		$this->assertSame( 'The page would not render: boom from render', $create );
+		$this->assertSame( 'The page would not render: boom from render', $update );
+		$this->assertSame( $count, wp_count_posts( 'page' )->draft );
+		$this->assertSame( $saved, get_post( $id )->post_content );
+		$this->assertSame( 0, $this->snapshots( $id ) );
+		remove_all_filters( 'render_block' );
+	}
+
+	public function test_trial_render_turns_warnings_into_failures_and_restores_the_handler(): void {
+		add_filter(
+			'render_block',
+			static function ( $content, $block ) {
+				if ( str_contains( wp_json_encode( $block['attrs'] ?? array() ), 'WARN-MARKER' ) ) {
+					trigger_error( 'careful', E_USER_WARNING ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_trigger_error
+				}
+				return $content;
+			},
+			10,
+			2
+		);
+		$previous = set_error_handler( static fn() => false );
+		restore_error_handler();
+		$level = ob_get_level();
+
+		$error = $this->tool_failure( 'nexoforge-create-content', array( 'type' => 'page', 'title' => 'x', 'status' => 'draft', 'tree' => self::hero( 'WARN-MARKER' ) ) );
+
+		$this->assertSame( 'The page would not render: careful', $error );
+		$this->assertSame( $level, ob_get_level() );
+		$probe = set_error_handler( static fn() => false );
+		restore_error_handler();
+		$this->assertSame( $previous, $probe );
+		remove_all_filters( 'render_block' );
+	}
 }

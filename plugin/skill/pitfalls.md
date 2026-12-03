@@ -19,6 +19,9 @@
 | `…: missing node name` | Every node needs `"name": "divi/…"`. |
 | `…: nested too deeply (the limit is 12 levels)` | Flatten the structure; rows rarely need to nest. |
 | `tree: too many nodes (the limit is 2000)` | Split the content over several pages. |
+| `….innerContent: innerContent must be an object keyed by breakpoint, e.g. {"desktop":{"value":…}}` | A bare value was sent where a breakpoint object belongs. Wrap it: `{"desktop":{"value":"<p>Hi</p>"}}`. |
+| `….<path>: null is not allowed (omit the key)` | Remove the key instead of sending `null`. |
+| `The page would not render: …` | Before saving, NexoForge renders the page once; Divi failed with the message shown. Nothing was saved. Fix the attribute it points at and resend. |
 | `….<path>: unsafe URL scheme` | A value starts with `javascript:` or `vbscript:`. Use `https://`, `/path`, `#anchor`, `mailto:` or `tel:`. |
 | `The content is larger than 2 MB. Split it into several pages.` | The serialized page is too big. |
 
@@ -26,11 +29,11 @@ Other tool errors: `No content found with ID n` (wrong id: use `list-content`); 
 
 ## What validation does not catch
 
-The validator checks module names, nesting and URL schemes. It does **not** check attribute names or shapes, so:
+The validator checks module names, nesting, URL schemes, that `innerContent` is a breakpoint object and that no value is `null`; a trial render then blocks anything else that makes Divi throw. It does **not** check attribute names or other shapes, so:
 
-- **A bare value where a breakpoint object belongs** (`"innerContent": "<p>Hi</p>"` instead of `{"desktop":{"value":"<p>Hi</p>"}}`) is saved but makes Divi fail with an error when the page is displayed. Always wrap values: `.desktop.value`. After creating a page, `nexoforge-get-content` and re-read every attr you wrote.
+- **A bare value where a breakpoint object belongs** (`"innerContent": "<p>Hi</p>"` instead of `{"desktop":{"value":"<p>Hi</p>"}}`) is now **rejected** (it used to make Divi fail when the page was displayed). Always wrap values: `.desktop.value`. After creating a page, `nexoforge-get-content` and re-read every attr you wrote.
 - **A wrong attribute path** (a typo, or a Divi 4 name such as `text_orientation`, `background_color`, `admin_label`) is silently ignored: the page saves and renders without that setting. Use the paths in `modules` / `tree-format` or `get-module-schema`.
-- **A `null` value** inside attrs breaks rendering; omit the key instead.
+- **A `null` value** inside attrs is now **rejected**; omit the key instead.
 - **A global color id the site does not have** (`gcid-brand-blue`) does not resolve to a real color. Use ids from `get-design-system`.
 
 ## HTML is sanitized

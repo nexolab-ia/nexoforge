@@ -191,4 +191,19 @@ final class TreeValidatorTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( '<h2>Hola</h2>', $value );
 		$this->assertStringNotContainsString( '<script', $value );
 	}
+
+	public function test_bare_inner_content_and_null_values_are_rejected_with_their_path(): void {
+		$bare = array( 'name' => 'divi/text', 'attrs' => array( 'content' => array( 'innerContent' => '<p>x</p>' ) ) );
+		$null = array( 'name' => 'divi/button', 'attrs' => array( 'button' => array( 'innerContent' => array( 'desktop' => array( 'value' => null ) ) ) ) );
+
+		$errors = $this->validator()->validate( array( self::section( $bare, $null ) ) );
+
+		$this->assertSame(
+			array(
+				'tree[0].children[0].children[0].children[0].attrs.content.innerContent: innerContent must be an object keyed by breakpoint, e.g. {"desktop":{"value":…}}',
+				'tree[0].children[0].children[0].children[1].attrs.button.innerContent.desktop.value: null is not allowed (omit the key)',
+			),
+			$errors
+		);
+	}
 }

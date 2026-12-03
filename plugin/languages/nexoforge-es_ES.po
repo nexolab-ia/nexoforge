@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: \n"
 "Last-Translator: \n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-03T02:48:15+00:00\n"
+"PO-Revision-Date: 2026-12-03T02:51:37+00:00\n"
 "POT-Creation-Date: 2026-12-03T01:51:12+00:00\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Project-Id-Version: NexoForge 0.1.0\n"
@@ -204,6 +204,12 @@ msgstr[1] "El árbol de contenido tiene %d problemas:"
 msgid "The content is larger than 2 MB. Split it into several pages."
 msgstr "El contenido supera los 2 MB. Divídelo en varias páginas."
 
+#. translators: %s: error message from the failed render.
+#: src/Content/Abilities.php:488
+#, php-format
+msgid "The page would not render: %s"
+msgstr "La página no se mostraría: %s"
+
 #: src/Content/MediaUploader.php:34
 msgid "Only http and https URLs are allowed."
 msgstr "Solo se permiten URLs http y https."
@@ -314,7 +320,15 @@ msgstr "%1$s no puede estar dentro de %2$s (%2$s no admite módulos hijos)"
 msgid "%1$s cannot be inside %2$s (allowed: %3$s)"
 msgstr "%1$s no puede estar dentro de %2$s (permitidos: %3$s)"
 
-#: src/Content/TreeValidator.php:223
+#: src/Content/TreeValidator.php:222
+msgid "null is not allowed (omit the key)"
+msgstr "null no está permitido (omite la clave)"
+
+#: src/Content/TreeValidator.php:224
+msgid "innerContent must be an object keyed by breakpoint, e.g. {\"desktop\":{\"value\":…}}"
+msgstr "innerContent debe ser un objeto por punto de ruptura, p. ej. {\"desktop\":{\"value\":…}}"
+
+#: src/Content/TreeValidator.php:228
 msgid "unsafe URL scheme"
 msgstr "esquema de URL no seguro"
 

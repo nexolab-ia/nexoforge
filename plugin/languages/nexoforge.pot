@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-03T02:48:13+00:00\n"
+"POT-Creation-Date: 2026-12-03T02:51:35+00:00\n"
 "Project-Id-Version: NexoForge – AI connector for Divi 5 0.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nexoforge\n"
 "X-Domain: nexoforge\n"
@@ -205,6 +205,12 @@ msgstr[1] ""
 msgid "The content is larger than 2 MB. Split it into several pages."
 msgstr ""
 
+#. translators: %s: error message from the failed render.
+#: src/Content/Abilities.php:488
+#, php-format
+msgid "The page would not render: %s"
+msgstr ""
+
 #: src/Content/MediaUploader.php:34
 msgid "Only http and https URLs are allowed."
 msgstr ""
@@ -315,7 +321,15 @@ msgstr ""
 msgid "%1$s cannot be inside %2$s (allowed: %3$s)"
 msgstr ""
 
-#: src/Content/TreeValidator.php:223
+#: src/Content/TreeValidator.php:222
+msgid "null is not allowed (omit the key)"
+msgstr ""
+
+#: src/Content/TreeValidator.php:224
+msgid "innerContent must be an object keyed by breakpoint, e.g. {\"desktop\":{\"value\":…}}"
+msgstr ""
+
+#: src/Content/TreeValidator.php:228
 msgid "unsafe URL scheme"
 msgstr ""
 

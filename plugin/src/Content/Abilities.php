@@ -445,7 +445,55 @@ final class Abilities {
 		if ( strlen( $markup ) > TreeValidator::MAX_BYTES ) {
 			return new WP_Error( 'nexoforge_tree_too_large', __( 'The content is larger than 2 MB. Split it into several pages.', 'nexoforge' ) );
 		}
+		$rendered = $this->trial_render( $markup );
+		if ( is_wp_error( $rendered ) ) {
+			return $rendered;
+		}
 		return $markup;
+	}
+
+	/**
+	 * Renders the markup once, before anything is saved, so a tree that makes Divi throw is
+	 * refused instead of taking a live page down. Output is discarded; exceptions, errors and
+	 * PHP warnings/notices raised during the render count as failures.
+	 *
+	 * Side effects of rendering (not reversible from here): Divi registers the module styles
+	 * and block assets it generates in in-memory, per-request registries (and may enqueue
+	 * styles/scripts). They live only for this request and are never persisted by the render
+	 * itself, so a rejected tree leaves nothing behind in the database; the MCP request ends
+	 * right after this tool call returns. Output buffering and the error handler are always
+	 * restored in finally.
+	 *
+	 * @return true|WP_Error
+	 */
+	private function trial_render( string $markup ) {
+		$level = ob_get_level();
+		ob_start();
+		$previous = set_error_handler(
+			static function ( int $severity, string $message, string $file = '', int $line = 0 ): bool {
+				if ( ! ( error_reporting() & $severity ) ) {
+					return false;
+				}
+				throw new \ErrorException( $message, 0, $severity, $file, $line ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+			},
+			E_WARNING | E_NOTICE | E_USER_WARNING | E_USER_NOTICE
+		);
+		try {
+			do_blocks( $markup );
+			return true;
+		} catch ( \Throwable $e ) {
+			return new WP_Error(
+				'nexoforge_render_failed',
+				/* translators: %s: error message from the failed render. */
+				sprintf( __( 'The page would not render: %s', 'nexoforge' ), $e->getMessage() )
+			);
+		} finally {
+			restore_error_handler();
+			unset( $previous );
+			while ( ob_get_level() > $level ) {
+				ob_end_clean();
+			}
+		}
 	}
 
 	/**
