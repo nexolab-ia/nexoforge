@@ -15,6 +15,12 @@ final class TreeValidatorTest extends WP_UnitTestCase {
 		return $validator;
 	}
 
+	/** A library layout (et_pb_layout) the current user can read; leaves an administrator as current user. */
+	private function layout( string $status = 'publish' ): string {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		return (string) self::factory()->post->create( array( 'post_type' => 'et_pb_layout', 'post_status' => $status, 'post_title' => 'Component' ) );
+	}
+
 	/** @return array<string,mixed> */
 	private static function text( string $html = '<h1>Hi</h1>' ): array {
 		return array( 'name' => 'divi/text', 'attrs' => array( 'content' => array( 'innerContent' => array( 'desktop' => array( 'value' => $html ) ) ) ) );
@@ -224,7 +230,7 @@ final class TreeValidatorTest extends WP_UnitTestCase {
 		$reference = array(
 			'name'  => 'divi/global-layout',
 			'attrs' => array(
-				'globalModule'           => '12',
+				'globalModule'           => $this->layout(),
 				'blockName'              => 'divi/text',
 				'localAttrs'             => array( 'module' => array( 'meta' => array( 'adminLabel' => array( 'desktop' => array( 'value' => null ) ) ) ) ),
 				'localAttrOverridePaths' => array(),
@@ -241,7 +247,7 @@ final class TreeValidatorTest extends WP_UnitTestCase {
 
 	/** @group divi */
 	public function test_a_bare_inner_content_is_rejected_inside_a_snapshot_too(): void {
-		$reference = array( 'name' => 'divi/global-layout', 'attrs' => array( 'localAttrs' => array( 'content' => array( 'innerContent' => '<p>x</p>' ) ) ) );
+		$reference = array( 'name' => 'divi/global-layout', 'attrs' => array( 'globalModule' => $this->layout(), 'localAttrs' => array( 'content' => array( 'innerContent' => '<p>x</p>' ) ) ) );
 
 		$errors = $this->validator()->validate( array( self::section( $reference ) ) );
 
@@ -251,8 +257,8 @@ final class TreeValidatorTest extends WP_UnitTestCase {
 
 	/** @group divi */
 	public function test_component_references_fit_anywhere_a_module_could(): void {
-		$component = array( 'name' => 'divi/global-layout', 'attrs' => array( 'globalModule' => '3', 'blockName' => 'divi/section' ) );
-		$row       = array( 'name' => 'divi/global-layout', 'attrs' => array( 'globalModule' => '4', 'blockName' => 'divi/row' ) );
+		$component = array( 'name' => 'divi/global-layout', 'attrs' => array( 'globalModule' => $this->layout(), 'blockName' => 'divi/section' ) );
+		$row       = array( 'name' => 'divi/global-layout', 'attrs' => array( 'globalModule' => $this->layout(), 'blockName' => 'divi/row' ) );
 
 		$tree = array( $component, array( 'name' => 'divi/section', 'children' => array( $row ) ), self::section( $component ) );
 
@@ -264,6 +270,96 @@ final class TreeValidatorTest extends WP_UnitTestCase {
 		$this->assertSame(
 			array( 'tree[0]: divi/text cannot be at the top level (use divi/section)' ),
 			$this->validator()->validate( array( self::text() ) )
+		);
+	}
+
+	/** @return array<string,mixed> */
+	private function reference( string $block_name, array $children = array(), ?string $id = null ): array {
+		return array(
+			'name'     => 'divi/global-layout',
+			'attrs'    => array( 'globalModule' => $id ?? $this->layout(), 'blockName' => $block_name ),
+			'children' => $children,
+		);
+	}
+
+	/** @group divi */
+	public function test_a_reference_must_point_to_an_existing_library_layout(): void {
+		$this->layout();
+		$path = 'tree[0].children[0].children[0].children[0]';
+		$msg  = 'globalModule must be the ID of an existing Divi Library layout you can read';
+
+		$this->assertSame( array( "{$path}.attrs.globalModule: {$msg}" ), $this->validator()->validate( array( self::section( $this->reference( 'divi/text', array(), '99999999' ) ) ) ) );
+		$this->assertSame( array( "{$path}.attrs.globalModule: {$msg}" ), $this->validator()->validate( array( self::section( $this->reference( 'divi/text', array(), 'abc' ) ) ) ) );
+		$this->assertSame( array( "{$path}.attrs.globalModule: {$msg}" ), $this->validator()->validate( array( self::section( array( 'name' => 'divi/global-layout', 'attrs' => array( 'blockName' => 'divi/text' ) ) ) ) ) );
+		// A post of another type is not a layout.
+		$page = (string) self::factory()->post->create( array( 'post_type' => 'page' ) );
+		$this->assertSame( array( "{$path}.attrs.globalModule: {$msg}" ), $this->validator()->validate( array( self::section( $this->reference( 'divi/text', array(), $page ) ) ) ) );
+	}
+
+	/** @group divi */
+	public function test_a_reference_to_a_layout_the_user_cannot_read_is_rejected(): void {
+		$private = $this->layout( 'private' );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'subscriber' ) ) );
+
+		$errors = $this->validator()->validate( array( self::section( $this->reference( 'divi/text', array(), $private ) ) ) );
+
+		$this->assertSame( array( 'tree[0].children[0].children[0].children[0].attrs.globalModule: globalModule must be the ID of an existing Divi Library layout you can read' ), $errors );
+	}
+
+	/** @group divi */
+	public function test_a_reference_holds_only_the_children_its_module_allows(): void {
+		$ok = $this->reference( 'divi/accordion', array( array( 'name' => 'divi/accordion-item' ) ) );
+		$this->assertSame( array(), $this->validator()->validate( array( self::section( $ok ) ) ) );
+
+		$bad = $this->reference( 'divi/text', array( array( 'name' => 'divi/section' ) ) );
+		$this->assertSame(
+			array( 'tree[0].children[0].children[0].children[0].children[0]: divi/section cannot be inside divi/text (divi/text takes no child modules)' ),
+			$this->validator()->validate( array( self::section( $bad ) ) )
+		);
+
+		$mismatch = $this->reference( 'divi/accordion', array( self::text() ) );
+		$errors   = $this->validator()->validate( array( self::section( $mismatch ) ) );
+		$this->assertCount( 1, $errors );
+		$this->assertStringStartsWith( 'tree[0].children[0].children[0].children[0].children[0]: divi/text cannot be inside divi/accordion', $errors[0] );
+	}
+
+	/** @group divi */
+	public function test_a_reference_with_children_must_name_a_known_module(): void {
+		$reference = $this->reference( 'divi/nope', array( array( 'name' => 'divi/text' ) ) );
+
+		$errors = $this->validator()->validate( array( self::section( $reference ) ) );
+
+		$this->assertSame( array( 'tree[0].children[0].children[0].children[0]: a divi/global-layout with children needs attrs.blockName naming the Divi module it stands for' ), $errors );
+	}
+
+	/** @group divi */
+	public function test_a_reference_cannot_sit_inside_a_module_that_takes_no_children(): void {
+		$text = array( 'name' => 'divi/text', 'children' => array( $this->reference( 'divi/text' ) ) );
+
+		$errors = $this->validator()->validate( array( self::section( $text ) ) );
+
+		$this->assertCount( 1, $errors );
+		$this->assertStringStartsWith( 'tree[0].children[0].children[0].children[0].children[0]: divi/text cannot be inside divi/text', $errors[0] );
+	}
+
+	/** @group divi */
+	public function test_null_is_rejected_in_local_attrs_of_other_modules(): void {
+		$text = array( 'name' => 'divi/text', 'attrs' => array( 'localAttrs' => array( 'module' => array( 'value' => null ) ) ) );
+
+		$this->assertSame(
+			array( 'tree[0].children[0].children[0].children[0].attrs.localAttrs.module.value: null is not allowed (omit the key)' ),
+			$this->validator()->validate( array( self::section( $text ) ) )
+		);
+	}
+
+	/** @group divi */
+	public function test_null_is_rejected_in_local_attr_override_paths_of_a_reference(): void {
+		$reference                           = $this->reference( 'divi/text' );
+		$reference['attrs']['localAttrOverridePaths'] = array( null );
+
+		$this->assertSame(
+			array( 'tree[0].children[0].children[0].children[0].attrs.localAttrOverridePaths.0: null is not allowed (omit the key)' ),
+			$this->validator()->validate( array( self::section( $reference ) ) )
 		);
 	}
 }

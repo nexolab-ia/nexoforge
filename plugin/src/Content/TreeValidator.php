@@ -110,7 +110,8 @@ final class TreeValidator {
 			$this->errors[] = "{$path}: " . sprintf( __( 'unexpected key "%s" (allowed: name, attrs, children)', 'nexoforge' ), $key );
 		}
 
-		$name = $node['name'] ?? null;
+		$name      = $node['name'] ?? null;
+		$effective = '';
 		if ( ! is_string( $name ) || '' === $name ) {
 			$this->errors[] = "{$path}: " . __( 'missing node name', 'nexoforge' );
 			$name           = null;
@@ -119,14 +120,18 @@ final class TreeValidator {
 			$this->errors[] = "{$path}: " . sprintf( __( 'unknown module %s', 'nexoforge' ), $name );
 			$name           = null;
 		} else {
-			$this->check_placement( $name, $parent, $path );
+			$effective = $this->effective_name( $name, $node );
+			if ( 'divi/global-layout' === $name ) {
+				$this->check_layout_reference( $node, $path, $effective );
+			}
+			$this->check_placement( $name, $parent, $path, $effective );
 		}
 
 		if ( array_key_exists( 'attrs', $node ) ) {
 			if ( ! is_array( $node['attrs'] ) || ( array() !== $node['attrs'] && array_is_list( $node['attrs'] ) ) ) {
 				$this->errors[] = "{$path}: " . __( 'attrs must be an object', 'nexoforge' );
 			} else {
-				$this->check_values( $node['attrs'], "{$path}.attrs" );
+				$this->check_values( $node['attrs'], "{$path}.attrs", false, 'divi/global-layout' === $name );
 			}
 		}
 
@@ -143,24 +148,71 @@ final class TreeValidator {
 			return;
 		}
 		foreach ( $node['children'] as $i => $child ) {
-			$this->check_node( $child, "{$path}.children[{$i}]", $name ?? '', $depth + 1 );
+			// A component reference holds the children of the module it stands for.
+			$this->check_node( $child, "{$path}.children[{$i}]", null === $name ? '' : $effective, $depth + 1 );
 		}
 	}
 
 	/**
+	 * The module a node stands for: itself, or for a component reference the module named in its
+	 * `blockName` attr ('' when that is missing or unknown).
+	 *
+	 * @param array<string,mixed> $node
+	 */
+	private function effective_name( string $name, array $node ): string {
+		if ( ! in_array( $name, TreeSerializer::REFERENCES, true ) ) {
+			return $name;
+		}
+		$block = is_array( $node['attrs'] ?? null ) ? ( $node['attrs']['blockName'] ?? null ) : null;
+		return is_string( $block ) && isset( $this->modules[ $block ] ) && ! in_array( $block, TreeSerializer::REFERENCES, true ) ? $block : '';
+	}
+
+	/**
+	 * A divi/global-layout points to a library layout (et_pb_layout post) by `globalModule`, and its
+	 * children are the local children Divi swaps in for the layout's own (BlockParser::get_global_layout_content):
+	 * Divi modules, so they must be ones the module named in `blockName` takes.
+	 *
+	 * @param array<string,mixed> $node
+	 */
+	private function check_layout_reference( array $node, string $path, string $effective ): void {
+		$attrs = is_array( $node['attrs'] ?? null ) ? $node['attrs'] : array();
+		$id    = $attrs['globalModule'] ?? null;
+		$id    = is_int( $id ) ? (string) $id : $id;
+		$post  = is_string( $id ) && ctype_digit( $id ) ? get_post( (int) $id ) : null;
+		if ( ! $post || 'et_pb_layout' !== $post->post_type || ! current_user_can( 'read_post', $post->ID ) ) {
+			$this->errors[] = "{$path}.attrs.globalModule: " . __( 'globalModule must be the ID of an existing Divi Library layout you can read', 'nexoforge' );
+		}
+		if ( '' === $effective && is_array( $node['children'] ?? null ) && array() !== $node['children'] ) {
+			$this->errors[] = "{$path}: " . __( 'a divi/global-layout with children needs attrs.blockName naming the Divi module it stands for', 'nexoforge' );
+		}
+	}
+
+	/**
+	 * A component reference may sit at the top level or inside any structural container (section,
+	 * row, column… as Divi's converter writes them), whatever module it stands for; elsewhere it
+	 * is checked as the module it stands for.
+	 *
 	 * @param string|null $parent null at the top level; '' when the parent is unknown (skip).
 	 */
-	private function check_placement( string $name, ?string $parent, string $path ): void {
-		// Component references: which module they stand for is in their `blockName` attr, so they
-		// can sit wherever that module could (a whole section, a row, a module…) and hold local children.
-		if ( '' === $parent || in_array( $parent, TreeSerializer::REFERENCES, true ) || in_array( $name, TreeSerializer::REFERENCES, true ) ) {
+	private function check_placement( string $name, ?string $parent, string $path, string $effective ): void {
+		if ( '' === $parent ) {
 			return;
 		}
-		if ( null === $parent ) {
+		if ( in_array( $name, TreeSerializer::REFERENCES, true ) ) {
+			if ( null === $parent || isset( self::STRUCTURE[ $parent ] ) ) {
+				return;
+			}
+			if ( '' !== $effective ) {
+				$name = $effective;
+			}
+		} elseif ( null === $parent ) {
 			if ( 'divi/section' !== $name ) {
 				/* translators: %s: module name. */
 				$this->errors[] = "{$path}: " . sprintf( __( '%s cannot be at the top level (use divi/section)', 'nexoforge' ), $name );
 			}
+			return;
+		}
+		if ( null === $parent ) {
 			return;
 		}
 		$allowed = $this->allowed_children( $parent );
@@ -217,13 +269,14 @@ final class TreeValidator {
 	 * Rejects values Divi cannot render (null; an innerContent that is not a breakpoint
 	 * map, which makes ModuleUtils::has_value throw a TypeError) and script-capable URL schemes.
 	 *
-	 * Null is accepted only inside a component snapshot (`localAttrs`): it is the one place where
-	 * Divi's own save keeps explicit nulls (ModuleUtils::remove_empty_array_attributes strips them
-	 * everywhere else), so a page saved by the Visual Builder carries them and must round-trip.
+	 * Null is accepted only inside the `localAttrs` of a divi/global-layout ($component): it is the
+	 * one place where Divi's own save keeps explicit nulls (ModuleUtils::remove_empty_array_attributes
+	 * strips them everywhere else; localAttrOverridePaths is a list of paths and never holds one), so
+	 * a page saved by the Visual Builder carries them and must round-trip.
 	 *
 	 * @param array<mixed> $values
 	 */
-	private function check_values( array $values, string $path, bool $snapshot = false ): void {
+	private function check_values( array $values, string $path, bool $snapshot = false, bool $component = false ): void {
 		foreach ( $values as $key => $value ) {
 			if ( null === $value ) {
 				if ( $snapshot ) {
@@ -233,7 +286,7 @@ final class TreeValidator {
 			} elseif ( 'innerContent' === $key && ( ! is_array( $value ) || ( array() !== $value && array_is_list( $value ) ) ) ) {
 				$this->errors[] = "{$path}.{$key}: " . __( 'innerContent must be an object keyed by breakpoint, e.g. {"desktop":{"value":…}}', 'nexoforge' );
 			} elseif ( is_array( $value ) ) {
-				$this->check_values( $value, "{$path}.{$key}", $snapshot || 'localAttrs' === $key );
+				$this->check_values( $value, "{$path}.{$key}", $snapshot || ( $component && 'localAttrs' === $key ) );
 			} elseif ( is_string( $value ) && preg_match( '/^[\s\x00-\x20]*(javascript|vbscript)\s*:/i', $value ) ) {
 				$this->errors[] = "{$path}.{$key}: " . __( 'unsafe URL scheme', 'nexoforge' );
 			}

@@ -212,7 +212,10 @@ final class RealSitesTest extends WP_UnitTestCase {
 
 	/** Registers a render_block hook defined in a file outside the plugin and Divi directories. */
 	private function third_party_hook( string $marker, string $call ): string {
-		$file = tempnam( sys_get_temp_dir(), 'nxf-third-party-' ) . '.php';
+		$base = (string) tempnam( sys_get_temp_dir(), 'nxf-third-party-' );
+		$file = $base . '.php';
+		// tempnam() creates the extensionless file too: both go away in tear_down().
+		$this->temp_files[] = $base;
 		$code = "<?php\nadd_filter( 'render_block', static function ( \$content, \$block ) {\n"
 			. "\tif ( str_contains( wp_json_encode( \$block['attrs'] ?? array() ), '" . $marker . "' ) ) {\n\t\t" . $call . "\n\t}\n\treturn \$content;\n}, 10, 2 );\n";
 		file_put_contents( $file, $code ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
@@ -252,7 +255,9 @@ final class RealSitesTest extends WP_UnitTestCase {
 			$this->assertNotEmpty( $result['warnings'] );
 			$this->assertStringContainsString( 'outside Divi and NexoForge', $result['warnings'][0] );
 			$this->assertStringNotContainsString( 'secret-detail', wp_json_encode( $result ) );
-			$this->assertStringNotContainsString( sys_get_temp_dir(), wp_json_encode( $result ) );
+			// Unescaped slashes: wp_json_encode() would write "\/tmp" and make this check vacuous.
+			$this->assertStringNotContainsString( sys_get_temp_dir(), wp_json_encode( $result, JSON_UNESCAPED_SLASHES ) );
+			$this->assertStringNotContainsString( ABSPATH, wp_json_encode( $result, JSON_UNESCAPED_SLASHES ) );
 		}
 	}
 
@@ -323,6 +328,144 @@ final class RealSitesTest extends WP_UnitTestCase {
 		$this->assertFalse( \NexoForge\Content\TrialRender::is_first_party( WP_PLUGIN_DIR . '/other-plugin/other.php' ) );
 		$this->assertFalse( \NexoForge\Content\TrialRender::is_first_party( ABSPATH . 'wp-includes/functions.php' ) );
 		$this->assertFalse( \NexoForge\Content\TrialRender::is_first_party( NEXOFORGE_DIR . '-evil/x.php' ) );
+	}
+
+	// ---------------------------------------------------------------- S9.2 attribution, noise
+
+	private const CORE_WARNING = "wp_sprintf( '%s', array( 'a' => array() ) );";
+
+	/** @group divi */
+	public function test_a_core_diagnostic_raised_on_behalf_of_plugin_code_still_refuses_the_save(): void {
+		// This test file lives inside the plugin directory: the nearest non-core frame is first-party.
+		add_filter(
+			'render_block',
+			static function ( $content, $block ) {
+				if ( str_contains( wp_json_encode( $block['attrs'] ?? array() ), 'CORE-FIRST' ) ) {
+					wp_sprintf( '%s', array( 'a' => array() ) ); // Core raises "Array to string conversion".
+				}
+				return $content;
+			},
+			10,
+			2
+		);
+		$logged = $this->quiet_log();
+		$count  = wp_count_posts( 'page' )->draft;
+
+		$error = $this->tool_failure( 'nexoforge-create-content', array( 'type' => 'page', 'title' => 'x', 'status' => 'draft', 'tree' => self::hero( 'CORE-FIRST' ) ) );
+
+		ini_set( 'error_log', $logged ); // phpcs:ignore WordPress.PHP.IniSet.Risky
+		$this->assertStringStartsWith( 'The page would not render.', $error );
+		$this->assertSame( $count, wp_count_posts( 'page' )->draft );
+	}
+
+	/** @group divi */
+	public function test_a_core_diagnostic_raised_on_behalf_of_third_party_code_passes_with_a_warning(): void {
+		$this->third_party_hook( 'CORE-THIRD', self::CORE_WARNING );
+		$logged = $this->quiet_log();
+
+		$created = $this->tool_ok( 'nexoforge-create-content', array( 'type' => 'page', 'title' => 'x', 'status' => 'draft', 'tree' => self::hero( 'CORE-THIRD' ) ) );
+
+		ini_set( 'error_log', $logged ); // phpcs:ignore WordPress.PHP.IniSet.Risky
+		$this->assertCount( 1, $created['warnings'] );
+		$this->assertStringContainsString( 'outside Divi and NexoForge (WordPress)', $created['warnings'][0] );
+	}
+
+	/** @group divi */
+	public function test_the_same_diagnostic_is_logged_and_reported_once_per_render(): void {
+		$this->third_party_hook( 'REPEAT', "for ( \$i = 0; \$i < 5; \$i++ ) { trigger_error( 'again', E_USER_WARNING ); }" );
+		$log                = (string) tempnam( sys_get_temp_dir(), 'nxf-log-' );
+		$this->temp_files[] = $log;
+		$previous           = ini_set( 'error_log', $log ); // phpcs:ignore WordPress.PHP.IniSet.Risky
+
+		$created = $this->tool_ok( 'nexoforge-create-content', array( 'type' => 'page', 'title' => 'x', 'status' => 'draft', 'tree' => self::hero( 'REPEAT' ) ) );
+
+		ini_set( 'error_log', (string) $previous ); // phpcs:ignore WordPress.PHP.IniSet.Risky
+		$this->assertCount( 1, $created['warnings'] );
+		$this->assertSame( 1, substr_count( (string) file_get_contents( $log ), 'NexoForge trial render' ) );
+	}
+
+	/** @group divi */
+	public function test_logged_lines_are_capped_per_render_with_a_final_suppressed_line(): void {
+		$this->third_party_hook(
+			'CAP',
+			"trigger_error( 'a', E_USER_WARNING ); trigger_error( 'b', E_USER_NOTICE ); trigger_error( 'c', E_USER_DEPRECATED );"
+		);
+		$log                = (string) tempnam( sys_get_temp_dir(), 'nxf-log-' );
+		$this->temp_files[] = $log;
+		$previous           = ini_set( 'error_log', $log ); // phpcs:ignore WordPress.PHP.IniSet.Risky
+
+		$trial  = new \NexoForge\Content\TrialRender( 2 );
+		$result = $trial->run( \NexoForge\Content\TreeSerializer::serialize( self::hero( 'CAP' ), '5.19.1' ) );
+
+		ini_set( 'error_log', (string) $previous ); // phpcs:ignore WordPress.PHP.IniSet.Risky
+		$lines = array_values( array_filter( explode( "\n", (string) file_get_contents( $log ) ) ) );
+		$this->assertTrue( $result );
+		$this->assertCount( 3, $trial->warnings() );
+		$this->assertCount( 3, $lines );
+		$this->assertStringContainsString( 'PHP warning ignored', $lines[0] );
+		$this->assertStringContainsString( 'PHP notice ignored', $lines[1] );
+		$this->assertStringEndsWith( 'NexoForge trial render: … 1 more suppressed', $lines[2] );
+	}
+
+	// ---------------------------------------------------------------- S9.1 builderVersion
+
+	private function versioned_page(): array {
+		$tree    = array( array( 'name' => 'divi/section', 'attrs' => array( 'builderVersion' => '4.27.0' ), 'children' => array( array( 'name' => 'divi/row' ) ) ) );
+		$content = \NexoForge\Content\TreeSerializer::serialize( $tree, '5.19.1', array( '4.27.0' ) );
+		$id      = (int) self::factory()->post->create( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_content' => wp_slash( $content ) ) );
+		update_post_meta( $id, '_et_pb_use_divi_5', 'on' );
+		return array( 'id' => $id, 'content' => $content );
+	}
+
+	/** @group divi */
+	public function test_a_page_with_an_older_builder_version_round_trips_byte_identical(): void {
+		$page = $this->versioned_page();
+		$this->assertStringContainsString( '"builderVersion":"4.27.0"', $page['content'] );
+
+		$tree = $this->tool_ok( 'nexoforge-get-content', array( 'id' => $page['id'] ) )['tree'];
+		$this->tool_ok( 'nexoforge-update-content', array( 'id' => $page['id'], 'tree' => $tree ) );
+
+		$this->assertSame( '4.27.0', $tree[0]['attrs']['builderVersion'] );
+		$this->assertSame( $page['content'], get_post( $page['id'] )->post_content );
+	}
+
+	/** @group divi */
+	public function test_a_client_cannot_introduce_a_builder_version_the_page_does_not_have(): void {
+		$created = $this->tool_ok( 'nexoforge-create-content', array( 'type' => 'page', 'title' => 'Plain', 'status' => 'draft', 'tree' => self::hero() ) );
+		$tree    = self::hero();
+		$tree[0]['attrs']['builderVersion']                                = '4.27.0';
+		$tree[0]['children'][0]['attrs']['builderVersion']                 = '1.0-evil';
+
+		$this->tool_ok( 'nexoforge-update-content', array( 'id' => $created['id'], 'tree' => $tree ) );
+
+		$content = get_post( $created['id'] )->post_content;
+		$this->assertStringNotContainsString( '4.27.0', $content );
+		$this->assertStringNotContainsString( 'evil', $content );
+		$this->assertStringContainsString( '"builderVersion":"' . ( new \NexoForge\Divi\Gateway() )->version() . '"', $content );
+	}
+
+	/** @group divi */
+	public function test_a_new_node_can_reuse_a_version_the_page_already_stores_but_nothing_else(): void {
+		$page = $this->versioned_page();
+		$tree = $this->tool_ok( 'nexoforge-get-content', array( 'id' => $page['id'] ) )['tree'];
+		$tree[0]['children'][] = array( 'name' => 'divi/row', 'attrs' => array( 'builderVersion' => '4.27.0' ) );
+		$tree[0]['children'][] = array( 'name' => 'divi/row', 'attrs' => array( 'builderVersion' => '3.0' ) );
+
+		$this->tool_ok( 'nexoforge-update-content', array( 'id' => $page['id'], 'tree' => $tree ) );
+
+		$content = get_post( $page['id'] )->post_content;
+		$this->assertSame( 2, substr_count( $content, '4.27.0' ) );
+		$this->assertStringNotContainsString( '"3.0"', $content );
+	}
+
+	/** @group divi */
+	public function test_create_content_ignores_supplied_builder_versions(): void {
+		$tree                                  = self::hero();
+		$tree[0]['attrs']['builderVersion']    = '4.27.0';
+
+		$created = $this->tool_ok( 'nexoforge-create-content', array( 'type' => 'page', 'title' => 'New', 'status' => 'draft', 'tree' => $tree ) );
+
+		$this->assertStringNotContainsString( '4.27.0', get_post( $created['id'] )->post_content );
 	}
 
 	// ---------------------------------------------------------------- S9.3

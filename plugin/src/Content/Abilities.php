@@ -360,7 +360,7 @@ final class Abilities {
 			$changes['post_status'] = (string) $input['status'];
 		}
 		if ( isset( $input['tree'] ) ) {
-			$markup = $this->markup( $input['tree'] );
+			$markup = $this->markup( $input['tree'], $post->post_content );
 			if ( is_wp_error( $markup ) ) {
 				return $markup;
 			}
@@ -441,7 +441,7 @@ final class Abilities {
 	 * @param mixed $tree
 	 * @return string|WP_Error
 	 */
-	private function markup( $tree ) {
+	private function markup( $tree, string $stored_content = '' ) {
 		$gateway   = new Gateway();
 		$validator = TreeValidator::from_gateway( $gateway );
 		if ( is_wp_error( $validator ) ) {
@@ -462,7 +462,8 @@ final class Abilities {
 		// Block attributes are JSON-escaped, so WordPress's own kses never sees the HTML inside
 		// them; strip it here the way kses would for a user without unfiltered_html.
 		$tree   = TreeSerializer::sanitize( TreeSerializer::global_colors( (array) $tree ), current_user_can( 'unfiltered_html' ) );
-		$markup = TreeSerializer::serialize( $tree, $gateway->version() );
+		// A client-supplied builderVersion survives only when the page being updated already stores it.
+		$markup = TreeSerializer::serialize( $tree, $gateway->version(), TreeSerializer::builder_versions( $stored_content ) );
 		if ( strlen( $markup ) > TreeValidator::MAX_BYTES ) {
 			return new WP_Error( 'nexoforge_tree_too_large', __( 'The content is larger than 2 MB. Split it into several pages.', 'nexoforge' ) );
 		}

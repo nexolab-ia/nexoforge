@@ -103,7 +103,7 @@ final class TreeSerializerTest extends WP_UnitTestCase {
 		$this->assertArrayNotHasKey( 'builderVersion', (array) $tree[0]['children'][0]['attrs'] );
 		$this->assertStringNotContainsString( 'builderVersion', wp_json_encode( TreeSerializer::to_tree( $markup ) ) );
 
-		$back = TreeSerializer::serialize( $tree, '5.19.1' );
+		$back = TreeSerializer::serialize( $tree, '5.19.1', TreeSerializer::builder_versions( $markup ) );
 		$this->assertStringContainsString( '<!-- wp:divi/section {"builderVersion":"4.27.0","modulePreset":["default"]} -->', $back );
 		$this->assertStringContainsString( '<!-- wp:divi/row {"modulePreset":["default"],"builderVersion":"5.19.1"} /-->', $back );
 	}
@@ -129,5 +129,21 @@ final class TreeSerializerTest extends WP_UnitTestCase {
 		$this->assertSame( 'divi/global-layout', $tree[0]['name'] );
 		$this->assertNull( $tree[0]['attrs']['localAttrs']['a'] );
 		$this->assertSame( $markup, TreeSerializer::serialize( $tree, '5.19.1' ) );
+	}
+
+	public function test_builder_versions_lists_the_versions_stored_in_the_content(): void {
+		$markup = "<!-- wp:divi/placeholder -->\n<!-- wp:divi/section {\"builderVersion\":\"4.27.0\"} -->\n"
+			. "<!-- wp:divi/row {\"builderVersion\":\"5.19.1\"} /-->\n<!-- /wp:divi/section -->\n<!-- /wp:divi/placeholder -->";
+
+		$this->assertSame( array( '4.27.0', '5.19.1' ), TreeSerializer::builder_versions( $markup ) );
+		$this->assertSame( array(), TreeSerializer::builder_versions( '' ) );
+	}
+
+	public function test_a_supplied_builder_version_is_ignored_unless_the_content_already_has_it(): void {
+		$tree = array( array( 'name' => 'divi/section', 'attrs' => array( 'builderVersion' => '4.27.0' ) ) );
+
+		$this->assertStringContainsString( '{"builderVersion":"5.19.1"}', TreeSerializer::serialize( $tree, '5.19.1' ) );
+		$this->assertStringContainsString( '{"builderVersion":"5.19.1"}', TreeSerializer::serialize( $tree, '5.19.1', array( '4.26.0' ) ) );
+		$this->assertStringContainsString( '{"builderVersion":"4.27.0"}', TreeSerializer::serialize( $tree, '5.19.1', array( '4.27.0' ) ) );
 	}
 }

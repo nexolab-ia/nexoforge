@@ -33,7 +33,7 @@ The validator checks module names, nesting, URL schemes, that `innerContent` is 
 
 - **A bare value where a breakpoint object belongs** (`"innerContent": "<p>Hi</p>"` instead of `{"desktop":{"value":"<p>Hi</p>"}}`) is now **rejected** (it used to make Divi fail when the page was displayed). Always wrap values: `.desktop.value`. After creating a page, `nexoforge-get-content` and re-read every attr you wrote.
 - **A wrong attribute path** (a typo, or a Divi 4 name such as `text_orientation`, `background_color`, `admin_label`) is silently ignored: the page saves and renders without that setting. Use the paths in `modules` / `tree-format` or `get-module-schema`.
-- **A `null` value** inside attrs is **rejected**; omit the key instead. Exception: `localAttrs` of a `divi/global-layout` (a reusable component placed on a page in the Visual Builder) may hold the `null`s Divi itself wrote; send that node back unchanged.
+- **A `null` value** inside attrs is **rejected**; omit the key instead. Exception: `localAttrs` of a `divi/global-layout` (a reusable component placed on a page in the Visual Builder) may hold the `null`s Divi itself wrote (nowhere else, not even a `localAttrs` on another module); send that node back unchanged.
 - **A global color id the site does not have** (`gcid-brand-blue`) does not resolve to a real color. Use ids from `get-design-system`.
 - **A bare global color id** (`"color": "gcid-heading-color"`) is not a color: Divi would print `color:gcid-heading-color`, which browsers ignore. Always write the variable syntax `$variable({"type":"color","value":{"name":"gcid-heading-color","settings":{}}})$`. NexoForge rewrites a bare id under a key ending in `color` for you, but nowhere else.
 
@@ -54,7 +54,7 @@ HTML in text values (`content.innerContent`, answers, quotes…) is filtered lik
 ## Divi 4 habits that do not apply
 
 - No shortcodes (`[et_pb_section]`), no `<!-- wp:divi/... -->` block comments: send the tree only; NexoForge writes the markup.
-- No `builderVersion` in attrs for new nodes (it is added for you). `get-content` shows it only on blocks saved by an older Divi; leave it as it is so Divi can still migrate them.
+- No `builderVersion` in attrs for new nodes (it is added for you). `get-content` shows it only on blocks saved by an older Divi; leave it as it is so Divi can still migrate them. A `builderVersion` you send is honoured only on `update-content` and only if that exact version is already stored in the page; `create-content` and any other value get the current Divi version.
 - No `_builder_version`, `fb_built`, `admin_label` attrs. The admin label is `module.meta.adminLabel.desktop.value`.
 - Do not put a page title inside the tree: the page title is the `title` argument (use a `divi/heading` with `h1` only if the design shows it again).
 

@@ -16,14 +16,17 @@ final class TreeSerializer {
 	public const REFERENCES = array( 'divi/global-layout', 'divi/global-slot' );
 
 	/**
-	 * @param array<mixed> $tree Top-level nodes (a single node object is accepted too).
+	 * @param array<mixed> $tree             Top-level nodes (a single node object is accepted too).
+	 * @param list<string> $keep_versions    builderVersion values a node may keep as supplied: only the
+	 *                                       ones the post already stores (see builder_versions()), so a
+	 *                                       client cannot introduce versions. Everything else gets $builder_version.
 	 */
-	public static function serialize( array $tree, string $builder_version ): string {
+	public static function serialize( array $tree, string $builder_version, array $keep_versions = array() ): string {
 		$root = array(
 			'blockName'    => self::WRAPPER,
 			'attrs'        => array(),
 			'innerBlocks'  => array_map(
-				static fn( array $node ) => self::to_block( $node, $builder_version ),
+				static fn( array $node ) => self::to_block( $node, $builder_version, $keep_versions ),
 				self::as_list( $tree )
 			),
 			'innerHTML'    => '',
@@ -31,6 +34,31 @@ final class TreeSerializer {
 		$root['innerContent'] = self::interleave( $root['innerBlocks'] );
 
 		return serialize_block( $root );
+	}
+
+	/**
+	 * Every distinct builderVersion that occurs in stored content, in order of appearance.
+	 *
+	 * @return list<string>
+	 */
+	public static function builder_versions( string $content ): array {
+		$found = array();
+		self::collect_versions( self::parse( $content ), $found );
+		return array_keys( $found );
+	}
+
+	/**
+	 * @param array<int,array<string,mixed>> $blocks
+	 * @param array<string,true>             $found
+	 */
+	private static function collect_versions( array $blocks, array &$found ): void {
+		foreach ( $blocks as $block ) {
+			$version = $block['attrs']['builderVersion'] ?? null;
+			if ( is_string( $version ) ) {
+				$found[ $version ] = true;
+			}
+			self::collect_versions( (array) $block['innerBlocks'], $found );
+		}
 	}
 
 	/**
@@ -293,14 +321,15 @@ final class TreeSerializer {
 
 	/**
 	 * @param array<string,mixed> $node
+	 * @param list<string>        $keep_versions
 	 * @return array<string,mixed>
 	 */
-	private static function to_block( array $node, string $builder_version ): array {
+	private static function to_block( array $node, string $builder_version, array $keep_versions ): array {
 		$attrs                    = (array) ( $node['attrs'] ?? array() );
 		$kept                     = $attrs['builderVersion'] ?? null;
-		$keep_as_saved            = is_string( $kept ) && 1 === preg_match( '/^[0-9][0-9A-Za-z.\-]*$/', $kept );
+		$keep_as_saved            = is_string( $kept ) && in_array( $kept, $keep_versions, true ) && 1 === preg_match( '/^[0-9][0-9A-Za-z.\-]*$/', $kept );
 		if ( $keep_as_saved ) {
-			// A block that came from get-content with an older Divi version: leave it as saved, in place.
+			// A block that came from get-content with a version the post already stores: leave it as saved, in place.
 			unset( $kept );
 		} elseif ( in_array( $node['name'], self::REFERENCES, true ) ) {
 			// Component references never carry a builderVersion when Divi writes them.
@@ -310,7 +339,7 @@ final class TreeSerializer {
 			$attrs['builderVersion'] = $builder_version;
 		}
 		$children                 = array_map(
-			static fn( array $child ) => self::to_block( $child, $builder_version ),
+			static fn( array $child ) => self::to_block( $child, $builder_version, $keep_versions ),
 			array_values( (array) ( $node['children'] ?? array() ) )
 		);
 

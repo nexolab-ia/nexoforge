@@ -20,13 +20,30 @@ use WP_Error;
  * itself, so a rejected tree leaves nothing behind in the database; the MCP request ends
  * right after this tool call returns. Output buffering and the error handler are always
  * restored in finally.
+ *
+ * A diagnostic raised inside WordPress core (wp-includes, wp-admin) is attributed to the code that
+ * called core: the nearest non-core frame of the backtrace. First-party caller → refuses, as if
+ * raised there; anything else → third-party. Each (kind, component) is logged and reported once
+ * per render, and at most LOG_LIMIT lines are logged, so a noisy plugin cannot flood the log.
  */
 final class TrialRender {
 
 	private const DEPRECATIONS = E_DEPRECATED | E_USER_DEPRECATED;
 
+	/** Most log lines one render writes; further new diagnostics are counted in a final line. */
+	public const LOG_LIMIT = 20;
+
 	/** @var array<string,string> Third-party diagnostics keyed by kind + component. */
 	private array $warnings = array();
+
+	/** @var list<string> First-party directories, computed once per render. */
+	private array $first_party_dirs = array();
+
+	private int $logged = 0;
+
+	private int $suppressed = 0;
+
+	public function __construct( private int $log_limit = self::LOG_LIMIT ) {}
 
 	/**
 	 * Plain-text warnings (no paths, no PHP message) about ignored third-party diagnostics.
@@ -40,17 +57,48 @@ final class TrialRender {
 	/**
 	 * Whether a PHP error raised in $file counts as ours: inside the Divi theme or this plugin.
 	 */
-	public static function is_first_party( string $file ): bool {
+	public static function is_first_party( string $file, ?array $dirs = null ): bool {
 		if ( '' === $file ) {
 			return false;
 		}
 		$file = self::normalize( $file );
-		foreach ( self::first_party_dirs() as $dir ) {
+		foreach ( $dirs ?? self::first_party_dirs() as $dir ) {
 			if ( str_starts_with( $file, $dir ) ) {
 				return true;
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * Whether a file is part of WordPress core (wp-includes, wp-admin).
+	 */
+	private static function is_core( string $file ): bool {
+		$root = trailingslashit( self::normalize( ABSPATH ) );
+		$file = self::normalize( $file );
+		return str_starts_with( $file, $root . 'wp-includes/' ) || str_starts_with( $file, $root . 'wp-admin/' );
+	}
+
+	/**
+	 * The file a diagnostic is attributed to: where it was raised, or for a core file the nearest
+	 * caller outside core. The walk stops at run() (our own render call): a diagnostic that
+	 * only core and NexoForge's plumbing are on the stack for stays with core.
+	 */
+	private static function culprit( string $file ): string {
+		if ( ! self::is_core( $file ) ) {
+			return $file;
+		}
+		foreach ( debug_backtrace( DEBUG_BACKTRACE_IGNORE_ARGS, 60 ) as $frame ) { // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_debug_backtrace
+			if ( self::class === ( $frame['class'] ?? '' ) && 'run' === $frame['function'] ) {
+				break;
+			}
+			$caller = (string) ( $frame['file'] ?? '' );
+			if ( '' === $caller || self::is_core( $caller ) || self::normalize( $caller ) === self::normalize( __FILE__ ) ) {
+				continue;
+			}
+			return $caller;
+		}
+		return $file;
 	}
 
 	/**
@@ -97,15 +145,18 @@ final class TrialRender {
 	 * @return true|WP_Error
 	 */
 	public function run( string $markup ) {
-		$this->warnings = array();
-		$level          = ob_get_level();
+		$this->warnings         = array();
+		$this->logged           = 0;
+		$this->suppressed       = 0;
+		$this->first_party_dirs = self::first_party_dirs();
+		$level                  = ob_get_level();
 		ob_start();
 		set_error_handler(
 			function ( int $severity, string $message, string $file = '', int $line = 0 ): bool {
 				if ( ! ( error_reporting() & $severity ) ) {
 					return false;
 				}
-				if ( self::is_first_party( $file ) ) {
+				if ( self::is_first_party( self::culprit( $file ), $this->first_party_dirs ) ) {
 					if ( $severity & self::DEPRECATIONS ) {
 						return false; // As before: left to PHP's own handling, never a refusal.
 					}
@@ -137,6 +188,9 @@ final class TrialRender {
 		} finally {
 			remove_filter( 'render_block_data', $recorder, PHP_INT_MAX );
 			restore_error_handler();
+			if ( $this->suppressed > 0 ) {
+				error_log( sprintf( 'NexoForge trial render: … %d more suppressed', $this->suppressed ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			}
 			while ( ob_get_level() > $level ) {
 				ob_end_clean();
 			}
@@ -158,7 +212,16 @@ final class TrialRender {
 			$text = __( 'A PHP warning raised by code outside Divi and NexoForge (%s) was ignored while checking the page. The content was saved; the details are in the PHP error log.', 'nexoforge' );
 			$kind = 'warning';
 		}
-		$this->warnings[ $kind . '|' . $component ] = sprintf( $text, $component );
+		$key = $kind . '|' . $component;
+		if ( isset( $this->warnings[ $key ] ) ) {
+			return; // Already reported and logged in this render.
+		}
+		$this->warnings[ $key ] = sprintf( $text, $component );
+		if ( $this->logged >= $this->log_limit ) {
+			++$this->suppressed;
+			return;
+		}
+		++$this->logged;
 		// Never the page content: only what PHP reported and where.
 		error_log( sprintf( 'NexoForge trial render: PHP %s ignored (outside Divi and NexoForge): %s (%s:%d)', $kind, $message, $file, $line ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 	}

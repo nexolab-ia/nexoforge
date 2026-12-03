@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: \n"
 "Last-Translator: \n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-03T15:01:42+00:00\n"
+"PO-Revision-Date: 2026-12-03T15:11:22+00:00\n"
 "POT-Creation-Date: 2026-12-03T01:51:12+00:00\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Project-Id-Version: NexoForge 0.1.0\n"
@@ -626,7 +626,7 @@ msgid_plural "The content tree has %d problems:"
 msgstr[0] "El árbol de contenido tiene %d problema:"
 msgstr[1] "El árbol de contenido tiene %d problemas:"
 
-#: src/Content/Abilities.php:467
+#: src/Content/Abilities.php:468
 msgid "The content is larger than 2 MB. Split it into several pages."
 msgstr "El contenido supera los 2 MB. Divídelo en varias páginas."
 
@@ -698,84 +698,92 @@ msgstr "el nodo debe ser un objeto con name, attrs y children"
 msgid "unexpected key \"%s\" (allowed: name, attrs, children)"
 msgstr "clave inesperada \"%s\" (permitidas: name, attrs, children)"
 
-#: src/Content/TreeValidator.php:115
+#: src/Content/TreeValidator.php:116
 msgid "missing node name"
 msgstr "falta el nombre del nodo"
 
 #. translators: %s: module name such as divi/foo.
-#: src/Content/TreeValidator.php:119
+#: src/Content/TreeValidator.php:120
 #, php-format
 msgid "unknown module %s"
 msgstr "módulo desconocido %s"
 
-#: src/Content/TreeValidator.php:127
+#: src/Content/TreeValidator.php:132
 msgid "attrs must be an object"
 msgstr "attrs debe ser un objeto"
 
-#: src/Content/TreeValidator.php:137
+#: src/Content/TreeValidator.php:142
 msgid "children must be a list of nodes"
 msgstr "children debe ser una lista de nodos"
 
 #. translators: %d: maximum depth.
-#: src/Content/TreeValidator.php:142
+#: src/Content/TreeValidator.php:147
 #, php-format
 msgid "nested too deeply (the limit is %d levels)"
 msgstr "anidado en exceso (el límite es de %d niveles)"
 
+#: src/Content/TreeValidator.php:183
+msgid "globalModule must be the ID of an existing Divi Library layout you can read"
+msgstr "globalModule debe ser el ID de un diseño existente de la Biblioteca de Divi que puedas leer"
+
+#: src/Content/TreeValidator.php:186
+msgid "a divi/global-layout with children needs attrs.blockName naming the Divi module it stands for"
+msgstr "un divi/global-layout con hijos necesita attrs.blockName con el nombre del módulo de Divi al que representa"
+
 #. translators: %s: module name.
-#: src/Content/TreeValidator.php:162
+#: src/Content/TreeValidator.php:211
 #, php-format
 msgid "%s cannot be at the top level (use divi/section)"
 msgstr "%s no puede estar en el primer nivel (usa divi/section)"
 
 #. translators: 1: module name, 2: parent module name.
-#: src/Content/TreeValidator.php:172
+#: src/Content/TreeValidator.php:224
 #, php-format
 msgid "%1$s cannot be inside %2$s (%2$s takes no child modules)"
 msgstr "%1$s no puede estar dentro de %2$s (%2$s no admite módulos hijos)"
 
 #. translators: 1: module name, 2: parent module name, 3: allowed module names.
-#: src/Content/TreeValidator.php:176
+#: src/Content/TreeValidator.php:228
 #, php-format
 msgid "%1$s cannot be inside %2$s (allowed: %3$s)"
 msgstr "%1$s no puede estar dentro de %2$s (permitidos: %3$s)"
 
-#: src/Content/TreeValidator.php:232
+#: src/Content/TreeValidator.php:285
 msgid "null is not allowed (omit the key)"
 msgstr "null no está permitido (omite la clave)"
 
-#: src/Content/TreeValidator.php:234
+#: src/Content/TreeValidator.php:287
 msgid "innerContent must be an object keyed by breakpoint, e.g. {\"desktop\":{\"value\":…}}"
 msgstr "innerContent debe ser un objeto por punto de ruptura, p. ej. {\"desktop\":{\"value\":…}}"
 
-#: src/Content/TreeValidator.php:238
+#: src/Content/TreeValidator.php:291
 msgid "unsafe URL scheme"
 msgstr "esquema de URL no seguro"
 
-#: src/Content/TrialRender.php:131
+#: src/Content/TrialRender.php:182
 msgid "The page would not render. Check the module attributes against get-module-schema."
 msgstr "La página no se mostraría. Revisa los atributos de los módulos con get-module-schema."
 
 #. translators: %s: Divi block name, e.g. divi/text.
-#: src/Content/TrialRender.php:134
+#: src/Content/TrialRender.php:185
 #, php-format
 msgid "Failed block: %s."
 msgstr "Bloque con error: %s."
 
 #. translators: %s: component such as "plugin foo" or "WordPress".
-#: src/Content/TrialRender.php:150
+#: src/Content/TrialRender.php:204
 #, php-format
 msgid "A PHP deprecation notice raised by code outside Divi and NexoForge (%s) was ignored while checking the page. The content was saved; the details are in the PHP error log."
 msgstr "Se ignoró un aviso de obsolescencia de PHP lanzado por código ajeno a Divi y NexoForge (%s) al comprobar la página. El contenido se guardó; los detalles están en el registro de errores de PHP."
 
 #. translators: %s: component such as "plugin foo" or "WordPress".
-#: src/Content/TrialRender.php:154
+#: src/Content/TrialRender.php:208
 #, php-format
 msgid "A PHP notice raised by code outside Divi and NexoForge (%s) was ignored while checking the page. The content was saved; the details are in the PHP error log."
 msgstr "Se ignoró un aviso (notice) de PHP lanzado por código ajeno a Divi y NexoForge (%s) al comprobar la página. El contenido se guardó; los detalles están en el registro de errores de PHP."
 
 #. translators: %s: component such as "plugin foo" or "WordPress".
-#: src/Content/TrialRender.php:158
+#: src/Content/TrialRender.php:212
 #, php-format
 msgid "A PHP warning raised by code outside Divi and NexoForge (%s) was ignored while checking the page. The content was saved; the details are in the PHP error log."
 msgstr "Se ignoró una advertencia de PHP lanzada por código ajeno a Divi y NexoForge (%s) al comprobar la página. El contenido se guardó; los detalles están en el registro de errores de PHP."
