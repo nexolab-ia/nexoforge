@@ -82,9 +82,9 @@ Test runner: PHPUnit inside the local Docker (OrbStack) stack; exact command rec
 - T15 — S11.1, S11.2 — worker — Reject dangerous URL values with a validation error; leave `data:` text intact. Risk: item 2 (sanitization guard) — done (cc08f3b, d88dc49; 658 with Divi / 534 without)
 - T16 — S12.1, S12.2 — worker — Measure content save cost, optimise what matters without weakening safety. Risk: item 6 (performance regressions are hard to catch) — done (3a40c15, 412cc76, bench fixes; 666 with Divi / 537 without)
 - T17 — S13.1–S13.3 — worker — B1 data-URL prose, B5 CIMD 503 on refresh, B8 guides. Risk: item 2 (sanitizer + OAuth) — done (ffcd611, 7fa6242, 22bf904, ca79f47, 83131ce; 670 with Divi / 541 without)
-- T18 — S14.1, S14.2 — worker — B3 tests + B4 global-slot rules. Risk: item 2 (permission guard on layout references) — pending
-- T19 — S15 — worker — B14 LATAM locales. Risk: none (translations) — pending
-- T20 — S16.1, S16.2 — worker — B6 grant_types after CIMD refresh + B7 tests/consistency. Risk: item 2 (OAuth) — pending
+- T18 — S14.1, S14.2 — worker — B3 tests + B4 global-slot rules. Risk: item 2 (permission guard on layout references) — done (7099b15; tests only, no validator change)
+- T19 — S15 — worker — B14 LATAM locales. Risk: none (translations) — done (351331c)
+- T20 — S16.1, S16.2 — worker — B6 grant_types after CIMD refresh + B7 tests/consistency. Risk: item 2 (OAuth) — done (16522e2)
 
 Forecast: ~3,000–4,500 authored lines → multiple slices; boundaries recorded at commits.
 
@@ -93,13 +93,13 @@ Forecast: ~3,000–4,500 authored lines → multiple slices; boundaries recorded
 Content validator
 - B1 — DONE in T17 (L33). Prose such as `Data: input/output, summary` is refused as a data URL (L29). Option: with whitespace after `data:`, count only dangerous MIME types (html, svg, xml, javascript).
 - B2 — Stored component references skip every check; optional hardening: keep post_type/read_post checks for ids that still resolve (L27).
-- B3 — Missing tests: stored reference to an unreadable (not deleted) layout; integer `globalModule` (L27).
-- B4 — `divi/global-slot` has no globalModule check, no null rules (L27).
+- B3 — DONE in T18 (L35). Missing tests: stored reference to an unreadable (not deleted) layout; integer `globalModule` (L27).
+- B4 — DONE in T18 (L35). `divi/global-slot` has no globalModule check, no null rules (L27).
 
 OAuth
 - B5 — DONE in T17 (L33). CIMD document unavailable during refresh answers 401 `invalid_client`; 503 + Retry-After is safer for clients that drop credentials on `invalid_client` (L20).
-- B6 — A refreshed CIMD document's grant_types apply one request late (L20).
-- B7 — Untested: IPv4-mapped IPv6 rate-limit bucket (L20); DCR refuses non-string grant entries while CIMD ignores them (L22).
+- B6 — DONE in T20 (L35). A refreshed CIMD document's grant_types apply one request late (L20).
+- B7 — DONE in T20 (L35). Untested: IPv4-mapped IPv6 rate-limit bucket (L20); DCR refuses non-string grant entries while CIMD ignores them (L22).
 - B8 — DONE in T17 (L33). Guides: Claude Desktop guide no longer shows the `?key=` alternative when enabled (A1); ChatGPT guide marked verified without a UI check (A2) (L20).
 - B9 — Periodic checks: bundled Cloudflare IP ranges (copied 2026-12-03) and the `cursor` redirect scheme (L19).
 - B10 — A broken install re-runs dbDelta on every page load (L19); schema 1→2→3 upgrade ALTERs have no automated test (L18).
@@ -108,7 +108,7 @@ Platform and quality
 - B11 — Untested environments: WordPress in a subdirectory, sites without pretty permalinks (L17); multisite (super-admin bypass; single-site only for the MVP, L9).
 - B12 — Real-client tests still missing: ChatGPT, Codex, Cursor, Gemini CLI (only claude.ai and Claude Code verified).
 - B13 — Test hygiene from L7: version-floor and child-theme tests, vendor guard for partial installs, missing-dependency path test, `WP_TESTS_DB_NAME` guard, i18n date churn; `DesignSystemTest` empty-site test flaky under `--order-by=random` (L18).
-- B14 — LATAM locales (es_MX, es_AR, …) on top of es_ES (S6, L7).
+- B14 — DONE in T19 (L35). LATAM locales (es_MX, es_AR, …) on top of es_ES (S6, L7).
 
 Release and roadmap
 - B15 — Tag `v0.1.0` and publish a GitHub release with the zip: deferred by the user ("Aun no subas release", L31).
@@ -150,3 +150,4 @@ Release and roadmap
 - L32 (2026-12-03) — T17 B1 ffcd611 reviewed (review-061c21986a6c95d7, approved): advisory that a dangerous-types list misses legacy script types (application/x-javascript, text/jscript, …) and that classic script loading runs data URLs of almost any type → S13.1 amended: after whitespace, any IANA top-level media type counts; prose like `input/output`, `n/a`, `si/no` stays text, `data: text/plain, hola` is now refused. RED: 2 failures → GREEN 670 / 541; megabyte spaced head with a comma added (R3-002).
 - L33 (2026-12-03) — T17 done on branch fix/backlog-b1-b5-b8 (worker + parent). B1: after whitespace, `data:` counts only for real media types (IANA top-level, `x-` top-level, any `+xml` subtype); prose like `Data: input/output, summary` kept (ffcd611 → ca79f47 → 83131ce). B5: unreachable CIMD document during refresh → 503 `temporarily_unavailable` + Retry-After 60, family kept (7fa6242). B8: Claude Desktop guide shows the `?key=` URL as alternative when enabled; ChatGPT guide flagged as template (22bf904). Reviews approved: review-061c21986a6c95d7 (B1), review-a25f6abef79d2fb0 (B5), review-9000b8746c06b53c (B8 + B1 follow-up; R3-001 about missing 503 code was a false positive — implemented in 7fa6242 outside that base), review-a3501e544431a2d4 (x-/+xml). Commits split per high-risk unit; intermediate commits reviewed from temporary worktrees. Open minor advisories: Retry-After not tied to the per-host limiter window; CORS assertion in the 503 helper is indirect; megabyte test layout. Suites 670 / 541.
 - L34 (2026-12-03) — User verbatim: "Muestrame que contiene cada B" (backlog explained) then "Realicemos el orden que sugieres". Decisions for B14 verbatim: "LATAM principales (Recomendado)", "Voseo en es_AR y es_UY (Recomendado)". PR #3 merged (c309a3a). Branch fix/backlog-round-2 for T18–T20 (one commit per item, reviewed per commit). B12 blocked until the user has the clients.
+- L35 (2026-12-03) — Round 2 on fix/backlog-round-2. T18 (7099b15, worker): Divi evidence — `divi/global-slot` carries only `slotId` + child modules, never a layout reference (GlobalSlotUtils.php:36,72), no nulls (ModuleUtils.php:3110-3138); no validator change, pinning tests for unreadable stored layouts, integer globalModule and slot rules; skill note. Assess not-due. T19 (351331c, worker + parent review of voseo): es_MX/CO/CL/PE/VE/EC neutral tú and es_AR/UY voseo, 237 messages each, 0 untranslated/fuzzy; parent fixed leftovers ("añade", "cabecera"); LocalesTest (RED 17 failures). Assess not-due. T20 (16522e2, worker): refresh after a CIMD re-fetch reloads the client and refuses + revokes when refresh_token was dropped (RED: 200 instead of 400); CIMD refuses non-string grant/response entries like DCR; IPv4-mapped bucket pinned. Review review-70dc289ae9de00a5 approved, no findings. Suites 705 / 569. Note: es_AR voseo produced by substitution + parent check; a native skim is still welcome.
