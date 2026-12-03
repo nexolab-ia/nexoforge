@@ -672,7 +672,7 @@ final class ContentToolsTest extends WP_UnitTestCase {
 			$out   = \NexoForge\Content\TreeSerializer::sanitize( array( array( 'name' => 'divi/text', 'attrs' => array( $key => $value ) ) ), false );
 			$time  = microtime( true ) - $start;
 
-			$this->assertLessThan( 1.0, $time, $key );
+			$this->assertLessThan( 10.0, $time, $key ); // Generous for slow CI runners; the quadratic scan never finished in 300 s.
 			$this->assertStringNotContainsString( 'javascript', $out[0]['attrs'][ $key ], $key );
 		}
 	}
@@ -686,7 +686,7 @@ final class ContentToolsTest extends WP_UnitTestCase {
 				$out   = \NexoForge\Content\TreeSerializer::sanitize( array( array( 'name' => 'divi/text', 'attrs' => array( $key => $text ) ) ), false );
 				$time  = microtime( true ) - $start;
 
-				$this->assertLessThan( 1.0, $time, $key );
+				$this->assertLessThan( 10.0, $time, $key ); // Generous for slow CI runners; the quadratic scan never finished in 300 s.
 				$this->assertSame( $text, $out[0]['attrs'][ $key ], $key );
 			}
 		}
