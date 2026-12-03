@@ -1191,4 +1191,81 @@ final class ContentToolsTest extends WP_UnitTestCase {
 		$this->assertSame( $previous, $probe );
 		remove_all_filters( 'render_block' );
 	}
+
+	/** Counts the blocks the trial render (do_blocks) renders while $call runs. */
+	private function renders_during( callable $call ): int {
+		$count = 0;
+		$probe = static function ( $parsed ) use ( &$count ) {
+			++$count;
+			return $parsed;
+		};
+		add_filter( 'render_block_data', $probe, 1 );
+		try {
+			$call();
+		} finally {
+			remove_filter( 'render_block_data', $probe, 1 );
+		}
+		return $count;
+	}
+
+	/** S12.2: markup byte-identical to what is stored already renders on the site: no second render. */
+	/** @group divi */
+	public function test_update_with_markup_identical_to_the_stored_content_skips_the_trial_render(): void {
+		$created = $this->create();
+		$id      = $created['id'];
+		$saved   = get_post( $id )->post_content;
+		$tree    = $this->tool_ok( 'nexoforge-get-content', array( 'id' => $id ) )['tree'];
+
+		$result = array();
+		$renders = $this->renders_during(
+			function () use ( $id, $tree, &$result ): void {
+				$result = $this->tool_ok( 'nexoforge-update-content', array( 'id' => $id, 'title' => 'Renamed', 'tree' => $tree ) );
+			}
+		);
+
+		$this->assertSame( 0, $renders );
+		$this->assertSame( array( 'id' => $id, 'status' => 'draft', 'link' => get_permalink( $id ) ), $result );
+		$this->assertSame( $saved, get_post( $id )->post_content );
+		$this->assertSame( 'Renamed', get_the_title( $id ) );
+		$this->assertSame( 1, $this->snapshots( $id ) );
+		$this->assertSame( 'on', get_post_meta( $id, '_et_pb_use_divi_5', true ) );
+	}
+
+	/** @group divi */
+	public function test_update_with_different_markup_still_renders_before_saving(): void {
+		$id = $this->create()['id'];
+
+		$renders = $this->renders_during(
+			function () use ( $id ): void {
+				$this->tool_ok( 'nexoforge-update-content', array( 'id' => $id, 'tree' => self::hero( '<h2>Changed</h2>' ) ) );
+			}
+		);
+
+		$this->assertGreaterThan( 0, $renders );
+		$this->assertStringContainsString( 'Changed', get_post( $id )->post_content );
+	}
+
+	/** @group divi */
+	public function test_create_always_renders_even_when_the_same_markup_is_stored_elsewhere(): void {
+		$this->create();
+
+		$renders = $this->renders_during( fn() => $this->create() );
+
+		$this->assertGreaterThan( 0, $renders );
+	}
+
+	/** The shortcut is not a validation bypass: an invalid tree is refused whether or not it matches anything stored. */
+	/** @group divi */
+	public function test_identical_markup_shortcut_does_not_skip_validation(): void {
+		$id    = $this->create()['id'];
+		$saved = get_post( $id )->post_content;
+		$tree  = $this->tool_ok( 'nexoforge-get-content', array( 'id' => $id ) )['tree'];
+		$tree[0]['children'][] = array( 'name' => 'divi/not-a-module' );
+
+		$error = $this->tool_failure( 'nexoforge-update-content', array( 'id' => $id, 'tree' => $tree ) );
+
+		$this->assertStringContainsString( 'unknown module divi/not-a-module', $error );
+		$this->assertSame( $saved, get_post( $id )->post_content );
+		$this->assertSame( 0, $this->snapshots( $id ) );
+	}
 }

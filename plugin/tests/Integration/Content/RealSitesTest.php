@@ -313,6 +313,22 @@ final class RealSitesTest extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'PAGE-BODY', $logged );
 	}
 
+	/** S12.2: an update that skips the render (identical markup) must not repeat the previous call's warnings. */
+	/** @group divi */
+	public function test_identical_markup_update_does_not_return_stale_warnings(): void {
+		$this->third_party_hook( 'STALE', "trigger_error( 'other plugin', E_USER_WARNING );" );
+		$logged  = $this->quiet_log();
+		$created = $this->tool_ok( 'nexoforge-create-content', array( 'type' => 'page', 'title' => 'Stale', 'status' => 'draft', 'tree' => self::hero( 'STALE' ) ) );
+
+		$changed = $this->tool_ok( 'nexoforge-update-content', array( 'id' => $created['id'], 'tree' => self::hero( 'STALE two' ) ) );
+		$same    = $this->tool_ok( 'nexoforge-update-content', array( 'id' => $created['id'], 'tree' => $this->tool_ok( 'nexoforge-get-content', array( 'id' => $created['id'] ) )['tree'] ) );
+		ini_set( 'error_log', $logged ); // phpcs:ignore WordPress.PHP.IniSet.Risky
+
+		$this->assertNotEmpty( $created['warnings'] );
+		$this->assertNotEmpty( $changed['warnings'] );
+		$this->assertArrayNotHasKey( 'warnings', $same );
+	}
+
 	/** @group divi */
 	public function test_a_clean_render_has_no_warnings_key(): void {
 		$created = $this->tool_ok( 'nexoforge-create-content', array( 'type' => 'page', 'title' => 'Clean', 'status' => 'draft', 'tree' => self::hero() ) );

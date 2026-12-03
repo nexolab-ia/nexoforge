@@ -315,21 +315,24 @@ final class Abilities {
 		}
 		$warnings = $this->render_warnings;
 
-		$id = wp_insert_post(
-			wp_slash(
-				array(
-					'post_type'    => $type->name,
-					'post_title'   => (string) $input['title'],
-					'post_status'  => $status,
-					'post_content' => $markup,
-				)
-			),
-			true
+		$id = StepTimer::measure(
+			'save',
+			static fn() => wp_insert_post(
+				wp_slash(
+					array(
+						'post_type'    => $type->name,
+						'post_title'   => (string) $input['title'],
+						'post_status'  => $status,
+						'post_content' => $markup,
+					)
+				),
+				true
+			)
 		);
 		if ( is_wp_error( $id ) ) {
 			return $id;
 		}
-		$this->mark_as_divi5( (int) $id );
+		StepTimer::measure( 'save', fn() => $this->mark_as_divi5( (int) $id ) );
 
 		return $this->saved( (int) $id, $warnings );
 	}
@@ -372,16 +375,16 @@ final class Abilities {
 		}
 
 		// Everything is validated: now save the previous version, then change it.
-		$snapshot = ( new Snapshots() )->take( $post->ID, 'update' );
+		$snapshot = StepTimer::measure( 'snapshot', static fn() => ( new Snapshots() )->take( $post->ID, 'update' ) );
 		if ( is_wp_error( $snapshot ) ) {
 			return $snapshot;
 		}
-		$result = wp_update_post( wp_slash( $changes ), true );
+		$result = StepTimer::measure( 'save', static fn() => wp_update_post( wp_slash( $changes ), true ) );
 		if ( is_wp_error( $result ) ) {
 			return $result;
 		}
 		if ( isset( $changes['post_content'] ) ) {
-			$this->mark_as_divi5( $post->ID );
+			StepTimer::measure( 'save', fn() => $this->mark_as_divi5( $post->ID ) );
 		}
 
 		return $this->saved( $post->ID, $warnings );
@@ -446,13 +449,13 @@ final class Abilities {
 	 */
 	private function markup( $tree, string $stored_content = '' ) {
 		$gateway   = new Gateway();
-		$validator = TreeValidator::from_gateway( $gateway );
+		$validator = StepTimer::measure( 'setup', static fn() => TreeValidator::from_gateway( $gateway ) );
 		if ( is_wp_error( $validator ) ) {
 			return $validator;
 		}
 		// Without unfiltered_html, unsafe URLs are all reported by unsafe_urls() below (same filter as sanitize()).
 		$can_unfiltered = current_user_can( 'unfiltered_html' );
-		$errors         = $validator->validate( $tree, TreeSerializer::layout_references( $stored_content ), $can_unfiltered );
+		$errors         = StepTimer::measure( 'validate', static fn() => $validator->validate( $tree, TreeSerializer::layout_references( $stored_content ), $can_unfiltered ) );
 		if ( array() !== $errors ) {
 			return new WP_Error(
 				'nexoforge_invalid_tree',
@@ -467,7 +470,7 @@ final class Abilities {
 		// A value the URL protocol filter would change is refused, not silently corrected. Nothing has
 		// been stored or snapshotted yet (callers save only after markup() succeeds).
 		if ( ! $can_unfiltered ) {
-			$unsafe = TreeSerializer::unsafe_urls( (array) $tree );
+			$unsafe = StepTimer::measure( 'unsafe_urls', static fn() => TreeSerializer::unsafe_urls( (array) $tree ) );
 			if ( array() !== $unsafe ) {
 				return $this->unsafe_urls_error( $unsafe );
 			}
@@ -475,14 +478,21 @@ final class Abilities {
 
 		// Block attributes are JSON-escaped, so WordPress's own kses never sees the HTML inside
 		// them; strip it here the way kses would for a user without unfiltered_html.
-		$tree   = TreeSerializer::sanitize( TreeSerializer::global_colors( (array) $tree ), $can_unfiltered );
+		$tree   = StepTimer::measure( 'sanitize', static fn() => TreeSerializer::sanitize( TreeSerializer::global_colors( (array) $tree ), $can_unfiltered ) );
 		// A client-supplied builderVersion survives only when the page being updated already stores it.
-		$markup = TreeSerializer::serialize( $tree, $gateway->version(), TreeSerializer::builder_versions( $stored_content ) );
+		$markup = StepTimer::measure( 'serialize', static fn() => TreeSerializer::serialize( $tree, $gateway->version(), TreeSerializer::builder_versions( $stored_content ) ) );
 		if ( strlen( $markup ) > TreeValidator::MAX_BYTES ) {
 			return new WP_Error( 'nexoforge_tree_too_large', __( 'The content is larger than 2 MB. Split it into several pages.', 'nexoforge' ) );
 		}
+		// Markup byte-identical to what the post stores is what the site already renders (S12.2): validation,
+		// the URL check and sanitizing above still ran, and the render is the single most expensive step.
+		// Anything that differs, and every create, is rendered below.
+		if ( '' !== $stored_content && $markup === $stored_content ) {
+			$this->render_warnings = array();
+			return $markup;
+		}
 		$trial  = new TrialRender();
-		$result = $trial->run( $markup );
+		$result = StepTimer::measure( 'trial_render', static fn() => $trial->run( $markup ) );
 		if ( is_wp_error( $result ) ) {
 			return $result;
 		}
