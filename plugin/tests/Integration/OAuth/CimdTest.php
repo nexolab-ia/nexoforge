@@ -222,6 +222,10 @@ final class CimdTest extends WP_UnitTestCase {
 			'client_secret'       => array( array( 'client_secret' => 's3cret' ) ),
 			'no code grant'       => array( array( 'grant_types' => array( 'refresh_token', 'password' ) ) ),
 			'grants not list'     => array( array( 'grant_types' => 'authorization_code' ) ),
+			'grants mixed non-str' => array( array( 'grant_types' => array( 'authorization_code', array( 'x' ) ) ) ),
+			'grants only non-str' => array( array( 'grant_types' => array( 5, array( 'x' ) ) ) ),
+			'responses mixed non-str' => array( array( 'response_types' => array( 'code', array( 'x' ) ) ) ),
+			'responses only non-str' => array( array( 'response_types' => array( 5 ) ) ),
 			'empty grants'        => array( array( 'grant_types' => array() ) ),
 			'bad response type'   => array( array( 'response_types' => array( 'token' ) ) ),
 			'no redirect_uris'    => array( array( 'redirect_uris' => null ) ),
@@ -754,6 +758,27 @@ final class CimdTest extends WP_UnitTestCase {
 
 		// The bound moved: the next rotation needs no fetch.
 		$this->assertSame( 200, $this->refresh_cimd( $data['refresh_token'] )->get_status() );
+		$this->assertCount( 2, $this->calls );
+	}
+
+	/** S16.1 (B6): the document re-fetched by this very request decides, not the copy read before it. */
+	public function test_a_cimd_document_that_dropped_refresh_token_is_refused_on_the_refetching_request_and_the_family_revoked(): void {
+		$token = $this->cimd_refresh_token_past_hard_bound();
+		$this->respond_with( $this->document( array( 'grant_types' => array( 'authorization_code' ) ) ) );
+		$before = count( $this->rows( "client_id = '" . self::URL . "'" ) );
+
+		$response = $this->refresh_cimd( $token );
+		$this->assertSame( 400, $response->get_status(), (string) wp_json_encode( $response->get_data() ) );
+		$this->assertSame( 'unauthorized_client', $response->get_data()['error'] );
+		$this->assertArrayNotHasKey( 'access_token', $response->get_data() );
+		$this->assertArrayNotHasKey( 'refresh_token', $response->get_data() );
+		$this->assertCount( 2, $this->calls, 'the document was re-fetched once' );
+		$this->assertSame( array( 'authorization_code' ), $this->find()->grant_types, 'the refreshed document is stored' );
+		$this->assertCount( $before, $this->rows( "client_id = '" . self::URL . "'" ), 'no new token was issued' );
+		$this->assertSame( array(), $this->rows( "client_id = '" . self::URL . "' AND revoked = 0 AND type IN ('refresh','access')" ), 'the family is revoked: the client can no longer refresh' );
+
+		// Presenting the token again is refused by the stored grants, and nothing is fetched for it.
+		$this->assertSame( 'unauthorized_client', $this->refresh_cimd( $token )->get_data()['error'], 'client still lacks the grant' );
 		$this->assertCount( 2, $this->calls );
 	}
 

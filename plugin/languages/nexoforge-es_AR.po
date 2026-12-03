@@ -1,0 +1,1049 @@
+msgid ""
+msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: es_AR\n"
+"Language-Team: \n"
+"Last-Translator: \n"
+"MIME-Version: 1.0\n"
+"PO-Revision-Date: 2026-12-03T17:04:46+00:00\n"
+"POT-Creation-Date: 2026-12-03T01:51:12+00:00\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"Project-Id-Version: NexoForge 0.1.0\n"
+"Report-Msgid-Bugs-To: \n"
+"X-Domain: nexoforge\n"
+
+#. Plugin Name of the plugin
+#: nexoforge.php:3
+msgid "NexoForge – AI connector for Divi 5"
+msgstr "NexoForge – Conector de IA para Divi 5"
+
+#. Description of the plugin
+#: nexoforge.php:4
+msgid "Connect your AI assistant (MCP) to your Divi 5 site: read your design system and build Divi 5 pages from the chat."
+msgstr "Conecta tu asistente de IA (MCP) a tu sitio Divi 5: lee tu sistema de diseño y crea páginas Divi 5 desde el chat."
+
+#. Author of the plugin
+#: nexoforge.php:8
+msgid "NexoLabs"
+msgstr "NexoLabs"
+
+#: nexoforge.php:32
+msgid "NexoForge is missing its dependencies. Reinstall the plugin from a release package."
+msgstr "A NexoForge le faltan dependencias. Reinstalá el plugin desde un paquete de versión."
+
+#: src/Access/AiUser.php:49
+msgid "A user named \"nexoforge-ai\" already exists and was not created by NexoForge."
+msgstr "Ya existe un usuario llamado \"nexoforge-ai\" que no fue creado por NexoForge."
+
+#: src/Access/AiUser.php:61
+msgid "NexoForge AI"
+msgstr "NexoForge IA"
+
+#: src/Access/AiUser.php:82
+msgid "Choose an existing user, other than the AI user, to receive its content."
+msgstr "Elegí un usuario existente, distinto del usuario de IA, para recibir su contenido."
+
+#: src/Access/AiUser.php:88
+msgid "The AI user could not be deleted."
+msgstr "No se pudo eliminar el usuario de IA."
+
+#: src/Admin/Actions.php:55
+msgid "New connector key generated. Copy it now: it is shown only once. The previous key no longer works."
+msgstr "Se generó una nueva clave del conector. Copiala ahora: solo se muestra una vez. La clave anterior ya no funciona."
+
+#: src/Admin/Actions.php:62
+msgid "Connector key revoked. No AI app can connect until you generate a new one."
+msgstr "Clave del conector revocada. Ninguna app de IA podrá conectarse hasta que generes una nueva."
+
+#: src/Admin/Actions.php:68
+#: src/Admin/Actions.php:105
+#: src/Admin/Actions.php:111
+msgid "Setting saved."
+msgstr "Configuración guardada."
+
+#: src/Admin/Actions.php:78
+msgid "That app is no longer connected."
+msgstr "Esa aplicación ya no está conectada."
+
+#. translators: %s: name of the app, as given by the app itself.
+#: src/Admin/Actions.php:81
+#, php-format
+msgid "%s was disconnected. Its access is revoked."
+msgstr "%s se desconectó. Su acceso fue revocado."
+
+#: src/Admin/Actions.php:88
+msgid "No apps were connected."
+msgstr "No había aplicaciones conectadas."
+
+#: src/Admin/Actions.php:90
+msgid "All apps were disconnected. Their access is revoked."
+msgstr "Todas las aplicaciones se desconectaron. Su acceso fue revocado."
+
+#: src/Admin/Actions.php:99
+msgid "AI user ready."
+msgstr "Usuario de IA listo."
+
+#: src/Admin/Actions.php:120
+msgid "AI user deleted. Its content now belongs to you."
+msgstr "Usuario de IA eliminado. Su contenido ahora es tuyo."
+
+#: src/Admin/Actions.php:130
+msgid "That snapshot no longer exists."
+msgstr "Esa instantánea ya no existe."
+
+#: src/Admin/Actions.php:133
+msgid "You are not allowed to edit this content."
+msgstr "No tenés permiso para editar este contenido."
+
+#: src/Admin/Actions.php:140
+msgid "Snapshot restored. The previous state was saved as a new snapshot."
+msgstr "Instantánea restaurada. El estado anterior se guardó como una nueva instantánea."
+
+#: src/Admin/Actions.php:181
+#: src/Admin/Screen.php:65
+msgid "You are not allowed to do this."
+msgstr "No tenés permiso para hacer esto."
+
+#: src/Admin/Guides.php:26
+msgid "Alternative without signing in, with the connector key:"
+msgstr "Alternativa sin iniciar sesión, con la clave del conector:"
+
+#: src/Admin/Guides.php:32
+msgid "Claude Code (CLI)"
+msgstr "Claude Code (CLI)"
+
+#: src/Admin/Guides.php:33
+msgid "Run this command in your terminal, then type /mcp in Claude Code, choose nexoforge and sign in with WordPress in the browser (OAuth):"
+msgstr "Ejecutá este comando en tu terminal, luego escribí /mcp en Claude Code, elegí nexoforge e iniciá sesión con WordPress en el navegador (OAuth):"
+
+#: src/Admin/Guides.php:43
+msgid "Claude Desktop / claude.ai (custom connector)"
+msgstr "Claude Desktop / claude.ai (conector personalizado)"
+
+#: src/Admin/Guides.php:44
+msgid "Go to Customize → Connectors, click + Add and choose Add custom connector. Enter a name, paste this URL and continue; Claude detects that the site uses OAuth. Keep \"Use Claude's published identity (Recommended)\" (or choose \"Register automatically\") and sign in with WordPress when asked:"
+msgstr "Andá a Customize → Connectors, hacé clic en + Add y elegí Add custom connector. Escribí un nombre, pegá esta URL y continuá; Claude detecta que el sitio usa OAuth. Dejá \"Use Claude's published identity (Recommended)\" (o elegí \"Register automatically\") e iniciá sesión con WordPress cuando te lo pida:"
+
+#: src/Admin/Guides.php:46
+msgid "OAuth above is preferred. Only if the connector cannot sign in, you can use the connector key in the URL (you enabled this above; the key will appear in server logs):"
+msgstr "Se prefiere OAuth, el de arriba. Solo si el conector no puede iniciar sesión, podés usar la clave del conector en la URL (lo activaste arriba; la clave aparecerá en los registros del servidor):"
+
+#: src/Admin/Guides.php:48
+msgid "Nothing else to configure: the callback https://claude.ai/api/mcp/auth_callback is accepted automatically. Claude connects from Anthropic's servers, so the site must be reachable from the internet. Do not use request headers for the connector key: custom header names need Anthropic approval."
+msgstr "No hay nada más que configurar: el callback https://claude.ai/api/mcp/auth_callback se acepta automáticamente. Claude se conecta desde los servidores de Anthropic, así que el sitio debe ser accesible desde internet. No uses encabezados de petición para la clave del conector: los nombres de encabezado personalizados necesitan la aprobación de Anthropic."
+
+#: src/Admin/Guides.php:54
+msgid "ChatGPT (custom MCP server)"
+msgstr "ChatGPT (servidor MCP personalizado)"
+
+#: src/Admin/Guides.php:55
+msgid "In ChatGPT open Plugins, click +, choose Add custom MCP server (older workspaces: Settings → Apps → Create). Enter a name, paste this public HTTPS URL as the MCP endpoint, choose OAuth as the authentication, complete the WordPress sign-in and scan the tools:"
+msgstr "En ChatGPT abrí Plugins, hacé clic en +, elegí Add custom MCP server (espacios de trabajo antiguos: Settings → Apps → Create). Escribí un nombre, pegá esta URL HTTPS pública como endpoint MCP, elegí OAuth como autenticación, completá el inicio de sesión de WordPress y escaneá las herramientas:"
+
+#: src/Admin/Guides.php:57
+msgid "If your plan only accepts a URL without OAuth, you can use the connector key in the URL (you enabled this above; the key will appear in server logs):"
+msgstr "Si tu plan solo acepta una URL sin OAuth, podés usar la clave del conector en la URL (lo activaste arriba; la clave aparecerá en los registros del servidor):"
+
+#: src/Admin/Guides.php:59
+msgid "Custom MCP servers are available on some plans only, and ChatGPT changes the labels of this screen often; check the documentation if a step differs."
+msgstr "Los servidores MCP personalizados solo están disponibles en algunos planes y ChatGPT cambia a menudo los textos de esta pantalla; consultá la documentación si algún paso es distinto."
+
+#: src/Admin/Guides.php:65
+msgid "Codex (CLI)"
+msgstr "Codex (CLI)"
+
+#: src/Admin/Guides.php:66
+msgid "Add this to ~/.codex/config.toml, then run codex mcp login nexoforge and sign in with WordPress (OAuth):"
+msgstr "Agregá esto a ~/.codex/config.toml, luego ejecutá codex mcp login nexoforge e iniciá sesión con WordPress (OAuth):"
+
+#: src/Admin/Guides.php:76
+msgid "Cursor / generic MCP client (JSON)"
+msgstr "Cursor / cliente MCP genérico (JSON)"
+
+#: src/Admin/Guides.php:77
+msgid "Add this to .cursor/mcp.json (or the MCP settings of your client) with the URL alone and sign in with WordPress (OAuth) when the client asks:"
+msgstr "Agregá esto a .cursor/mcp.json (o a la configuración MCP de tu cliente) solo con la URL e iniciá sesión con WordPress (OAuth) cuando el cliente lo pida:"
+
+#: src/Admin/Guides.php:79
+msgid "Alternative without signing in, with the connector key (for clients without OAuth support for remote servers):"
+msgstr "Alternativa sin iniciar sesión, con la clave del conector (para clientes sin soporte de OAuth en servidores remotos):"
+
+#: src/Admin/Guides.php:90
+msgid "Cursor documents OAuth with dynamic client registration for remote servers; the OAuth variant above was not tested with every client version."
+msgstr "Cursor documenta OAuth con registro dinámico de clientes para servidores remotos; la variante OAuth anterior no se probó con todas las versiones del cliente."
+
+#: src/Admin/Guides.php:96
+msgid "Gemini CLI"
+msgstr "Gemini CLI"
+
+#: src/Admin/Guides.php:97
+msgid "Add this to ~/.gemini/settings.json, then run /mcp auth nexoforge inside Gemini CLI and sign in with WordPress (OAuth):"
+msgstr "Agregá esto a ~/.gemini/settings.json, luego ejecutá /mcp auth nexoforge dentro de Gemini CLI e iniciá sesión con WordPress (OAuth):"
+
+#: src/Admin/Screen.php:35
+#: src/Admin/Screen.php:36
+#: src/Admin/Screen.php:72
+#: src/Mcp/Server.php:98
+msgid "NexoForge"
+msgstr "NexoForge"
+
+#: src/Admin/Screen.php:57
+#: src/Admin/Screen.php:136
+msgid "Connection"
+msgstr "Conexión"
+
+#: src/Admin/Screen.php:58
+#: src/Admin/Screen.php:264
+msgid "AI access"
+msgstr "Acceso de IA"
+
+#: src/Admin/Screen.php:59
+#: src/Admin/Screen.php:322
+msgid "Activity"
+msgstr "Actividad"
+
+#: src/Admin/Screen.php:138
+msgid "Endpoint URL"
+msgstr "URL del endpoint"
+
+#: src/Admin/Screen.php:139
+msgid "Connector key"
+msgstr "Clave del conector"
+
+#: src/Admin/Screen.php:141
+msgid "The new key could not be displayed. Generate a new key to connect your AI app."
+msgstr "No se pudo mostrar la nueva clave. Generá una clave nueva para conectar tu app de IA."
+
+#: src/Admin/Screen.php:144
+msgid "Copy your key now. It is shown only once."
+msgstr "Copiá tu clave ahora. Solo se muestra una vez."
+
+#: src/Admin/Screen.php:147
+msgid "Status: a key is configured."
+msgstr "Estado: hay una clave configurada."
+
+#: src/Admin/Screen.php:147
+msgid "Status: no key configured."
+msgstr "Estado: no hay ninguna clave configurada."
+
+#: src/Admin/Screen.php:149
+msgid "Regenerate key"
+msgstr "Regenerar clave"
+
+#: src/Admin/Screen.php:149
+msgid "Generate key"
+msgstr "Generar clave"
+
+#: src/Admin/Screen.php:152
+msgid "Regenerate the key? The current key stops working immediately."
+msgstr "¿Regenerar la clave? La clave actual dejará de funcionar de inmediato."
+
+#: src/Admin/Screen.php:160
+msgid "Revoke the key? AI apps using it will stop working."
+msgstr "¿Revocar la clave? Las apps de IA que la usan dejarán de funcionar."
+
+#: src/Admin/Screen.php:161
+msgid "Revoke key"
+msgstr "Revocar clave"
+
+#: src/Admin/Screen.php:167
+msgid "Allow the key in the URL"
+msgstr "Permitir la clave en la URL"
+
+#: src/Admin/Screen.php:172
+msgid "Accept ?key=… in the endpoint URL"
+msgstr "Aceptar ?key=… en la URL del endpoint"
+
+#: src/Admin/Screen.php:174
+#: src/Admin/Screen.php:287
+#: src/Admin/Screen.php:293
+msgid "Save"
+msgstr "Guardar"
+
+#: src/Admin/Screen.php:175
+msgid "Warning:"
+msgstr "Advertencia:"
+
+#: src/Admin/Screen.php:176
+msgid "URLs that contain the key end up in server and proxy logs and in browser history. Leave this off unless your AI app can only take a URL. Prefer OAuth (sign in with WordPress), which needs no key in the URL."
+msgstr "Las URL que contienen la clave acaban en los registros del servidor y del proxy y en el historial del navegador. Dejalo desactivado salvo que tu aplicación de IA solo pueda usar una URL. Preferí OAuth (iniciar sesión con WordPress), que no necesita la clave en la URL."
+
+#: src/Admin/Screen.php:182
+msgid "Connect an AI app"
+msgstr "Conectar una app de IA"
+
+#: src/Admin/Screen.php:183
+msgid "Sign in with WordPress (OAuth) is the recommended way:"
+msgstr "Iniciar sesión con WordPress (OAuth) es la forma recomendada:"
+
+#: src/Admin/Screen.php:184
+msgid "paste the endpoint URL in your AI app and approve the connection with your administrator account. The connector key is the alternative for apps without OAuth."
+msgstr "pegá la URL del endpoint en tu aplicación de IA y aprobá la conexión con tu cuenta de administrador. La clave del conector es la alternativa para aplicaciones sin OAuth."
+
+#: src/Admin/Screen.php:187
+msgid "Whichever way you connect, the AI acts as the limited AI user (never as you). It only works if that user exists and AI access is on; check it in the"
+msgstr "Te conectes como te conectes, la IA actúa como el usuario de IA limitado (nunca como vos). Solo funciona si ese usuario existe y el acceso de IA está activado; comprobalo en la"
+
+#: src/Admin/Screen.php:189
+msgid "AI access tab"
+msgstr "pestaña Acceso de IA"
+
+#: src/Admin/Screen.php:192
+msgid "The guides show a placeholder instead of your key. Generate a key to see them filled in once."
+msgstr "Las guías muestran un marcador en lugar de tu clave. Generá una clave para verlas completas una sola vez."
+
+#: src/Admin/Screen.php:197
+msgid "template, not verified"
+msgstr "plantilla, sin verificar"
+
+#: src/Admin/Screen.php:206
+msgid "Official documentation"
+msgstr "Documentación oficial"
+
+#: src/Admin/Screen.php:214
+msgid "Connected apps"
+msgstr "Aplicaciones conectadas"
+
+#: src/Admin/Screen.php:216
+msgid "No apps are connected yet."
+msgstr "Todavía no hay aplicaciones conectadas."
+
+#: src/Admin/Screen.php:219
+msgid "Apps that signed in with WordPress (OAuth). Disconnecting revokes their access at once; the connector key is not affected."
+msgstr "Aplicaciones que iniciaron sesión con WordPress (OAuth). Al desconectarlas se revoca su acceso de inmediato; la clave del conector no se ve afectada."
+
+#: src/Admin/Screen.php:221
+msgid "App"
+msgstr "Aplicación"
+
+#: src/Admin/Screen.php:221
+msgid "Source"
+msgstr "Origen"
+
+#: src/Admin/Screen.php:221
+msgid "Approved by"
+msgstr "Aprobada por"
+
+#: src/Admin/Screen.php:221
+msgid "Connected since"
+msgstr "Conectada desde"
+
+#: src/Admin/Screen.php:221
+msgid "Last used"
+msgstr "Último uso"
+
+#: src/Admin/Screen.php:221
+#: src/Admin/Screen.php:330
+msgid "Actions"
+msgstr "Acciones"
+
+#: src/Admin/Screen.php:229
+msgid "(deleted user)"
+msgstr "(usuario eliminado)"
+
+#: src/Admin/Screen.php:232
+msgid "registered automatically"
+msgstr "registrada automáticamente"
+
+#: src/Admin/Screen.php:238
+msgid "Never"
+msgstr "Nunca"
+
+#: src/Admin/Screen.php:243
+msgid "Disconnect this app? It will have to sign in again."
+msgstr "¿Desconectar esta aplicación? Tendrá que iniciar sesión de nuevo."
+
+#: src/Admin/Screen.php:244
+msgid "Disconnect"
+msgstr "Desconectar"
+
+#: src/Admin/Screen.php:252
+msgid "Disconnect all apps? Every app will have to sign in again."
+msgstr "¿Desconectar todas las aplicaciones? Todas tendrán que iniciar sesión de nuevo."
+
+#: src/Admin/Screen.php:253
+msgid "Disconnect all apps"
+msgstr "Desconectar todas las aplicaciones"
+
+#: src/Admin/Screen.php:266
+msgid "AI user"
+msgstr "Usuario de IA"
+
+#. translators: %s: login of the AI user.
+#: src/Admin/Screen.php:269
+#, php-format
+msgid "Status: user \"%s\" exists."
+msgstr "Estado: el usuario «%s» existe."
+
+#: src/Admin/Screen.php:273
+msgid "Delete the AI user? Its content will be reassigned to you."
+msgstr "¿Eliminar el usuario de IA? Su contenido se te reasignará a vos."
+
+#: src/Admin/Screen.php:274
+msgid "Delete AI user"
+msgstr "Eliminar usuario de IA"
+
+#: src/Admin/Screen.php:278
+msgid "Status: there is no AI user yet."
+msgstr "Estado: todavía no hay usuario de IA."
+
+#: src/Admin/Screen.php:280
+msgid "Create AI user"
+msgstr "Crear usuario de IA"
+
+#: src/Admin/Screen.php:284
+msgid "AI access enabled"
+msgstr "Acceso de IA activado"
+
+#: src/Admin/Screen.php:286
+msgid "The AI may connect and work on the site"
+msgstr "La IA puede conectarse y trabajar en el sitio"
+
+#: src/Admin/Screen.php:288
+msgid "When off, the AI user has no permissions at all and every connection is refused."
+msgstr "Si está desactivado, el usuario de IA no tiene ningún permiso y se rechaza toda conexión."
+
+#: src/Admin/Screen.php:290
+msgid "Require drafts"
+msgstr "Exigir borradores"
+
+#: src/Admin/Screen.php:292
+msgid "The AI may only work on drafts"
+msgstr "La IA solo puede trabajar con borradores"
+
+#: src/Admin/Screen.php:294
+msgid "When on, the AI cannot publish, and cannot edit or delete content that is already published. It can still create and change drafts."
+msgstr "Si está activado, la IA no puede publicar ni editar o eliminar contenido ya publicado. Sí puede crear y modificar borradores."
+
+#: src/Admin/Screen.php:303
+msgid "Before an AI update"
+msgstr "Antes de un cambio de la IA"
+
+#: src/Admin/Screen.php:304
+msgid "Before an AI deletion"
+msgstr "Antes de un borrado de la IA"
+
+#: src/Admin/Screen.php:305
+msgid "Before a restore"
+msgstr "Antes de una restauración"
+
+#: src/Admin/Screen.php:323
+msgid "The most recent snapshots saved before the AI changed your content. Restore one to go back; the current state is saved first."
+msgstr "Las instantáneas más recientes guardadas antes de que la IA cambiara tu contenido. Restaurá una para volver atrás; antes se guarda el estado actual."
+
+#: src/Admin/Screen.php:325
+msgid "No snapshots yet."
+msgstr "Todavía no hay instantáneas."
+
+#: src/Admin/Screen.php:330
+msgid "Content"
+msgstr "Contenido"
+
+#: src/Admin/Screen.php:330
+msgid "Reason"
+msgstr "Motivo"
+
+#: src/Admin/Screen.php:330
+msgid "Author"
+msgstr "Autor"
+
+#: src/Admin/Screen.php:330
+msgid "Date"
+msgstr "Fecha"
+
+#: src/Admin/Screen.php:341
+msgid "(no title)"
+msgstr "(sin título)"
+
+#: src/Admin/Screen.php:347
+msgid "Pinned"
+msgstr "Fijada"
+
+#: src/Admin/Screen.php:356
+msgid "Restore this snapshot?"
+msgstr "¿Restaurar esta instantánea?"
+
+#: src/Admin/Screen.php:357
+msgid "Restore"
+msgstr "Restaurar"
+
+#: src/Content/Abilities.php:35
+msgid "Content type: page, post or project (Divi project)."
+msgstr "Tipo de contenido: página, entrada o proyecto (proyecto de Divi)."
+
+#: src/Content/Abilities.php:39
+#: src/Snapshots/Abilities.php:27
+msgid "ID of the page, post or project."
+msgstr "ID de la página, entrada o proyecto."
+
+#: src/Content/Abilities.php:43
+msgid "Divi 5 content: a list of top-level nodes {name, attrs, children}, normally divi/section > divi/row > divi/column > modules. name is a module such as divi/text (see list-modules), attrs an object (see get-module-schema), children a list of nodes."
+msgstr "Contenido de Divi 5: una lista de nodos de primer nivel {name, attrs, children}, normalmente divi/section > divi/row > divi/column > módulos. name es un módulo como divi/text (consultá list-modules), attrs un objeto (consultá get-module-schema) y children una lista de nodos."
+
+#: src/Content/Abilities.php:48
+msgid "draft or publish. Publishing may be disabled on this site."
+msgstr "borrador (draft) o publicar (publish). Es posible que en este sitio no se permita publicar."
+
+#: src/Content/Abilities.php:53
+msgid "List content"
+msgstr "Listar contenido"
+
+#: src/Content/Abilities.php:54
+msgid "Lists pages, posts or Divi projects (newest changes first) with id, title, status, type, modified date, link and whether they use Divi 5."
+msgstr "Lista páginas, entradas o proyectos de Divi (primero los modificados más recientemente) con id, título, estado, tipo, fecha de modificación, enlace y si usan Divi 5."
+
+#: src/Content/Abilities.php:59
+msgid "Only items with this status (default: any)."
+msgstr "Solo elementos con este estado (por defecto: cualquiera)."
+
+#: src/Content/Abilities.php:60
+msgid "Search in title and content."
+msgstr "Buscá en el título y el contenido."
+
+#: src/Content/Abilities.php:61
+msgid "Page of results, from 1."
+msgstr "Página de resultados, desde 1."
+
+#: src/Content/Abilities.php:62
+msgid "Items per page (1-50, default 20)."
+msgstr "Elementos por página (1-50, por defecto 20)."
+
+#: src/Content/Abilities.php:73
+msgid "Get content"
+msgstr "Obtener contenido"
+
+#: src/Content/Abilities.php:74
+msgid "Returns a page, post or project with its Divi 5 content as a compact tree of {name, attrs, children} nodes, ready to edit and send back to update-content. Content that is not Divi 5 (classic editor or Gutenberg) comes back with is_divi5 false, an empty tree and its HTML in legacy_html. HTML and non-Divi blocks (for example core/paragraph or core/group) that sit between or around Divi blocks cannot be part of the tree: they are returned in legacy_html (full original block markup), with a warnings list, even when is_divi5 is true."
+msgstr "Devuelve una página, entrada o proyecto con su contenido de Divi 5 como un árbol compacto de nodos {name, attrs, children}, listo para editarlo y enviarlo de vuelta a update-content. El contenido que no es de Divi 5 (editor clásico o Gutenberg) se devuelve con is_divi5 en false, un árbol vacío y su HTML en legacy_html. El HTML y los bloques que no son de Divi (por ejemplo core/paragraph o core/group) que están entre o alrededor de los bloques de Divi no pueden formar parte del árbol: se devuelven en legacy_html (con el marcado original completo del bloque), con una lista warnings, incluso cuando is_divi5 es true."
+
+#: src/Content/Abilities.php:87
+msgid "Create content"
+msgstr "Crear contenido"
+
+#: src/Content/Abilities.php:88
+msgid "Creates a page, post or Divi project from a content tree and saves it as valid Divi 5 content. Use status \"draft\" unless the user asked to publish. If PHP warnings from other plugins appeared while checking the page, the result lists them in warnings (the page is saved anyway). A link or other value with a protocol that is not allowed (javascript:, data:, file:… under URL attributes only http, https, mailto, tel, relative paths and anchors) is refused with an error that lists each path; nothing is saved."
+msgstr "Crea una página, entrada o proyecto de Divi a partir de un árbol de contenido y lo guarda como contenido válido de Divi 5. Usá el estado \"draft\" salvo que el usuario haya pedido publicar. Si otros plugins lanzaron avisos de PHP mientras se comprobaba la página, el resultado los lista en warnings (la página se guarda igualmente). Un enlace u otro valor con un protocolo no permitido (javascript:, data:, file:… en atributos de URL solo http, https, mailto, tel, rutas relativas y anclas) se rechaza con un error que lista cada ruta; no se guarda nada."
+
+#: src/Content/Abilities.php:93
+msgid "Title."
+msgstr "Título."
+
+#: src/Content/Abilities.php:106
+msgid "Update content"
+msgstr "Actualizar contenido"
+
+#: src/Content/Abilities.php:107
+msgid "Changes the title, status and/or content tree of a page, post or project. The previous version is saved as a snapshot first, so it can be restored with rollback. A tree replaces the whole content: call get-content first and send the modified tree. Existing non-Divi content (classic editor or Gutenberg) is replaced, not merged: rebuild it in the tree (get-content shows it in legacy_html) and the page is converted to Divi 5. Update replaces the whole content and never keeps non-Divi blocks (core/paragraph, core/group…) or loose HTML: any legacy_html that should stay on the page must be carried into a text module of the tree, or it is lost (it remains recoverable from the snapshot). If PHP warnings from other plugins appeared while checking the page, the result lists them in warnings (the page is saved anyway). A link or other value with a protocol that is not allowed (javascript:, data:, file:… under URL attributes only http, https, mailto, tel, relative paths and anchors) is refused with an error that lists each path; nothing is saved and no snapshot is taken."
+msgstr "Cambia el título, el estado y/o el árbol de contenido de una página, entrada o proyecto. Antes se guarda la versión anterior como instantánea, así que se puede restaurar con rollback. Un árbol reemplaza todo el contenido: llama primero a get-content y enviá el árbol modificado. El contenido existente que no es de Divi (editor clásico o Gutenberg) se reemplaza, no se combina: reconstruilo en el árbol (get-content lo muestra en legacy_html) y la página se convierte a Divi 5. La actualización reemplaza todo el contenido y nunca conserva bloques que no son de Divi (core/paragraph, core/group…) ni HTML suelto: todo legacy_html que deba conservarse en la página tiene que pasarse a un módulo de texto del árbol, o se pierde (sigue recuperable desde la instantánea). Si otros plugins lanzaron avisos de PHP mientras se comprobaba la página, el resultado los lista en warnings (la página se guarda igualmente). Un enlace u otro valor con un protocolo no permitido (javascript:, data:, file:… en atributos de URL solo http, https, mailto, tel, rutas relativas y anclas) se rechaza con un error que lista cada ruta; no se guarda nada y no se toma ninguna instantánea."
+
+#: src/Content/Abilities.php:112
+msgid "New title."
+msgstr "Título nuevo."
+
+#: src/Content/Abilities.php:125
+msgid "Delete content"
+msgstr "Eliminar contenido"
+
+#: src/Content/Abilities.php:126
+msgid "Moves a page, post or project to the trash (it is never deleted permanently). A snapshot is saved first and can be restored with rollback."
+msgstr "Mueve una página, entrada o proyecto a la papelera (nunca se elimina de forma permanente). Antes se guarda una instantánea que se puede restaurar con rollback."
+
+#: src/Content/Abilities.php:139
+msgid "Upload media"
+msgstr "Subir medios"
+
+#: src/Content/Abilities.php:140
+msgid "Downloads an image (JPEG, PNG, GIF, WebP or AVIF, max 10 MB) from a public http(s) URL into the media library and returns its id and URL. If the URL is a media library file of this same site (also a resized variant), nothing is downloaded or duplicated: the existing item is returned with reused: true (title and alt are not changed). Any other URL of this site is refused."
+msgstr "Descarga una imagen (JPEG, PNG, GIF, WebP o AVIF, máx. 10 MB) desde una URL http(s) pública a la biblioteca de medios y devuelve su id y su URL. Si la URL es un archivo de la biblioteca de medios de este mismo sitio (también una variante redimensionada), no se descarga ni se duplica nada: se devuelve el elemento existente con reused: true (el título y el texto alternativo no cambian). Cualquier otra URL de este sitio se rechaza."
+
+#: src/Content/Abilities.php:144
+msgid "Public http(s) URL of the image, or the URL of an existing media library item of this site."
+msgstr "URL http(s) pública de la imagen, o la URL de un elemento existente de la biblioteca de medios de este sitio."
+
+#: src/Content/Abilities.php:145
+msgid "Media title."
+msgstr "Título del medio."
+
+#: src/Content/Abilities.php:146
+msgid "Alternative text."
+msgstr "Texto alternativo."
+
+#: src/Content/Abilities.php:152
+#: src/Content/MediaUploader.php:34
+msgid "You are not allowed to upload files."
+msgstr "No tenés permiso para subir archivos."
+
+#: src/Content/Abilities.php:198
+#: src/Content/Abilities.php:210
+#: src/Content/Abilities.php:306
+msgid "The type must be page, post or project."
+msgstr "El tipo debe ser page, post o project."
+
+#: src/Content/Abilities.php:200
+msgid "You are not allowed to list this content type."
+msgstr "No tenés permiso para listar este tipo de contenido."
+
+#: src/Content/Abilities.php:212
+msgid "You are not allowed to create this content type."
+msgstr "No tenés permiso para crear este tipo de contenido."
+
+#: src/Content/Abilities.php:284
+msgid "This content has HTML outside the Divi blocks (legacy_html). It is not part of the tree, and update-content replaces the whole content: if it should stay, add it to a text module in the tree."
+msgstr "Este contenido tiene HTML fuera de los bloques de Divi (legacy_html). No forma parte del árbol y update-content reemplaza todo el contenido: si debe conservarse, agregalo a un módulo de texto del árbol."
+
+#. translators: %s: comma-separated block names such as core/paragraph.
+#: src/Content/Abilities.php:289
+#, php-format
+msgid "This content has blocks that are not Divi modules (%s). They are complete in legacy_html, not part of the tree, and are lost if you send the tree to update-content without carrying their content into a text module."
+msgstr "Este contenido tiene bloques que no son módulos de Divi (%s). Están completos en legacy_html, no forman parte del árbol y se pierden si enviás el árbol a update-content sin pasar su contenido a un módulo de texto."
+
+#: src/Content/Abilities.php:350
+msgid "Nothing to update: send a title, a status or a tree."
+msgstr "No hay nada que actualizar: enviá un título, un estado o un árbol."
+
+#: src/Content/Abilities.php:353
+msgid "This content is in the trash. Restore it with rollback (list-snapshots shows the saved versions) before editing it."
+msgstr "Este contenido está en la papelera. Restauralo con rollback (list-snapshots muestra las versiones guardadas) antes de editarlo."
+
+#: src/Content/Abilities.php:403
+msgid "This content is already in the trash."
+msgstr "Este contenido ya está en la papelera."
+
+#: src/Content/Abilities.php:407
+msgid "The trash is disabled on this site, so the content was not deleted."
+msgstr "La papelera está desactivada en este sitio, así que el contenido no se eliminó."
+
+#: src/Content/Abilities.php:415
+msgid "The content could not be moved to the trash."
+msgstr "No se pudo mover el contenido a la papelera."
+
+#: src/Content/Abilities.php:439
+msgid "Publishing is not allowed for the AI user on this site: it can only save drafts. Use status \"draft\"."
+msgstr "Publicar no está permitido para el usuario de IA en este sitio: solo puede guardar borradores. Usá el estado \"draft\"."
+
+#. translators: %d: number of problems.
+#: src/Content/Abilities.php:464
+#, php-format
+msgid "The content tree has %d problem:"
+msgid_plural "The content tree has %d problems:"
+msgstr[0] "El árbol de contenido tiene %d problema:"
+msgstr[1] "El árbol de contenido tiene %d problemas:"
+
+#: src/Content/Abilities.php:485
+msgid "The content is larger than 2 MB. Split it into several pages."
+msgstr "El contenido supera los 2 MB. Dividilo en varias páginas."
+
+#. translators: %s: URL scheme such as javascript.
+#: src/Content/Abilities.php:511
+#, php-format
+msgid "%s: is not allowed"
+msgstr "%s: no está permitido"
+
+#. translators: %d: number of values not listed.
+#: src/Content/Abilities.php:515
+#, php-format
+msgid "…and %d more"
+msgstr "…y %d más"
+
+#. translators: %d: number of values.
+#: src/Content/Abilities.php:521
+#, php-format
+msgid "Nothing was saved: %d value has a protocol that is not allowed."
+msgid_plural "Nothing was saved: %d values have a protocol that is not allowed."
+msgstr[0] "No se guardó nada: %d valor tiene un protocolo no permitido."
+msgstr[1] "No se guardó nada: %d valores tienen un protocolo no permitido."
+
+#: src/Content/Abilities.php:523
+msgid "Under URL attributes (url, linkUrl, src, srcset, href, background image/video…) use http, https, mailto, tel, a /relative/path, #anchor or ?query; in other text values never start a value with javascript:, vbscript:, file:, blob:, filesystem:, view-source: or a data: URL."
+msgstr "En los atributos de URL (url, linkUrl, src, srcset, href, imagen/video de fondo…) usá http, https, mailto, tel, una /ruta/relativa, #ancla o ?consulta; en otros valores de texto nunca empieces un valor con javascript:, vbscript:, file:, blob:, filesystem:, view-source: ni una URL data:."
+
+#: src/Content/MediaUploader.php:38
+msgid "Only http and https URLs are allowed."
+msgstr "Solo se permiten URLs http y https."
+
+#: src/Content/MediaUploader.php:50
+msgid "That URL belongs to this site and is not a media library item you can use, so it is not downloaded. Use an existing media item (its media library URL) instead."
+msgstr "Esa URL pertenece a este sitio y no es un elemento de la biblioteca de medios que puedas usar, así que no se descarga. Usá en su lugar un elemento de medios existente (su URL de la biblioteca de medios)."
+
+#. translators: %s: error message.
+#: src/Content/MediaUploader.php:70
+#, php-format
+msgid "The image could not be downloaded: %s"
+msgstr "No se pudo descargar la imagen: %s"
+
+#: src/Content/MediaUploader.php:75
+msgid "The image is larger than 10 MB."
+msgstr "La imagen pesa más de 10 MB."
+
+#: src/Content/MediaUploader.php:82
+msgid "The file is not a supported image (JPEG, PNG, GIF, WebP or AVIF)."
+msgstr "El archivo no es una imagen compatible (JPEG, PNG, GIF, WebP o AVIF)."
+
+#. translators: %d: post ID.
+#: src/Content/Posts.php:42
+#, php-format
+msgid "No content found with ID %d."
+msgstr "No se encontró contenido con el ID %d."
+
+#. translators: %d: post ID.
+#: src/Content/Posts.php:46
+#, php-format
+msgid "Content %d is not a page, post or project."
+msgstr "El contenido %d no es una página, entrada ni proyecto."
+
+#. translators: %d: post ID.
+#: src/Content/Posts.php:58
+#, php-format
+msgid "You are not allowed to read content %d."
+msgstr "No tenés permiso para leer el contenido %d."
+
+#. translators: %d: post ID.
+#: src/Content/Posts.php:70
+#, php-format
+msgid "You are not allowed to edit content %d."
+msgstr "No tenés permiso para editar el contenido %d."
+
+#. translators: %d: post ID.
+#: src/Content/Posts.php:82
+#, php-format
+msgid "You are not allowed to delete content %d."
+msgstr "No tenés permiso para eliminar el contenido %d."
+
+#: src/Content/TreeValidator.php:89
+msgid "tree: add at least one top-level divi/section"
+msgstr "tree: agregá al menos un divi/section de primer nivel"
+
+#. translators: %d: maximum number of nodes.
+#: src/Content/TreeValidator.php:101
+#, php-format
+msgid "tree: too many nodes (the limit is %d)"
+msgstr "tree: demasiados nodos (el límite es %d)"
+
+#: src/Content/TreeValidator.php:116
+msgid "node must be an object with name, attrs and children"
+msgstr "el nodo debe ser un objeto con name, attrs y children"
+
+#. translators: %s: key name.
+#: src/Content/TreeValidator.php:121
+#, php-format
+msgid "unexpected key \"%s\" (allowed: name, attrs, children)"
+msgstr "clave inesperada \"%s\" (permitidas: name, attrs, children)"
+
+#: src/Content/TreeValidator.php:127
+msgid "missing node name"
+msgstr "falta el nombre del nodo"
+
+#. translators: %s: module name such as divi/foo.
+#: src/Content/TreeValidator.php:131
+#, php-format
+msgid "unknown module %s"
+msgstr "módulo desconocido %s"
+
+#: src/Content/TreeValidator.php:143
+msgid "attrs must be an object"
+msgstr "attrs debe ser un objeto"
+
+#: src/Content/TreeValidator.php:153
+msgid "children must be a list of nodes"
+msgstr "children debe ser una lista de nodos"
+
+#. translators: %d: maximum depth.
+#: src/Content/TreeValidator.php:158
+#, php-format
+msgid "nested too deeply (the limit is %d levels)"
+msgstr "anidado en exceso (el límite es de %d niveles)"
+
+#: src/Content/TreeValidator.php:198
+msgid "globalModule must be the ID of an existing Divi Library layout you can read"
+msgstr "globalModule debe ser el ID de un diseño existente de la Biblioteca de Divi que puedas leer"
+
+#: src/Content/TreeValidator.php:201
+msgid "a divi/global-layout with children needs attrs.blockName naming the Divi module it stands for"
+msgstr "un divi/global-layout con hijos necesita attrs.blockName con el nombre del módulo de Divi al que representa"
+
+#. translators: %s: module name.
+#: src/Content/TreeValidator.php:226
+#, php-format
+msgid "%s cannot be at the top level (use divi/section)"
+msgstr "%s no puede estar en el primer nivel (usá divi/section)"
+
+#. translators: 1: module name, 2: parent module name.
+#: src/Content/TreeValidator.php:239
+#, php-format
+msgid "%1$s cannot be inside %2$s (%2$s takes no child modules)"
+msgstr "%1$s no puede estar dentro de %2$s (%2$s no admite módulos hijos)"
+
+#. translators: 1: module name, 2: parent module name, 3: allowed module names.
+#: src/Content/TreeValidator.php:243
+#, php-format
+msgid "%1$s cannot be inside %2$s (allowed: %3$s)"
+msgstr "%1$s no puede estar dentro de %2$s (permitidos: %3$s)"
+
+#: src/Content/TreeValidator.php:300
+msgid "null is not allowed (omit the key)"
+msgstr "null no está permitido (omití la clave)"
+
+#: src/Content/TreeValidator.php:302
+msgid "innerContent must be an object keyed by breakpoint, e.g. {\"desktop\":{\"value\":…}}"
+msgstr "innerContent debe ser un objeto por punto de ruptura, p. ej. {\"desktop\":{\"value\":…}}"
+
+#: src/Content/TreeValidator.php:306
+msgid "unsafe URL scheme"
+msgstr "esquema de URL no seguro"
+
+#: src/Content/TrialRender.php:182
+msgid "The page would not render. Check the module attributes against get-module-schema."
+msgstr "La página no se mostraría. Revisá los atributos de los módulos con get-module-schema."
+
+#. translators: %s: Divi block name, e.g. divi/text.
+#: src/Content/TrialRender.php:185
+#, php-format
+msgid "Failed block: %s."
+msgstr "Bloque con error: %s."
+
+#. translators: %s: component such as "plugin foo" or "WordPress".
+#: src/Content/TrialRender.php:204
+#, php-format
+msgid "A PHP deprecation notice raised by code outside Divi and NexoForge (%s) was ignored while checking the page. The content was saved; the details are in the PHP error log."
+msgstr "Se ignoró un aviso de obsolescencia de PHP lanzado por código ajeno a Divi y NexoForge (%s) al comprobar la página. El contenido se guardó; los detalles están en el registro de errores de PHP."
+
+#. translators: %s: component such as "plugin foo" or "WordPress".
+#: src/Content/TrialRender.php:208
+#, php-format
+msgid "A PHP notice raised by code outside Divi and NexoForge (%s) was ignored while checking the page. The content was saved; the details are in the PHP error log."
+msgstr "Se ignoró un aviso (notice) de PHP lanzado por código ajeno a Divi y NexoForge (%s) al comprobar la página. El contenido se guardó; los detalles están en el registro de errores de PHP."
+
+#. translators: %s: component such as "plugin foo" or "WordPress".
+#: src/Content/TrialRender.php:212
+#, php-format
+msgid "A PHP warning raised by code outside Divi and NexoForge (%s) was ignored while checking the page. The content was saved; the details are in the PHP error log."
+msgstr "Se ignoró una advertencia de PHP lanzada por código ajeno a Divi y NexoForge (%s) al comprobar la página. El contenido se guardó; los detalles están en el registro de errores de PHP."
+
+#: src/Divi/Abilities.php:20
+msgid "Get design system"
+msgstr "Obtener el sistema de diseño"
+
+#: src/Divi/Abilities.php:21
+msgid "Returns the site design system: global colors, global variables (fonts, numbers, colors, gradients, …) and module/group presets. Use these IDs and values instead of hard-coding styles."
+msgstr "Devuelve el sistema de diseño del sitio: colores globales, variables globales (fuentes, números, colores, degradados, …) y presets de módulos y grupos. Usá estos IDs y valores en lugar de escribir estilos fijos."
+
+#: src/Divi/Abilities.php:26
+msgid "List Divi modules"
+msgstr "Listar módulos de Divi"
+
+#: src/Divi/Abilities.php:27
+msgid "Lists every core Divi 5 module (name such as divi/text, title, description, category and allowed child modules)."
+msgstr "Lista todos los módulos principales de Divi 5 (nombre como divi/text, título, descripción, categoría y módulos hijos permitidos)."
+
+#: src/Divi/Abilities.php:36
+msgid "Get module schema"
+msgstr "Obtener el esquema de un módulo"
+
+#: src/Divi/Abilities.php:37
+msgid "Returns a compact schema for one Divi 5 module: content field paths, available design options and default attrs."
+msgstr "Devuelve un esquema compacto de un módulo de Divi 5: rutas de los campos de contenido, opciones de diseño disponibles y atributos por defecto."
+
+#: src/Divi/Abilities.php:45
+msgid "Module name, e.g. divi/text."
+msgstr "Nombre del módulo, p. ej. divi/text."
+
+#. translators: %s: Divi module name such as divi/text.
+#: src/Divi/Gateway.php:161
+#, php-format
+msgid "Unknown Divi module \"%s\". Call nexoforge-list-modules to see the available names."
+msgstr "Módulo de Divi desconocido «%s». Llamá a nexoforge-list-modules para ver los nombres disponibles."
+
+#: src/Divi/Gateway.php:184
+msgid "The Divi 5 APIs NexoForge needs are not available. Make sure the Divi 5 theme is active."
+msgstr "Las APIs de Divi 5 que NexoForge necesita no están disponibles. Asegurate de que el tema Divi 5 esté activo."
+
+#: src/Mcp/Authenticator.php:32
+msgid "Keys in the URL are disabled on this site. Send the key in the Authorization header, or ask the site administrator to allow the key in the URL."
+msgstr "Las claves en la URL están desactivadas en este sitio. Enviá la clave en el encabezado Authorization o pedí al administrador del sitio que permita la clave en la URL."
+
+#: src/Mcp/Authenticator.php:58
+msgid "AI access is disabled on this site."
+msgstr "El acceso de la IA está desactivado en este sitio."
+
+#: src/Mcp/Authenticator.php:74
+msgid "The credentials are missing, invalid or expired."
+msgstr "Las credenciales faltan, no son válidas o han caducado."
+
+#: src/Mcp/Authenticator.php:75
+msgid "Missing or invalid connector key."
+msgstr "Falta la clave del conector o no es válida."
+
+#: src/Mcp/Server.php:99
+msgid "Abilities that let an AI assistant work on your Divi 5 site."
+msgstr "Habilidades que permiten a un asistente de IA trabajar en tu sitio Divi 5."
+
+#: src/Mcp/SiteInfoAbility.php:16
+msgid "Get site info"
+msgstr "Obtener información del sitio"
+
+#: src/Mcp/SiteInfoAbility.php:17
+msgid "Returns basic information about the site: name, URL, WordPress, Divi and NexoForge versions, and the user the AI is acting as."
+msgstr "Devuelve información básica del sitio: nombre, URL, versiones de WordPress, Divi y NexoForge, y el usuario con el que actúa la IA."
+
+#: src/OAuth/Authorize.php:75
+#: src/OAuth/Authorize.php:122
+msgid "Only site administrators can connect apps. Ask an administrator to approve this connection."
+msgstr "Solo los administradores del sitio pueden conectar aplicaciones. Pedí a un administrador que apruebe esta conexión."
+
+#: src/OAuth/Authorize.php:80
+msgid "This sign-in link is not valid: the app is not registered on this site. Nothing was sent to the app."
+msgstr "Este enlace de inicio de sesión no es válido: la aplicación no está registrada en este sitio. No se envió nada a la aplicación."
+
+#: src/OAuth/Authorize.php:84
+#: src/OAuth/Authorize.php:129
+msgid "This sign-in link is not valid: the return address is not registered for this app. Nothing was sent to the app."
+msgstr "Este enlace de inicio de sesión no es válido: la dirección de retorno no está registrada para esta aplicación. No se envió nada a la aplicación."
+
+#: src/OAuth/Authorize.php:139
+msgid "There is no AI user yet. Create it in NexoForge → AI access, then connect the app again."
+msgstr "Todavía no hay un usuario de IA. Crealo en NexoForge → Acceso de IA y volvé a conectar la aplicación."
+
+#: src/OAuth/Authorize.php:142
+msgid "AI access is switched off on this site, so no app can be connected. Switch it on in NexoForge → AI access and try again."
+msgstr "El acceso de IA está desactivado en este sitio, así que no se puede conectar ninguna aplicación. Activalo en NexoForge → Acceso de IA e intentalo de nuevo."
+
+#: src/OAuth/Authorize.php:164
+#: src/OAuth/Authorize.php:175
+msgid "This request has expired or is not valid. Go back to the app and start again."
+msgstr "Esta solicitud ha caducado o no es válida. Volvé a la aplicación y empezá de nuevo."
+
+#: src/OAuth/Authorize.php:247
+#: src/OAuth/Authorize.php:300
+msgid "NexoForge sign-in"
+msgstr "Inicio de sesión de NexoForge"
+
+#. translators: %s: app name.
+#: src/OAuth/Authorize.php:272
+#, php-format
+msgid "Connect %s to this site?"
+msgstr "¿Conectar %s a este sitio?"
+
+#. translators: 1: user login, 2: host of the app's return address.
+#: src/OAuth/Authorize.php:277
+#, php-format
+msgid "You are signed in as %1$s. If you approve, you will be sent back to %2$s."
+msgstr "Iniciaste sesión como %1$s. Si aprobás, vas a volver a %2$s."
+
+#. translators: %s: host of the app's client ID address.
+#: src/OAuth/Authorize.php:284
+#, php-format
+msgid "The name and identity of this app come from %s (the address of its client ID), not from this site."
+msgstr "El nombre y la identidad de esta app proceden de %s (la dirección de su ID de cliente), no de este sitio."
+
+#: src/OAuth/Authorize.php:288
+msgid "This app will be able to:"
+msgstr "Esta aplicación podrá:"
+
+#: src/OAuth/Authorize.php:289
+msgid "Act on this site as the limited “NexoForge AI” user: never as you, and never as an administrator."
+msgstr "Actuar en este sitio como el usuario limitado «NexoForge IA»: nunca como vos y nunca como administrador."
+
+#: src/OAuth/Authorize.php:290
+msgid "Read your design system and work on pages, posts and Divi projects, and upload images, within what that AI user is allowed to do."
+msgstr "Leer tu sistema de diseño, trabajar en páginas, entradas y proyectos de Divi y subir imágenes, dentro de lo que ese usuario de IA tiene permitido."
+
+#: src/OAuth/Authorize.php:291
+msgid "Respect your AI access setting: you can switch it off at any time in NexoForge → AI access."
+msgstr "Respetar tu configuración de acceso de IA: podés desactivarlo en cualquier momento en NexoForge → Acceso de IA."
+
+#: src/OAuth/Authorize.php:293
+msgid "Save drafts only: publishing is currently not allowed for the AI user."
+msgstr "Guardar solo borradores: ahora mismo el usuario de IA no puede publicar."
+
+#: src/OAuth/Authorize.php:294
+msgid "Publish content, unless you require drafts in NexoForge → AI access."
+msgstr "Publicar contenido, salvo que exijas borradores en NexoForge → Acceso de IA."
+
+#: src/OAuth/Authorize.php:295
+msgid "Only approve if you started this connection from an app you trust."
+msgstr "Aprobá solo si iniciaste esta conexión desde una aplicación de confianza."
+
+#: src/OAuth/Authorize.php:297
+msgid "Approve"
+msgstr "Aprobar"
+
+#: src/OAuth/Authorize.php:298
+msgid "Deny"
+msgstr "Denegar"
+
+#: src/OAuth/Registration.php:111
+msgid "Unnamed app"
+msgstr "App sin nombre"
+
+#: src/OAuth/Schema.php:133
+msgid "NexoForge could not create its sign-in (OAuth) database tables, so “Sign in with WordPress” will not work. Check that the database user may create tables; NexoForge will try again on the next page load."
+msgstr "NexoForge no pudo crear las tablas de la base de datos para el inicio de sesión (OAuth), así que «Iniciar sesión con WordPress» no funcionará. Comprobá que el usuario de la base de datos pueda crear tablas; NexoForge lo volverá a intentar en la próxima carga de página."
+
+#: src/Plugin.php:80
+msgid "NexoForge needs the Divi 5 theme (or a child theme of it) to be active."
+msgstr "NexoForge necesita que el tema Divi 5 (o un tema hijo de Divi 5) esté activo."
+
+#: src/Skill/Abilities.php:22
+msgid "Get Divi 5 skill"
+msgstr "Obtener la guía de Divi 5"
+
+#: src/Skill/Abilities.php:23
+msgid "Returns the NexoForge Divi 5 skill: how to build valid, on-brand Divi 5 pages with these tools. Without a topic it lists the topics; with a topic it returns that guide as markdown. Read it before creating or changing content."
+msgstr "Devuelve la guía de NexoForge para Divi 5: cómo crear páginas de Divi 5 válidas y fieles a la marca con estas herramientas. Sin tema lista los temas; con un tema devuelve esa guía en markdown. Leela antes de crear o cambiar contenido."
+
+#: src/Skill/Abilities.php:30
+msgid "Topic name from the index (for example workflow). Leave empty for the index."
+msgstr "Nombre del tema del índice (por ejemplo workflow). Dejalo vacío para ver el índice."
+
+#. translators: 1: requested topic, 2: comma-separated topic names.
+#: src/Skill/Abilities.php:69
+#, php-format
+msgid "Unknown skill topic \"%1$s\". Available topics: %2$s."
+msgstr "Tema de la guía desconocido «%1$s». Temas disponibles: %2$s."
+
+#: src/Snapshots/Abilities.php:22
+msgid "List snapshots"
+msgstr "Listar instantáneas"
+
+#: src/Snapshots/Abilities.php:23
+msgid "Lists the saved snapshots of a page, post or project, newest first (up to 20, plus the pinned original version from before the AI first changed it). A snapshot is taken automatically before every update, delete and rollback."
+msgstr "Lista las instantáneas guardadas de una página, entrada o proyecto, de más reciente a más antigua (hasta 20, más la versión original fijada de antes de que la IA la modificara por primera vez). Se crea una instantánea automáticamente antes de cada actualización, eliminación y restauración."
+
+#: src/Snapshots/Abilities.php:39
+msgid "Roll back to a snapshot"
+msgstr "Restaurar una instantánea"
+
+#: src/Snapshots/Abilities.php:40
+msgid "Restores the title, content, status and Divi settings of a page, post or project from a snapshot. The current state is snapshotted first, so a rollback can be undone."
+msgstr "Restaura el título, el contenido, el estado y la configuración de Divi de una página, entrada o proyecto a partir de una instantánea. Primero se guarda una instantánea del estado actual, así que una restauración se puede deshacer."
+
+#: src/Snapshots/Abilities.php:44
+msgid "Snapshot ID from list-snapshots."
+msgstr "ID de la instantánea obtenido con list-snapshots."
+
+#. translators: %d: snapshot ID.
+#: src/Snapshots/Abilities.php:137
+#, php-format
+msgid "No snapshot found with ID %d."
+msgstr "No se encontró ninguna instantánea con el ID %d."
+
+#: src/Snapshots/Snapshots.php:36
+msgid "NexoForge snapshots"
+msgstr "Instantáneas de NexoForge"
+
+#: src/Snapshots/Snapshots.php:67
+msgid "The content to snapshot does not exist."
+msgstr "El contenido del que se quiere crear una instantánea no existe."
+
+#: src/Snapshots/Snapshots.php:174
+msgid "The snapshot was published but the AI user can only save drafts on this site, so the content was restored as a draft."
+msgstr "La instantánea estaba publicada, pero el usuario de IA solo puede guardar borradores en este sitio, así que el contenido se restauró como borrador."
+
+#: src/Snapshots/Snapshots.php:177
+msgid "The snapshot was in the trash, so the content was restored as a draft."
+msgstr "La instantánea estaba en la papelera, así que el contenido se restauró como borrador."
+
+#: src/Snapshots/Snapshots.php:179
+msgid "The snapshot has no usable status, so the content was restored as a draft."
+msgstr "La instantánea no tiene un estado válido, así que el contenido se restauró como borrador."

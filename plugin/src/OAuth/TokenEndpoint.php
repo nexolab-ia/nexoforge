@@ -224,6 +224,15 @@ final class TokenEndpoint {
 				$response->header( 'Retry-After', (string) self::RETRY_AFTER );
 				return $response;
 			}
+			// The document just stored is the client now: every per-client rule is checked again on it
+			// within this request. For a refresh only the grant types matter (the grant carries no
+			// redirect_uri, and the name is display-only). A client that dropped refresh_token can no
+			// longer refresh, so its family is revoked instead of rotated one more time.
+			$refreshed = ( new ClientRepository() )->find_stored( $client_id );
+			if ( null === $refreshed || ! $refreshed->allows_grant( 'refresh_token' ) ) {
+				$this->store->revoke_family( (string) $row['family_id'] );
+				return $this->error( 'unauthorized_client', 'This client did not register the refresh_token grant type.' );
+			}
 		}
 
 		$scope = (string) $row['scope'];

@@ -22,7 +22,8 @@ namespace NexoForge\OAuth;
  *    runs on top. Local development opts out with the `nexoforge_oauth_cimd_allow_private` filter.
  *  - Request: no redirects, ≤5 s, body capped at MAX_BYTES, HTTP 200 + `application/json` only.
  *  - Document: `client_id` equal to the URL, `redirect_uris` valid, public client only (no
- *    secret, `token_endpoint_auth_method` absent or "none", grant/response types ⊆ ours).
+ *    secret, `token_endpoint_auth_method` absent or "none", grant/response types lists of strings that include
+ *    authorization_code / code; any non-string entry makes the document invalid, as in DCR).
  *  - Rate limit: HOST_LIMIT fetches per host and GLOBAL_LIMIT overall per window; failed fetches count.
  *    Refreshing a client that is already stored only spends the per-host budget, so a flood of new
  *    client_ids cannot keep known clients from refreshing.
@@ -404,7 +405,8 @@ final class Cimd {
 			if ( ! array_key_exists( $field, $d ) ) {
 				continue;
 			}
-			if ( ! is_array( $d[ $field ] ) || ! array_is_list( $d[ $field ] ) || ! in_array( $required, $d[ $field ], true ) ) {
+			// A list with any non-string entry is a malformed document (DCR refuses it the same way).
+			if ( ! is_array( $d[ $field ] ) || ! array_is_list( $d[ $field ] ) || array_filter( $d[ $field ], static fn( $v ) => ! is_string( $v ) ) || ! in_array( $required, $d[ $field ], true ) ) {
 				return null;
 			}
 		}
@@ -419,7 +421,7 @@ final class Cimd {
 		return array(
 			'name'          => $name,
 			'redirect_uris' => array_values( $uris ),
-			'grant_types'   => array_key_exists( 'grant_types', $d ) ? array_values( array_intersect( Client::DEFAULT_GRANTS, array_filter( $d['grant_types'], 'is_string' ) ) ) : Client::DEFAULT_GRANTS,
+			'grant_types'   => array_key_exists( 'grant_types', $d ) ? array_values( array_intersect( Client::DEFAULT_GRANTS, $d['grant_types'] ) ) : Client::DEFAULT_GRANTS,
 		);
 	}
 
