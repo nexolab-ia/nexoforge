@@ -1,0 +1,59 @@
+# Pitfalls
+
+> Validation errors and tool errors with their fixes, HTML sanitizing, unsafe URLs, size limits and rendering traps.
+
+## Validation errors
+
+`create-content` / `update-content` validate the whole tree and report **every** problem at once, each with the node path (`tree[0].children[1]` = the second child of the first top-level node). Nothing is saved when there is an error. Fix them all, then resend the full tree.
+
+| Error | Fix |
+| --- | --- |
+| `tree: add at least one top-level divi/section` | The tree is empty. Send a list with at least one `divi/section`. |
+| `tree[0]: divi/text cannot be at the top level (use divi/section)` | Wrap it in `section > row > column`. |
+| `…: unknown module divi/foo` | The module does not exist in this Divi version. Check names with `nexoforge-list-modules`. |
+| `…: divi/text cannot be inside divi/row (allowed: divi/column)` | Respect the nesting: section > row > column > modules (see `tree-format`). Parent modules take only their own children (`divi/accordion` takes `divi/accordion-item`). |
+| `…: divi/blurb cannot be inside divi/blurb (divi/blurb takes no child modules)` | Content modules have no children: send `"children": []` or omit it. |
+| `…: unexpected key "x" (allowed: name, attrs, children)` | A node has only those three keys. Everything else belongs inside `attrs`. |
+| `…: attrs must be an object` / `children must be a list of nodes` | `attrs` is `{…}`, `children` is `[…]`. |
+| `…: node must be an object with name, attrs and children` | A list item was a string, number or list. |
+| `…: missing node name` | Every node needs `"name": "divi/…"`. |
+| `…: nested too deeply (the limit is 12 levels)` | Flatten the structure; rows rarely need to nest. |
+| `tree: too many nodes (the limit is 2000)` | Split the content over several pages. |
+| `….<path>: unsafe URL scheme` | A value starts with `javascript:` or `vbscript:`. Use `https://`, `/path`, `#anchor`, `mailto:` or `tel:`. |
+| `The content is larger than 2 MB. Split it into several pages.` | The serialized page is too big. |
+
+Other tool errors: `No content found with ID n` (wrong id: use `list-content`); `You are not allowed to edit content n`; `This content is in the trash` (restore it with `nexoforge-rollback` first); `Nothing to update: send a title, a status or a tree`; `Publishing is not allowed … only save drafts` (the site is draft-only: use `status: "draft"` and tell the person); `The image could not be downloaded` / `not a supported image` / `larger than 10 MB` (upload-media accepts public `http(s)` URLs of JPEG, PNG, GIF, WebP or AVIF up to 10 MB, never private or local addresses).
+
+## What validation does not catch
+
+The validator checks module names, nesting and URL schemes. It does **not** check attribute names or shapes, so:
+
+- **A bare value where a breakpoint object belongs** (`"innerContent": "<p>Hi</p>"` instead of `{"desktop":{"value":"<p>Hi</p>"}}`) is saved but makes Divi fail with an error when the page is displayed. Always wrap values: `.desktop.value`. After creating a page, `nexoforge-get-content` and re-read every attr you wrote.
+- **A wrong attribute path** (a typo, or a Divi 4 name such as `text_orientation`, `background_color`, `admin_label`) is silently ignored: the page saves and renders without that setting. Use the paths in `modules` / `tree-format` or `get-module-schema`.
+- **A `null` value** inside attrs breaks rendering; omit the key instead.
+- **A global color id the site does not have** (`gcid-brand-blue`) does not resolve to a real color. Use ids from `get-design-system`.
+
+## HTML is sanitized
+
+HTML in text values (`content.innerContent`, answers, quotes…) is filtered like WordPress does for users who cannot post unfiltered HTML: the tags `<script>`, `<style>`, `<iframe>`, `<form>` and `<input>` and event attributes such as `onclick` are removed (text that was inside them stays as plain text); links, headings, lists, images, `strong`, `em`, `br`, `blockquote`, `span` stay. So:
+
+- Do not put `<iframe>` embeds or inline `<script>` in a text module; use a dedicated Divi module (look for it with `list-modules`).
+- Do not rely on `<style>` or inline JavaScript for layout or behavior; use the module options.
+- URL values with protocols WordPress does not allow (such as `data:`) lose the protocol and stop working.
+
+## Divi 4 habits that do not apply
+
+- No shortcodes (`[et_pb_section]`), no `<!-- wp:divi/... -->` block comments: send the tree only; NexoForge writes the markup.
+- No `builderVersion` in attrs (it is added for you).
+- No `_builder_version`, `fb_built`, `admin_label` attrs. The admin label is `module.meta.adminLabel.desktop.value`.
+- Do not put a page title inside the tree: the page title is the `title` argument (use a `divi/heading` with `h1` only if the design shows it again).
+
+## Quick checks before sending a tree
+
+1. Top level is a list of `divi/section`; every row has columns; every module is inside a column.
+2. Row `columnStructure` and the columns' `type`/`flexType` agree (see the table in `tree-format`).
+3. Every value is `{"desktop":{"value":…}}`; colors come from the design system; hex only where it has no match.
+4. Images use URLs you uploaded; every image has `alt` text.
+5. Exactly one `h1` on the page; headings go down in order (`h2` then `h3`).
+6. Copy is in the site's language; no placeholder text such as "Lorem ipsum" remains.
+7. `status` is `draft` unless the person asked to publish.

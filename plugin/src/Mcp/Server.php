@@ -18,6 +18,12 @@ final class Server {
 	public const CATEGORY  = 'nexoforge';
 	private const PREFIX   = 'nexoforge/';
 
+	/**
+	 * Sent to MCP clients in the initialize result (the adapter returns the server description
+	 * as `instructions`). Deliberately English and untranslated: it is for the AI, not for people.
+	 */
+	public const INSTRUCTIONS = 'NexoForge builds and manages Divi 5 pages. Before creating or changing any content, call nexoforge-get-skill (no arguments) and read the "workflow" and "tree-format" topics: they explain how to build valid, on-brand pages with these tools. Write page copy in the site\'s language.';
+
 	public function register(): void {
 		add_action( 'wp_abilities_api_categories_init', array( $this, 'register_category' ) );
 		add_action( 'wp_abilities_api_init', array( new SiteInfoAbility(), 'register' ) );
@@ -71,7 +77,7 @@ final class Server {
 			self::NAMESPACE,
 			self::ROUTE,
 			'NexoForge',
-			__( 'Build and manage Divi 5 pages with your AI assistant.', 'nexoforge' ),
+			self::INSTRUCTIONS,
 			NEXOFORGE_VERSION,
 			array( Transport::class ),
 			ErrorLogMcpErrorHandler::class,

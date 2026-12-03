@@ -1,0 +1,35 @@
+# Workflow
+
+> Recommended order of tool calls to create or change a page safely, including drafts, snapshots and rollback.
+
+## Create a new page
+
+1. `nexoforge-get-site-info`: site name, URL, Divi version and the user you act as.
+2. `nexoforge-get-design-system`: global colors (`gcid-…`), variables (fonts, numbers, …) and presets. Plan the page with these (see `design-system`).
+3. `nexoforge-list-modules` (once): the module names, their categories and which children they accept. `nexoforge-get-module-schema` `{"name": "divi/blurb"}` when you need a module that `modules` does not cover.
+4. Draft the tree (see `tree-format`, start from a recipe in `patterns`). Upload any images first with `nexoforge-upload-media` and use the returned `url`.
+5. `nexoforge-create-content` `{type: "page", title, status: "draft", tree}`. It returns `{id, status, link}`. Drafts are only visible to logged-in users, so tell the person to open the page from WordPress (Pages > the title > Preview), or give them the `link` after publishing.
+6. Review: `nexoforge-get-content` `{id}` returns the stored tree. Check it against what you intended; fix and call `nexoforge-update-content`.
+7. Publish only when asked: `nexoforge-update-content` `{id, status: "publish"}`.
+
+`type` is `page`, `post` or `project` (Divi project). Use `nexoforge-list-content` `{type, search}` to find existing items (`is_divi5` tells you which are built with Divi 5).
+
+## Change an existing page
+
+1. `nexoforge-get-content` `{id}`.
+2. Modify the returned `tree` (keep everything you do not intend to change).
+3. `nexoforge-update-content` `{id, tree}`. **A tree replaces the whole content**: never send only the part you changed. You may also send only `title` or `status`.
+
+## Snapshots and rollback
+
+- Before every update, delete and rollback, NexoForge saves a snapshot of the previous version automatically. You do not need to ask.
+- `nexoforge-list-snapshots` `{id}` lists them (newest first, up to 20, plus the pinned original from before the AI first touched the page).
+- `nexoforge-rollback` `{snapshot_id}` restores title, content, status and Divi settings. The state before the rollback is snapshotted too, so a rollback can be undone.
+- `nexoforge-delete-content` only moves the item to the trash (it can be restored with a rollback). It is never permanent.
+
+## Things to know
+
+- **Draft-only sites.** An administrator can restrict the AI to drafts. Then `status: "publish"` fails with "Publishing is not allowed"; do not retry, tell the person. A page that is already published cannot be edited either in that mode.
+- **Pages not built with Divi 5.** `get-content` returns `is_divi5: false`, an empty `tree` and the old HTML in `legacy_html`. `update-content` with a tree **replaces** the old content (it is converted to Divi 5, not merged). Rebuild the old content in the tree first, and tell the person.
+- **Validation.** Every tree is validated before anything is saved; an error lists every problem with its node path (`tree[0].children[1]: …`). Fix them all and resend (see `pitfalls`).
+- **Be economical.** Do not call `get-module-schema` for every module: `modules` has the common ones. One page = one `create-content` call; do not create the page empty and add modules one by one.

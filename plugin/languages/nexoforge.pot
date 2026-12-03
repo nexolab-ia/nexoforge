@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-03T02:33:57+00:00\n"
+"POT-Creation-Date: 2026-12-03T02:48:13+00:00\n"
 "Project-Id-Version: NexoForge – AI connector for Divi 5 0.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nexoforge\n"
 "X-Domain: nexoforge\n"
@@ -365,16 +365,12 @@ msgstr ""
 msgid "AI access is disabled on this site."
 msgstr ""
 
-#: src/Mcp/Server.php:62
+#: src/Mcp/Server.php:68
 msgid "NexoForge"
 msgstr ""
 
-#: src/Mcp/Server.php:63
+#: src/Mcp/Server.php:69
 msgid "Abilities that let an AI assistant work on your Divi 5 site."
-msgstr ""
-
-#: src/Mcp/Server.php:74
-msgid "Build and manage Divi 5 pages with your AI assistant."
 msgstr ""
 
 #: src/Mcp/SiteInfoAbility.php:16
@@ -385,8 +381,26 @@ msgstr ""
 msgid "Returns basic information about the site: name, URL, WordPress, Divi and NexoForge versions, and the user the AI is acting as."
 msgstr ""
 
-#: src/Plugin.php:64
+#: src/Plugin.php:66
 msgid "NexoForge needs the Divi 5 theme (or a child theme of it) to be active."
+msgstr ""
+
+#: src/Skill/Abilities.php:22
+msgid "Get Divi 5 skill"
+msgstr ""
+
+#: src/Skill/Abilities.php:23
+msgid "Returns the NexoForge Divi 5 skill: how to build valid, on-brand Divi 5 pages with these tools. Without a topic it lists the topics; with a topic it returns that guide as markdown. Read it before creating or changing content."
+msgstr ""
+
+#: src/Skill/Abilities.php:30
+msgid "Topic name from the index (for example workflow). Leave empty for the index."
+msgstr ""
+
+#. translators: 1: requested topic, 2: comma-separated topic names.
+#: src/Skill/Abilities.php:69
+#, php-format
+msgid "Unknown skill topic \"%1$s\". Available topics: %2$s."
 msgstr ""
 
 #: src/Snapshots/Abilities.php:22
