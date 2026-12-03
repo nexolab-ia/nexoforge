@@ -208,6 +208,42 @@ final class RealSitesTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'innerContent must be an object', $error );
 	}
 
+	/** @group divi */
+	public function test_a_dangling_stored_layout_reference_round_trips_byte_identical(): void {
+		$fixture = $this->component_page();
+		wp_delete_post( $fixture['layout'], true );
+		$this->assertNull( get_post( $fixture['layout'] ) );
+
+		$tree = $this->tool_ok( 'nexoforge-get-content', array( 'id' => $fixture['page'] ) )['tree'];
+		$this->tool_ok( 'nexoforge-update-content', array( 'id' => $fixture['page'], 'tree' => $tree ) );
+
+		$this->assertSame( $fixture['content'], get_post( $fixture['page'] )->post_content );
+	}
+
+	/** @group divi */
+	public function test_a_layout_reference_not_in_stored_content_is_still_rejected_on_update(): void {
+		$fixture = $this->component_page();
+		wp_delete_post( $fixture['layout'], true );
+		$tree = $this->tool_ok( 'nexoforge-get-content', array( 'id' => $fixture['page'] ) )['tree'];
+		$tree[0]['children'][0]['children'][0]['children'][0]['attrs']['globalModule'] = '99999999';
+
+		$error = $this->tool_failure( 'nexoforge-update-content', array( 'id' => $fixture['page'], 'tree' => $tree ) );
+
+		$this->assertStringContainsString( 'globalModule must be the ID of an existing Divi Library layout you can read', $error );
+		$this->assertSame( $fixture['content'], get_post( $fixture['page'] )->post_content );
+	}
+
+	/** @group divi */
+	public function test_create_content_rejects_a_dangling_layout_reference_even_if_another_page_stores_it(): void {
+		$fixture = $this->component_page();
+		wp_delete_post( $fixture['layout'], true );
+		$tree = $this->tool_ok( 'nexoforge-get-content', array( 'id' => $fixture['page'] ) )['tree'];
+
+		$error = $this->tool_failure( 'nexoforge-create-content', array( 'type' => 'page', 'title' => 'Copy', 'status' => 'draft', 'tree' => $tree ) );
+
+		$this->assertStringContainsString( 'globalModule must be the ID of an existing Divi Library layout you can read', $error );
+	}
+
 	// ---------------------------------------------------------------- S9.2
 
 	/** Registers a render_block hook defined in a file outside the plugin and Divi directories. */
@@ -395,7 +431,7 @@ final class RealSitesTest extends WP_UnitTestCase {
 		$previous           = ini_set( 'error_log', $log ); // phpcs:ignore WordPress.PHP.IniSet.Risky
 
 		$trial  = new \NexoForge\Content\TrialRender( 2 );
-		$result = $trial->run( \NexoForge\Content\TreeSerializer::serialize( self::hero( 'CAP' ), '5.19.1' ) );
+		$result = $trial->run( \NexoForge\Content\TreeSerializer::serialize( self::hero( 'CAP' ), ( new \NexoForge\Divi\Gateway() )->version() ) );
 
 		ini_set( 'error_log', (string) $previous ); // phpcs:ignore WordPress.PHP.IniSet.Risky
 		$lines = array_values( array_filter( explode( "\n", (string) file_get_contents( $log ) ) ) );
@@ -411,7 +447,7 @@ final class RealSitesTest extends WP_UnitTestCase {
 
 	private function versioned_page(): array {
 		$tree    = array( array( 'name' => 'divi/section', 'attrs' => array( 'builderVersion' => '4.27.0' ), 'children' => array( array( 'name' => 'divi/row' ) ) ) );
-		$content = \NexoForge\Content\TreeSerializer::serialize( $tree, '5.19.1', array( '4.27.0' ) );
+		$content = \NexoForge\Content\TreeSerializer::serialize( $tree, ( new \NexoForge\Divi\Gateway() )->version(), array( '4.27.0' ) );
 		$id      = (int) self::factory()->post->create( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_content' => wp_slash( $content ) ) );
 		update_post_meta( $id, '_et_pb_use_divi_5', 'on' );
 		return array( 'id' => $id, 'content' => $content );

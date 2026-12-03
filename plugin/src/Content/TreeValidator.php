@@ -41,6 +41,9 @@ final class TreeValidator {
 
 	private int $nodes = 0;
 
+	/** @var list<string> Layout IDs the post being updated already references (kept as stored). */
+	private array $stored_layouts = array();
+
 	/**
 	 * @param array<string,array{category:string,children:list<string>}> $modules Known modules by name.
 	 */
@@ -68,11 +71,14 @@ final class TreeValidator {
 
 	/**
 	 * @param mixed $tree
+	 * @param list<string> $stored_layouts globalModule IDs already in the post's stored content (update only):
+	 *                                     those references round-trip even when the layout is gone or unreadable.
 	 * @return list<string> One message per problem (empty when valid).
 	 */
-	public function validate( $tree ): array {
-		$this->errors = array();
-		$this->nodes  = 0;
+	public function validate( $tree, array $stored_layouts = array() ): array {
+		$this->errors         = array();
+		$this->nodes          = 0;
+		$this->stored_layouts = $stored_layouts;
 
 		if ( ! is_array( $tree ) || array() === $tree ) {
 			return array( __( 'tree: add at least one top-level divi/section', 'nexoforge' ) );
@@ -178,8 +184,12 @@ final class TreeValidator {
 		$attrs = is_array( $node['attrs'] ?? null ) ? $node['attrs'] : array();
 		$id    = $attrs['globalModule'] ?? null;
 		$id    = is_int( $id ) ? (string) $id : $id;
-		$post  = is_string( $id ) && ctype_digit( $id ) ? get_post( (int) $id ) : null;
-		if ( ! $post || 'et_pb_layout' !== $post->post_type || ! current_user_can( 'read_post', $post->ID ) ) {
+		// A reference the page already stores is kept as is (a Visual Builder page may point to a deleted layout).
+		$stored = is_string( $id ) && in_array( $id, $this->stored_layouts, true );
+		$post   = ! $stored && is_string( $id ) && ctype_digit( $id ) ? get_post( (int) $id ) : null;
+		if ( $stored ) {
+			// Accepted as stored.
+		} elseif ( ! $post || 'et_pb_layout' !== $post->post_type || ! current_user_can( 'read_post', $post->ID ) ) {
 			$this->errors[] = "{$path}.attrs.globalModule: " . __( 'globalModule must be the ID of an existing Divi Library layout you can read', 'nexoforge' );
 		}
 		if ( '' === $effective && is_array( $node['children'] ?? null ) && array() !== $node['children'] ) {

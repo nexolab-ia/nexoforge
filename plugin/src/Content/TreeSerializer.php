@@ -48,6 +48,31 @@ final class TreeSerializer {
 	}
 
 	/**
+	 * Every distinct divi/global-layout `globalModule` that occurs in stored content, as strings.
+	 *
+	 * @return list<string>
+	 */
+	public static function layout_references( string $content ): array {
+		$found = array();
+		self::collect_layouts( self::parse( $content ), $found );
+		return array_map( 'strval', array_keys( $found ) );
+	}
+
+	/**
+	 * @param array<int,array<string,mixed>> $blocks
+	 * @param array<string,true>             $found
+	 */
+	private static function collect_layouts( array $blocks, array &$found ): void {
+		foreach ( $blocks as $block ) {
+			$id = $block['attrs']['globalModule'] ?? null;
+			if ( 'divi/global-layout' === $block['blockName'] && ( is_string( $id ) || is_int( $id ) ) ) {
+				$found[ (string) $id ] = true;
+			}
+			self::collect_layouts( (array) $block['innerBlocks'], $found );
+		}
+	}
+
+	/**
 	 * @param array<int,array<string,mixed>> $blocks
 	 * @param array<string,true>             $found
 	 */

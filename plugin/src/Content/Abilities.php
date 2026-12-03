@@ -447,7 +447,7 @@ final class Abilities {
 		if ( is_wp_error( $validator ) ) {
 			return $validator;
 		}
-		$errors = $validator->validate( $tree );
+		$errors = $validator->validate( $tree, TreeSerializer::layout_references( $stored_content ) );
 		if ( array() !== $errors ) {
 			return new WP_Error(
 				'nexoforge_invalid_tree',
