@@ -12,6 +12,10 @@ Test runner: PHPUnit inside the local Docker (OrbStack) stack; exact command rec
 - S5 — MVP (free) capabilities, as proposed and accepted:
   - S5.1 AI connection over MCP authenticated by a per-site connector key that can be regenerated (old key invalid immediately).
   - S5.2 A dedicated AI WordPress user with a limited role (never administrator) and an "AI access" on/off switch.
+    - S5.2a Pages the AI may modify: "Todas las páginas (Recomendado)" — including pages created by humans (always with snapshot + rollback, S5.6).
+    - S5.2b Publishing: "Sí, con un ajuste para exigir borrador" — publishes by default; an admin setting restricts the AI to drafts (base of the future "modo propuesta", S6).
+    - S5.2c Content types in the MVP: "Páginas, Entradas (posts), Proyectos de Divi, Subir imágenes a medios".
+    - S5.2d Design (assumption): role `nexoforge_ai` with read + edit/publish/delete (own, others, published) for pages and posts (Divi `project` uses post capabilities) + `upload_files`; no `unfiltered_html`, no option/plugin/theme/user/file capabilities. Switch off → the AI user has no capabilities at all. Draft-only → publish capabilities removed for the AI user.
   - S5.3 Read the site design system: global colors, variables (font/color/gradient/number), module presets.
   - S5.4 Read the Divi module schema of the site.
   - S5.5 Create, read, update, list and delete Divi 5 pages; output must be valid Divi 5 content.
@@ -27,7 +31,7 @@ Test runner: PHPUnit inside the local Docker (OrbStack) stack; exact command rec
 - T1 — S3 — inline — Docker (OrbStack) stack: WordPress + DB + wp-cli, Divi 5.19.1 installed from the local zip, plugin dir mounted. — done (b563a81; WP 7.1.5 + Divi 5.19.1 active, home/REST/permalink 200)
 - T2 — S5.3, S5.4, S5.5 — inline — Spike: document Divi 5 storage (page content format, global colors/variables/presets, module schema source) and validate WordPress Abilities API + MCP Adapter availability → `docs/spike-divi5.md`. — done (4befb8e)
 - T3 — S1, S2, S6 — inline — Plugin skeleton: `nexoforge.php`, Composer PSR-4, PHPUnit in container, i18n (es). — done (500f271, 542ced0; RED: missing plugin fatal + es_ES string untranslated → GREEN 6/6)
-- T4 — S5.2 — inline — AI user, role/capabilities, AI access switch. Risk: item 2. — pending
+- T4 — S5.2, S5.2a-d — worker — AI user, role/capabilities, AI access switch. Risk: item 2. — pending
 - T5 — S5.1 — inline — MCP endpoint + connector key auth. Risk: item 2. — pending
 - T6 — S5.3, S5.4 — inline — Read tools: design system + module schema. — pending
 - T7 — S5.5 — inline — Page tools + Divi 5 content validator. — pending
@@ -47,3 +51,4 @@ Forecast: ~3,000–4,500 authored lines → multiple slices; boundaries recorded
 - L5 — T2 part A (explorer): mcp-adapter 0.7.2, Composer `wordpress/mcp-adapter` (needs jetpack-autoloader), docs say bundling "is not recommended" (conflicts) — use Jetpack Autoloader; hook `mcp_adapter_init`, `create_server(...)` with permission callback receiving WP_REST_Request; abilities need registered category, `meta.mcp.public`. Gap: whether permission callback may `wp_set_current_user()`. Explorer had no shell → part B (Divi source) done inline.
 - L6 — T2 done: Divi 5 block markup verified by render (page id 4 `/spike-d5/` shows et_pb_section_0/row_0/text_0); module schema via `ModuleRegistration::get_module_settings()` (WP_Block_Type) verified in WP-CLI; colors/variables/presets via `GlobalData`/`GlobalPreset` (options `et_global_data`, `global_variables`, `builder_global_presets_d5`). Open: `_et_pb_use_divi_5` necessity (T7); `wp_set_current_user` in transport permission callback (T5). Next: T3.
 - L7 — T3 done. Runner: `bin/test.sh` (PHPUnit 9.6 in the wordpress container, DB `wordpress_test`, Divi active) → 6 tests OK. Native review lineage review-c16e4500b521f6a3 over b563a81..500f271: tier high (escalated item 5), approved, acknowledged (authority burned). Independent verify: S1–S4, S6-i18n met. Applied advisories in 542ced0 (Divi detected by theme Name; dependency notice gated by capability; test asserts twentytwentyfive exists). Follow-ups (not done): version-floor + child-theme tests (R3-001); release build with `--no-dev` and without tests/ (R1-001/R1-002); vendor guard should detect partial installs (R3-003); missing-deps path test (R3-004); WP_TESTS_DB_NAME guard (R3-005); i18n date churn (R3-006); ship es_MX/es_AR/etc. locales for LATAM (S6). Reviewed boundary now 500f271. Next: T4.
+- L8 (2026-12-02) — User decisions verbatim: "1. ¿Qué páginas puede modificar el usuario de IA? — Todas las páginas (Recomendado) 2. ¿La IA puede publicar directamente? — Sí, con un ajuste para exigir borrador 3. ¿Qué tipos de contenido entran en el MVP? — selected: Páginas, Entradas (posts), Proyectos de Divi, Subir imágenes a medios". Added S5.2a-d. T4 routed to a worker (context backstop).
