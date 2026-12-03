@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-03T19:20:19+00:00\n"
+"POT-Creation-Date: 2026-12-03T19:32:22+00:00\n"
 "Project-Id-Version: NexoForge – AI connector for Divi 5 0.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nexoforge\n"
 "X-Domain: nexoforge\n"
@@ -49,64 +49,74 @@ msgstr ""
 msgid "The AI user could not be deleted."
 msgstr ""
 
-#: src/Admin/Actions.php:56
+#: src/Admin/Actions.php:60
 msgid "New connector key generated. Copy it now: it is shown only once. The previous key no longer works."
 msgstr ""
 
-#: src/Admin/Actions.php:63
+#: src/Admin/Actions.php:67
 msgid "Connector key revoked. No AI app can connect until you generate a new one."
 msgstr ""
 
-#: src/Admin/Actions.php:69
-#: src/Admin/Actions.php:106
-#: src/Admin/Actions.php:115
+#: src/Admin/Actions.php:73
+#: src/Admin/Actions.php:110
+#: src/Admin/Actions.php:119
 msgid "Setting saved."
 msgstr ""
 
-#: src/Admin/Actions.php:79
+#: src/Admin/Actions.php:83
 msgid "That app is no longer connected."
 msgstr ""
 
 #. translators: %s: name of the app, as given by the app itself.
-#: src/Admin/Actions.php:82
+#: src/Admin/Actions.php:86
 #, php-format
 msgid "%s was disconnected. Its access is revoked."
 msgstr ""
 
-#: src/Admin/Actions.php:89
+#: src/Admin/Actions.php:93
 msgid "No apps were connected."
 msgstr ""
 
-#: src/Admin/Actions.php:91
+#: src/Admin/Actions.php:95
 msgid "All apps were disconnected. Their access is revoked."
 msgstr ""
 
-#: src/Admin/Actions.php:100
+#: src/Admin/Actions.php:104
 msgid "AI user ready."
 msgstr ""
 
-#: src/Admin/Actions.php:113
+#: src/Admin/Actions.php:117
 msgid "Choose one of the options. Nothing was changed."
 msgstr ""
 
-#: src/Admin/Actions.php:124
+#: src/Admin/Actions.php:128
 msgid "AI user deleted. Its content now belongs to you."
 msgstr ""
 
-#: src/Admin/Actions.php:134
+#: src/Admin/Actions.php:138
 msgid "That snapshot no longer exists."
 msgstr ""
 
-#: src/Admin/Actions.php:137
+#: src/Admin/Actions.php:141
 msgid "You are not allowed to edit this content."
 msgstr ""
 
-#: src/Admin/Actions.php:144
+#: src/Admin/Actions.php:148
 msgid "Snapshot restored. The previous state was saved as a new snapshot."
 msgstr ""
 
-#: src/Admin/Actions.php:185
-#: src/Admin/Screen.php:66
+#: src/Admin/Actions.php:162
+msgid "Proposal approved and applied."
+msgstr ""
+
+#: src/Admin/Actions.php:174
+msgid "Proposal rejected. The AI can read your comment."
+msgstr ""
+
+#: src/Admin/Actions.php:186
+#: src/Admin/Actions.php:230
+#: src/Admin/ProposalsScreen.php:86
+#: src/Admin/Screen.php:70
 msgid "You are not allowed to do this."
 msgstr ""
 
@@ -186,307 +196,441 @@ msgstr ""
 msgid "Add this to ~/.gemini/settings.json, then run /mcp auth nexoforge inside Gemini CLI and sign in with WordPress (OAuth):"
 msgstr ""
 
-#: src/Admin/Screen.php:36
-#: src/Admin/Screen.php:37
-#: src/Admin/Screen.php:73
+#: src/Admin/ProposalsScreen.php:54
+#: src/Admin/ProposalsScreen.php:56
+#: src/Admin/ProposalsScreen.php:65
+#: src/Admin/ProposalsScreen.php:91
+msgid "Proposals"
+msgstr ""
+
+#: src/Admin/ProposalsScreen.php:60
+#: src/Admin/Screen.php:40
+#: src/Admin/Screen.php:41
+#: src/Admin/Screen.php:77
 #: src/Mcp/Server.php:98
 msgid "NexoForge"
 msgstr ""
 
-#: src/Admin/Screen.php:58
-#: src/Admin/Screen.php:137
-msgid "Connection"
+#: src/Admin/ProposalsScreen.php:78
+msgid "Pending"
 msgstr ""
 
-#: src/Admin/Screen.php:59
-#: src/Admin/Screen.php:265
-msgid "AI access"
+#: src/Admin/ProposalsScreen.php:79
+msgid "Stale"
 msgstr ""
 
-#: src/Admin/Screen.php:60
-#: src/Admin/Screen.php:335
-msgid "Activity"
+#: src/Admin/ProposalsScreen.php:80
+msgid "Decided"
 msgstr ""
 
-#: src/Admin/Screen.php:139
-msgid "Endpoint URL"
+#: src/Admin/ProposalsScreen.php:93
+msgid "Changes the AI prepared. Nothing reaches your site until you approve it. Preview a proposal to see it rendered with Divi."
 msgstr ""
 
-#: src/Admin/Screen.php:140
-msgid "Connector key"
+#: src/Admin/ProposalsScreen.php:102
+msgid "No proposals here."
 msgstr ""
 
-#: src/Admin/Screen.php:142
-msgid "The new key could not be displayed. Generate a new key to connect your AI app."
+#: src/Admin/ProposalsScreen.php:106
+msgid "Page"
 msgstr ""
 
-#: src/Admin/Screen.php:145
-msgid "Copy your key now. It is shown only once."
+#: src/Admin/ProposalsScreen.php:106
+msgid "Change"
 msgstr ""
 
-#: src/Admin/Screen.php:148
-msgid "Status: a key is configured."
+#: src/Admin/ProposalsScreen.php:106
+#: src/Admin/Screen.php:347
+msgid "Reason"
 msgstr ""
 
-#: src/Admin/Screen.php:148
-msgid "Status: no key configured."
+#: src/Admin/ProposalsScreen.php:106
+msgid "Created"
 msgstr ""
 
-#: src/Admin/Screen.php:150
-msgid "Regenerate key"
-msgstr ""
-
-#: src/Admin/Screen.php:150
-msgid "Generate key"
-msgstr ""
-
-#: src/Admin/Screen.php:153
-msgid "Regenerate the key? The current key stops working immediately."
-msgstr ""
-
-#: src/Admin/Screen.php:161
-msgid "Revoke the key? AI apps using it will stop working."
-msgstr ""
-
-#: src/Admin/Screen.php:162
-msgid "Revoke key"
-msgstr ""
-
-#: src/Admin/Screen.php:168
-msgid "Allow the key in the URL"
-msgstr ""
-
-#: src/Admin/Screen.php:173
-msgid "Accept ?key=… in the endpoint URL"
-msgstr ""
-
-#: src/Admin/Screen.php:175
-#: src/Admin/Screen.php:288
-#: src/Admin/Screen.php:307
-msgid "Save"
-msgstr ""
-
-#: src/Admin/Screen.php:176
-msgid "Warning:"
-msgstr ""
-
-#: src/Admin/Screen.php:177
-msgid "URLs that contain the key end up in server and proxy logs and in browser history. Leave this off unless your AI app can only take a URL. Prefer OAuth (sign in with WordPress), which needs no key in the URL."
-msgstr ""
-
-#: src/Admin/Screen.php:183
-msgid "Connect an AI app"
-msgstr ""
-
-#: src/Admin/Screen.php:184
-msgid "Sign in with WordPress (OAuth) is the recommended way:"
-msgstr ""
-
-#: src/Admin/Screen.php:185
-msgid "paste the endpoint URL in your AI app and approve the connection with your administrator account. The connector key is the alternative for apps without OAuth."
-msgstr ""
-
-#: src/Admin/Screen.php:188
-msgid "Whichever way you connect, the AI acts as the limited AI user (never as you). It only works if that user exists and AI access is on; check it in the"
-msgstr ""
-
-#: src/Admin/Screen.php:190
-msgid "AI access tab"
-msgstr ""
-
-#: src/Admin/Screen.php:193
-msgid "The guides show a placeholder instead of your key. Generate a key to see them filled in once."
-msgstr ""
-
-#: src/Admin/Screen.php:198
-msgid "template, not verified"
-msgstr ""
-
-#: src/Admin/Screen.php:207
-msgid "Official documentation"
-msgstr ""
-
-#: src/Admin/Screen.php:215
-msgid "Connected apps"
-msgstr ""
-
-#: src/Admin/Screen.php:217
-msgid "No apps are connected yet."
-msgstr ""
-
-#: src/Admin/Screen.php:220
-msgid "Apps that signed in with WordPress (OAuth). Disconnecting revokes their access at once; the connector key is not affected."
-msgstr ""
-
-#: src/Admin/Screen.php:222
-msgid "App"
-msgstr ""
-
-#: src/Admin/Screen.php:222
-msgid "Source"
-msgstr ""
-
-#: src/Admin/Screen.php:222
-msgid "Approved by"
-msgstr ""
-
-#: src/Admin/Screen.php:222
-msgid "Connected since"
-msgstr ""
-
-#: src/Admin/Screen.php:222
-msgid "Last used"
-msgstr ""
-
-#: src/Admin/Screen.php:222
-#: src/Admin/Screen.php:343
+#: src/Admin/ProposalsScreen.php:106
+#: src/Admin/Screen.php:226
+#: src/Admin/Screen.php:347
 msgid "Actions"
 msgstr ""
 
-#: src/Admin/Screen.php:230
+#. translators: %d: number of changes that are not listed.
+#: src/Admin/ProposalsScreen.php:156
+#, php-format
+msgid "…and %d more change."
+msgid_plural "…and %d more changes."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Admin/ProposalsScreen.php:161
+msgid "The check found warnings from other plugins; the page still renders."
+msgstr ""
+
+#: src/Admin/ProposalsScreen.php:179
+#: src/Admin/ProposalsScreen.php:190
+#: src/Admin/Screen.php:358
+msgid "(no title)"
+msgstr ""
+
+#. translators: %s: type of content, for example Page.
+#: src/Admin/ProposalsScreen.php:183
+#, php-format
+msgid "New %s"
+msgstr ""
+
+#. translators: %d: ID of a page that no longer exists.
+#: src/Admin/ProposalsScreen.php:188
+#, php-format
+msgid "#%d (no longer exists)"
+msgstr ""
+
+#: src/Admin/ProposalsScreen.php:198
+msgid "Create"
+msgstr ""
+
+#: src/Admin/ProposalsScreen.php:199
+msgid "Update"
+msgstr ""
+
+#: src/Admin/ProposalsScreen.php:200
+msgid "Move to the trash"
+msgstr ""
+
+#: src/Admin/ProposalsScreen.php:201
+#: src/Admin/Screen.php:374
+msgid "Restore"
+msgstr ""
+
+#: src/Admin/ProposalsScreen.php:209
+msgid "(unknown)"
+msgstr ""
+
+#. translators: 1: name of the reviewer, 2: date.
+#: src/Admin/ProposalsScreen.php:213
+#, php-format
+msgid "Approved by %1$s on %2$s."
+msgstr ""
+
+#. translators: 1: name of the reviewer, 2: date.
+#: src/Admin/ProposalsScreen.php:216
+#, php-format
+msgid "Rejected by %1$s on %2$s."
+msgstr ""
+
+#: src/Admin/ProposalsScreen.php:231
+msgid "The page changed after this proposal was made, so it cannot be approved. Reject it and ask the AI to prepare it again."
+msgstr ""
+
+#: src/Admin/ProposalsScreen.php:234
+msgid "Move this page to the trash?"
+msgstr ""
+
+#: src/Admin/ProposalsScreen.php:235
+#: src/OAuth/Authorize.php:301
+msgid "Approve"
+msgstr ""
+
+#: src/Admin/ProposalsScreen.php:237
+msgid "Reject…"
+msgstr ""
+
+#: src/Admin/ProposalsScreen.php:239
+msgid "Comment for the AI (optional)"
+msgstr ""
+
+#: src/Admin/ProposalsScreen.php:241
+msgid "Reject"
+msgstr ""
+
+#: src/Admin/ProposalsScreen.php:254
+msgid "Preview"
+msgstr ""
+
+#: src/Admin/ProposalsScreen.php:261
+msgid "Open in editor"
+msgstr ""
+
+#: src/Admin/ProposalsScreen.php:265
+msgid "Open in Divi builder"
+msgstr ""
+
+#: src/Admin/Screen.php:62
+#: src/Admin/Screen.php:141
+msgid "Connection"
+msgstr ""
+
+#: src/Admin/Screen.php:63
+#: src/Admin/Screen.php:269
+msgid "AI access"
+msgstr ""
+
+#: src/Admin/Screen.php:64
+#: src/Admin/Screen.php:339
+msgid "Activity"
+msgstr ""
+
+#: src/Admin/Screen.php:143
+msgid "Endpoint URL"
+msgstr ""
+
+#: src/Admin/Screen.php:144
+msgid "Connector key"
+msgstr ""
+
+#: src/Admin/Screen.php:146
+msgid "The new key could not be displayed. Generate a new key to connect your AI app."
+msgstr ""
+
+#: src/Admin/Screen.php:149
+msgid "Copy your key now. It is shown only once."
+msgstr ""
+
+#: src/Admin/Screen.php:152
+msgid "Status: a key is configured."
+msgstr ""
+
+#: src/Admin/Screen.php:152
+msgid "Status: no key configured."
+msgstr ""
+
+#: src/Admin/Screen.php:154
+msgid "Regenerate key"
+msgstr ""
+
+#: src/Admin/Screen.php:154
+msgid "Generate key"
+msgstr ""
+
+#: src/Admin/Screen.php:157
+msgid "Regenerate the key? The current key stops working immediately."
+msgstr ""
+
+#: src/Admin/Screen.php:165
+msgid "Revoke the key? AI apps using it will stop working."
+msgstr ""
+
+#: src/Admin/Screen.php:166
+msgid "Revoke key"
+msgstr ""
+
+#: src/Admin/Screen.php:172
+msgid "Allow the key in the URL"
+msgstr ""
+
+#: src/Admin/Screen.php:177
+msgid "Accept ?key=… in the endpoint URL"
+msgstr ""
+
+#: src/Admin/Screen.php:179
+#: src/Admin/Screen.php:292
+#: src/Admin/Screen.php:311
+msgid "Save"
+msgstr ""
+
+#: src/Admin/Screen.php:180
+msgid "Warning:"
+msgstr ""
+
+#: src/Admin/Screen.php:181
+msgid "URLs that contain the key end up in server and proxy logs and in browser history. Leave this off unless your AI app can only take a URL. Prefer OAuth (sign in with WordPress), which needs no key in the URL."
+msgstr ""
+
+#: src/Admin/Screen.php:187
+msgid "Connect an AI app"
+msgstr ""
+
+#: src/Admin/Screen.php:188
+msgid "Sign in with WordPress (OAuth) is the recommended way:"
+msgstr ""
+
+#: src/Admin/Screen.php:189
+msgid "paste the endpoint URL in your AI app and approve the connection with your administrator account. The connector key is the alternative for apps without OAuth."
+msgstr ""
+
+#: src/Admin/Screen.php:192
+msgid "Whichever way you connect, the AI acts as the limited AI user (never as you). It only works if that user exists and AI access is on; check it in the"
+msgstr ""
+
+#: src/Admin/Screen.php:194
+msgid "AI access tab"
+msgstr ""
+
+#: src/Admin/Screen.php:197
+msgid "The guides show a placeholder instead of your key. Generate a key to see them filled in once."
+msgstr ""
+
+#: src/Admin/Screen.php:202
+msgid "template, not verified"
+msgstr ""
+
+#: src/Admin/Screen.php:211
+msgid "Official documentation"
+msgstr ""
+
+#: src/Admin/Screen.php:219
+msgid "Connected apps"
+msgstr ""
+
+#: src/Admin/Screen.php:221
+msgid "No apps are connected yet."
+msgstr ""
+
+#: src/Admin/Screen.php:224
+msgid "Apps that signed in with WordPress (OAuth). Disconnecting revokes their access at once; the connector key is not affected."
+msgstr ""
+
+#: src/Admin/Screen.php:226
+msgid "App"
+msgstr ""
+
+#: src/Admin/Screen.php:226
+msgid "Source"
+msgstr ""
+
+#: src/Admin/Screen.php:226
+msgid "Approved by"
+msgstr ""
+
+#: src/Admin/Screen.php:226
+msgid "Connected since"
+msgstr ""
+
+#: src/Admin/Screen.php:226
+msgid "Last used"
+msgstr ""
+
+#: src/Admin/Screen.php:234
 msgid "(deleted user)"
 msgstr ""
 
-#: src/Admin/Screen.php:233
+#: src/Admin/Screen.php:237
 msgid "registered automatically"
 msgstr ""
 
-#: src/Admin/Screen.php:239
+#: src/Admin/Screen.php:243
 msgid "Never"
 msgstr ""
 
-#: src/Admin/Screen.php:244
+#: src/Admin/Screen.php:248
 msgid "Disconnect this app? It will have to sign in again."
 msgstr ""
 
-#: src/Admin/Screen.php:245
+#: src/Admin/Screen.php:249
 msgid "Disconnect"
 msgstr ""
 
-#: src/Admin/Screen.php:253
+#: src/Admin/Screen.php:257
 msgid "Disconnect all apps? Every app will have to sign in again."
 msgstr ""
 
-#: src/Admin/Screen.php:254
+#: src/Admin/Screen.php:258
 msgid "Disconnect all apps"
 msgstr ""
 
-#: src/Admin/Screen.php:267
+#: src/Admin/Screen.php:271
 msgid "AI user"
 msgstr ""
 
 #. translators: %s: login of the AI user.
-#: src/Admin/Screen.php:270
+#: src/Admin/Screen.php:274
 #, php-format
 msgid "Status: user \"%s\" exists."
 msgstr ""
 
-#: src/Admin/Screen.php:274
+#: src/Admin/Screen.php:278
 msgid "Delete the AI user? Its content will be reassigned to you."
 msgstr ""
 
-#: src/Admin/Screen.php:275
+#: src/Admin/Screen.php:279
 msgid "Delete AI user"
 msgstr ""
 
-#: src/Admin/Screen.php:279
+#: src/Admin/Screen.php:283
 msgid "Status: there is no AI user yet."
 msgstr ""
 
-#: src/Admin/Screen.php:281
+#: src/Admin/Screen.php:285
 msgid "Create AI user"
 msgstr ""
 
-#: src/Admin/Screen.php:285
+#: src/Admin/Screen.php:289
 msgid "AI access enabled"
 msgstr ""
 
-#: src/Admin/Screen.php:287
+#: src/Admin/Screen.php:291
 msgid "The AI may connect and work on the site"
 msgstr ""
 
-#: src/Admin/Screen.php:289
+#: src/Admin/Screen.php:293
 msgid "When off, the AI user has no permissions at all and every connection is refused."
 msgstr ""
 
-#: src/Admin/Screen.php:291
+#: src/Admin/Screen.php:295
 msgid "What the AI may do"
 msgstr ""
 
-#: src/Admin/Screen.php:294
+#: src/Admin/Screen.php:298
 msgid "Apply changes directly"
 msgstr ""
 
-#: src/Admin/Screen.php:294
+#: src/Admin/Screen.php:298
 msgid "The AI creates, edits and publishes content by itself. Every change to existing content is saved as a snapshot you can restore."
 msgstr ""
 
-#: src/Admin/Screen.php:295
+#: src/Admin/Screen.php:299
 msgid "Drafts only"
 msgstr ""
 
-#: src/Admin/Screen.php:295
+#: src/Admin/Screen.php:299
 msgid "The AI cannot publish, and cannot edit or delete content that is already published. It can still create and change drafts."
 msgstr ""
 
-#: src/Admin/Screen.php:296
+#: src/Admin/Screen.php:300
 msgid "Everything as a proposal"
 msgstr ""
 
-#: src/Admin/Screen.php:296
+#: src/Admin/Screen.php:300
 msgid "The AI changes nothing on the site: every page it creates, edits or deletes is stored as a proposal that a person reviews first. It also cannot publish or edit published content directly."
 msgstr ""
 
-#: src/Admin/Screen.php:316
+#: src/Admin/Screen.php:320
 msgid "Before an AI update"
 msgstr ""
 
-#: src/Admin/Screen.php:317
+#: src/Admin/Screen.php:321
 msgid "Before an AI deletion"
 msgstr ""
 
-#: src/Admin/Screen.php:318
+#: src/Admin/Screen.php:322
 msgid "Before a restore"
 msgstr ""
 
-#: src/Admin/Screen.php:336
+#: src/Admin/Screen.php:340
 msgid "The most recent snapshots saved before the AI changed your content. Restore one to go back; the current state is saved first."
 msgstr ""
 
-#: src/Admin/Screen.php:338
+#: src/Admin/Screen.php:342
 msgid "No snapshots yet."
 msgstr ""
 
-#: src/Admin/Screen.php:343
+#: src/Admin/Screen.php:347
 msgid "Content"
 msgstr ""
 
-#: src/Admin/Screen.php:343
-msgid "Reason"
-msgstr ""
-
-#: src/Admin/Screen.php:343
+#: src/Admin/Screen.php:347
 msgid "Author"
 msgstr ""
 
-#: src/Admin/Screen.php:343
+#: src/Admin/Screen.php:347
 msgid "Date"
 msgstr ""
 
-#: src/Admin/Screen.php:354
-msgid "(no title)"
-msgstr ""
-
-#: src/Admin/Screen.php:360
+#: src/Admin/Screen.php:364
 msgid "Pinned"
 msgstr ""
 
-#: src/Admin/Screen.php:369
+#: src/Admin/Screen.php:373
 msgid "Restore this snapshot?"
-msgstr ""
-
-#: src/Admin/Screen.php:370
-msgid "Restore"
 msgstr ""
 
 #: src/Content/Abilities.php:31
@@ -636,10 +780,12 @@ msgid "This content is already in the trash."
 msgstr ""
 
 #: src/Content/Abilities.php:409
+#: src/Proposals/Review.php:300
 msgid "The trash is disabled on this site, so the content was not deleted."
 msgstr ""
 
 #: src/Content/Abilities.php:427
+#: src/Proposals/Review.php:307
 msgid "The content could not be moved to the trash."
 msgstr ""
 
@@ -999,10 +1145,6 @@ msgstr ""
 
 #: src/OAuth/Authorize.php:299
 msgid "Only approve if you started this connection from an app you trust."
-msgstr ""
-
-#: src/OAuth/Authorize.php:301
-msgid "Approve"
 msgstr ""
 
 #: src/OAuth/Authorize.php:302
@@ -1367,51 +1509,97 @@ msgid "Unknown proposal status."
 msgstr ""
 
 #. translators: %d: proposal ID.
-#: src/Proposals/Proposals.php:283
+#: src/Proposals/Proposals.php:290
 #, php-format
 msgid "Saved as proposal #%1$d. Nothing was changed on the site: a person must review and approve it first. Tell the user that proposal #%1$d is waiting for approval; list-proposals shows its status and any comment from the reviewer."
 msgstr ""
 
 #. translators: 1: content type, 2: title, 3: status.
-#: src/Proposals/Proposals.php:300
+#: src/Proposals/Proposals.php:309
 #, php-format
 msgid "Create %1$s \"%2$s\" (%3$s)."
 msgstr ""
 
 #. translators: 1: content type, 2: ID.
-#: src/Proposals/Proposals.php:303
+#: src/Proposals/Proposals.php:312
 #, php-format
 msgid "Move %1$s #%2$d to the trash."
 msgstr ""
 
 #. translators: 1: content type, 2: ID, 3: snapshot ID.
-#: src/Proposals/Proposals.php:306
+#: src/Proposals/Proposals.php:315
 #, php-format
 msgid "Restore %1$s #%2$d from snapshot #%3$d."
 msgstr ""
 
-#: src/Proposals/Proposals.php:310
+#: src/Proposals/Proposals.php:319
 msgid "content"
 msgstr ""
 
-#: src/Proposals/Proposals.php:313
+#: src/Proposals/Proposals.php:322
 msgid "title"
 msgstr ""
 
-#: src/Proposals/Proposals.php:316
+#: src/Proposals/Proposals.php:325
 msgid "status"
 msgstr ""
 
 #. translators: 1: content type, 2: ID, 3: list of what changes (content, title, status).
-#: src/Proposals/Proposals.php:319
+#: src/Proposals/Proposals.php:328
 #, php-format
 msgid "Update %1$s #%2$d: %3$s."
 msgstr ""
 
 #. translators: %d: proposal ID.
-#: src/Proposals/Proposals.php:334
+#: src/Proposals/Proposals.php:343
 #, php-format
 msgid "No proposal found with ID %d."
+msgstr ""
+
+#. translators: %s: status the proposal asked for (publish, private).
+#: src/Proposals/Review.php:143
+#, php-format
+msgid "You cannot publish this type of content, so the status \"%s\" was not applied."
+msgstr ""
+
+#: src/Proposals/Review.php:145
+msgid "Scheduling needs a date, which a proposal does not carry, so the status \"future\" was not applied."
+msgstr ""
+
+#: src/Proposals/Review.php:147
+msgid "The proposal asked for a status that does not exist, so it was not applied."
+msgstr ""
+
+#: src/Proposals/Review.php:245
+msgid "This type of content is not available anymore."
+msgstr ""
+
+#: src/Proposals/Review.php:250
+msgid "It was created as a draft."
+msgstr ""
+
+#: src/Proposals/Review.php:280
+msgid "The current status was kept."
+msgstr ""
+
+#: src/Proposals/Review.php:320
+msgid "The snapshot this proposal would restore no longer exists or changed, so nothing was restored."
+msgstr ""
+
+#: src/Proposals/Review.php:381
+msgid "You are not allowed to decide this proposal."
+msgstr ""
+
+#: src/Proposals/Review.php:385
+msgid "Someone else is deciding a proposal for this page right now. Wait a moment and try again; nothing was applied."
+msgstr ""
+
+#: src/Proposals/Review.php:389
+msgid "This proposal was already decided, so nothing was applied."
+msgstr ""
+
+#: src/Proposals/Review.php:393
+msgid "The page changed after this proposal was made, so it was not applied. You can reject it; ask the AI to prepare it again from the current page."
 msgstr ""
 
 #: src/Skill/Abilities.php:22
