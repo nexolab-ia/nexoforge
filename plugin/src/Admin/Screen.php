@@ -231,6 +231,18 @@ final class Screen {
 		echo '</tbody></table>';
 	}
 
+	/**
+	 * Human label for the reasons the plugin records; any other reason is shown as stored.
+	 */
+	private function reason_label( string $reason ): string {
+		$labels = array(
+			'update'   => __( 'Before an AI update', 'nexoforge' ),
+			'delete'   => __( 'Before an AI deletion', 'nexoforge' ),
+			'rollback' => __( 'Before a restore', 'nexoforge' ),
+		);
+		return $labels[ $reason ] ?? $reason;
+	}
+
 	private function render_activity(): void {
 		$snapshots = get_posts(
 			array(
@@ -266,7 +278,7 @@ final class Screen {
 			$edit   = get_edit_post_link( $parent->ID, 'raw' );
 
 			echo '<tr><td>' . ( $edit ? '<a href="' . esc_url( $edit ) . '">' . esc_html( $title ) . '</a>' : esc_html( $title ) ) . '</td>';
-			echo '<td>' . esc_html( (string) get_post_meta( $snapshot->ID, Snapshots::REASON_META, true ) );
+			echo '<td>' . esc_html( $this->reason_label( (string) get_post_meta( $snapshot->ID, Snapshots::REASON_META, true ) ) );
 			if ( $store->is_pinned( $snapshot->ID ) ) {
 				echo ' <span class="nexoforge-badge">' . esc_html__( 'Pinned', 'nexoforge' ) . '</span>';
 			}

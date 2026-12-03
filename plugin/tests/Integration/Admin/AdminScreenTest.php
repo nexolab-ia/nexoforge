@@ -347,6 +347,47 @@ final class AdminScreenTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'Snapshot restored', $this->render( 'activity' ) );
 	}
 
+	public function test_admin_restore_and_ai_rollback_apply_the_same_status_rules(): void {
+		$page      = self::factory()->post->create( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_content' => 'A' ) );
+		$snapshots = new Snapshots();
+		$snap      = $snapshots->take( $page, 'update' );
+		wp_update_post( array( 'ID' => $page, 'post_content' => 'B', 'post_status' => 'draft' ) );
+		$count = static fn(): int => count(
+			array_filter( $snapshots->for_post( $page ), static fn( $s ) => 'rollback' === get_post_meta( $s->ID, Snapshots::REASON_META, true ) )
+		);
+
+		$ai = ( new AiUser() )->create_ai_user();
+		update_option( AiUser::DRAFT_OPTION, '1' );
+		wp_set_current_user( $ai );
+		$rolled = $snapshots->rollback_to( get_post( $snap ) );
+		$this->assertIsArray( $rolled );
+		$this->assertSame( 'publish', $rolled['downgraded'] );
+		$this->assertSame( 'draft', get_post_status( $page ) );
+		$this->assertSame( 'A', get_post( $page )->post_content );
+		$this->assertSame( 1, $count() );
+
+		wp_update_post( array( 'ID' => $page, 'post_content' => 'C' ) );
+		wp_set_current_user( $this->admin_id );
+		$this->act( 'restore_snapshot', array( 'snapshot_id' => (string) $snap ), 'nexoforge_restore_snapshot' . $snap );
+		$this->assertSame( 'publish', get_post_status( $page ) );
+		$this->assertSame( 'A', get_post( $page )->post_content );
+		$this->assertSame( 2, $count() );
+	}
+
+	public function test_activity_translates_known_reasons(): void {
+		$page = self::factory()->post->create( array( 'post_type' => 'page' ) );
+		$snapshots = new Snapshots();
+		$snapshots->take( $page, 'update' );
+		$snapshots->take( $page, 'delete' );
+		$snapshots->take( $page, 'rollback' );
+
+		$html = $this->render( 'activity' );
+
+		foreach ( array( 'Before an AI update', 'Before an AI deletion', 'Before a restore' ) as $label ) {
+			$this->assertStringContainsString( $label, $html );
+		}
+	}
+
 	public function test_restore_with_nonce_for_another_snapshot_fails(): void {
 		$page = self::factory()->post->create( array( 'post_type' => 'page', 'post_content' => 'A' ) );
 		$snap = ( new Snapshots() )->take( $page, 'x' );

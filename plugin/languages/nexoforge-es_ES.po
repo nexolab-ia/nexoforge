@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: \n"
 "Last-Translator: \n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-03T03:08:18+00:00\n"
+"PO-Revision-Date: 2026-12-03T11:23:05+00:00\n"
 "POT-Creation-Date: 2026-12-03T01:51:12+00:00\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Project-Id-Version: NexoForge 0.1.0\n"
@@ -48,41 +48,41 @@ msgstr "Elige un usuario existente, distinto del usuario de IA, para recibir su 
 msgid "The AI user could not be deleted."
 msgstr "No se pudo eliminar el usuario de IA."
 
-#: src/Admin/Actions.php:45
+#: src/Admin/Actions.php:50
 msgid "New connector key generated. Copy it now: it is shown only once. The previous key no longer works."
 msgstr "Se generó una nueva clave del conector. Cópiala ahora: solo se muestra una vez. La clave anterior ya no funciona."
 
-#: src/Admin/Actions.php:52
+#: src/Admin/Actions.php:57
 msgid "Connector key revoked. No AI app can connect until you generate a new one."
 msgstr "Clave del conector revocada. Ninguna app de IA podrá conectarse hasta que generes una nueva."
 
-#: src/Admin/Actions.php:58
-#: src/Admin/Actions.php:73
-#: src/Admin/Actions.php:79
+#: src/Admin/Actions.php:63
+#: src/Admin/Actions.php:78
+#: src/Admin/Actions.php:84
 msgid "Setting saved."
 msgstr "Ajuste guardado."
 
-#: src/Admin/Actions.php:67
+#: src/Admin/Actions.php:72
 msgid "AI user ready."
 msgstr "Usuario de IA listo."
 
-#: src/Admin/Actions.php:88
+#: src/Admin/Actions.php:93
 msgid "AI user deleted. Its content now belongs to you."
 msgstr "Usuario de IA eliminado. Su contenido ahora es tuyo."
 
-#: src/Admin/Actions.php:98
+#: src/Admin/Actions.php:103
 msgid "That snapshot no longer exists."
 msgstr "Esa instantánea ya no existe."
 
-#: src/Admin/Actions.php:101
+#: src/Admin/Actions.php:106
 msgid "You are not allowed to edit this content."
 msgstr "No tienes permiso para editar este contenido."
 
-#: src/Admin/Actions.php:120
+#: src/Admin/Actions.php:113
 msgid "Snapshot restored. The previous state was saved as a new snapshot."
 msgstr "Instantánea restaurada. El estado anterior se guardó como una nueva instantánea."
 
-#: src/Admin/Actions.php:128
+#: src/Admin/Actions.php:154
 #: src/Admin/Screen.php:64
 msgid "You are not allowed to do this."
 msgstr "No tienes permiso para hacer esto."
@@ -165,7 +165,7 @@ msgid "AI access"
 msgstr "Acceso de IA"
 
 #: src/Admin/Screen.php:58
-#: src/Admin/Screen.php:246
+#: src/Admin/Screen.php:258
 msgid "Activity"
 msgstr "Actividad"
 
@@ -297,47 +297,59 @@ msgstr "La IA solo puede trabajar con borradores"
 msgid "When on, the AI cannot publish, and cannot edit or delete content that is already published. It can still create and change drafts."
 msgstr "Si está activado, la IA no puede publicar ni editar o eliminar contenido ya publicado. Sí puede crear y modificar borradores."
 
-#: src/Admin/Screen.php:247
+#: src/Admin/Screen.php:239
+msgid "Before an AI update"
+msgstr "Antes de un cambio de la IA"
+
+#: src/Admin/Screen.php:240
+msgid "Before an AI deletion"
+msgstr "Antes de un borrado de la IA"
+
+#: src/Admin/Screen.php:241
+msgid "Before a restore"
+msgstr "Antes de una restauración"
+
+#: src/Admin/Screen.php:259
 msgid "The most recent snapshots saved before the AI changed your content. Restore one to go back; the current state is saved first."
 msgstr "Las instantáneas más recientes guardadas antes de que la IA cambiara tu contenido. Restaura una para volver atrás; antes se guarda el estado actual."
 
-#: src/Admin/Screen.php:249
+#: src/Admin/Screen.php:261
 msgid "No snapshots yet."
 msgstr "Todavía no hay instantáneas."
 
-#: src/Admin/Screen.php:254
+#: src/Admin/Screen.php:266
 msgid "Content"
 msgstr "Contenido"
 
-#: src/Admin/Screen.php:254
+#: src/Admin/Screen.php:266
 msgid "Reason"
 msgstr "Motivo"
 
-#: src/Admin/Screen.php:254
+#: src/Admin/Screen.php:266
 msgid "Author"
 msgstr "Autor"
 
-#: src/Admin/Screen.php:254
+#: src/Admin/Screen.php:266
 msgid "Date"
 msgstr "Fecha"
 
-#: src/Admin/Screen.php:254
+#: src/Admin/Screen.php:266
 msgid "Actions"
 msgstr "Acciones"
 
-#: src/Admin/Screen.php:265
+#: src/Admin/Screen.php:277
 msgid "(no title)"
 msgstr "(sin título)"
 
-#: src/Admin/Screen.php:271
+#: src/Admin/Screen.php:283
 msgid "Pinned"
 msgstr "Fijada"
 
-#: src/Admin/Screen.php:280
+#: src/Admin/Screen.php:292
 msgid "Restore this snapshot?"
 msgstr "¿Restaurar esta instantánea?"
 
-#: src/Admin/Screen.php:281
+#: src/Admin/Screen.php:293
 msgid "Restore"
 msgstr "Restaurar"
 
@@ -671,15 +683,15 @@ msgstr "Módulo de Divi desconocido «%s». Llama a nexoforge-list-modules para 
 msgid "The Divi 5 APIs NexoForge needs are not available. Make sure the Divi 5 theme is active."
 msgstr "Las APIs de Divi 5 que NexoForge necesita no están disponibles. Asegúrate de que el tema Divi 5 esté activo."
 
-#: src/Mcp/Authenticator.php:24
+#: src/Mcp/Authenticator.php:27
 msgid "Keys in the URL are disabled on this site. Send the key in the Authorization header, or ask the site administrator to allow the key in the URL."
 msgstr "Las claves en la URL están desactivadas en este sitio. Envía la clave en el encabezado Authorization o pide al administrador del sitio que permita la clave en la URL."
 
-#: src/Mcp/Authenticator.php:32
+#: src/Mcp/Authenticator.php:35
 msgid "Missing or invalid connector key."
 msgstr "Falta la clave del conector o no es válida."
 
-#: src/Mcp/Authenticator.php:45
+#: src/Mcp/Authenticator.php:48
 msgid "AI access is disabled on this site."
 msgstr "El acceso de la IA está desactivado en este sitio."
 
@@ -737,16 +749,16 @@ msgstr "Restaura el título, el contenido, el estado y los ajustes de Divi de un
 msgid "Snapshot ID from list-snapshots."
 msgstr "ID de la instantánea obtenido con list-snapshots."
 
-#: src/Snapshots/Abilities.php:119
+#: src/Snapshots/Abilities.php:117
 msgid "The snapshot was published but the AI user can only save drafts on this site, so the content was restored as a draft."
 msgstr "La instantánea estaba publicada, pero el usuario de IA solo puede guardar borradores en este sitio, así que el contenido se restauró como borrador."
 
-#: src/Snapshots/Abilities.php:120
+#: src/Snapshots/Abilities.php:118
 msgid "The snapshot was in the trash, so the content was restored as a draft."
 msgstr "La instantánea estaba en la papelera, así que el contenido se restauró como borrador."
 
 #. translators: %d: snapshot ID.
-#: src/Snapshots/Abilities.php:157
+#: src/Snapshots/Abilities.php:142
 #, php-format
 msgid "No snapshot found with ID %d."
 msgstr "No se encontró ninguna instantánea con el ID %d."

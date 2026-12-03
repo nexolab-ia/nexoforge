@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-03T03:08:17+00:00\n"
+"POT-Creation-Date: 2026-12-03T11:23:03+00:00\n"
 "Project-Id-Version: NexoForge – AI connector for Divi 5 0.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nexoforge\n"
 "X-Domain: nexoforge\n"
@@ -49,41 +49,41 @@ msgstr ""
 msgid "The AI user could not be deleted."
 msgstr ""
 
-#: src/Admin/Actions.php:45
+#: src/Admin/Actions.php:50
 msgid "New connector key generated. Copy it now: it is shown only once. The previous key no longer works."
 msgstr ""
 
-#: src/Admin/Actions.php:52
+#: src/Admin/Actions.php:57
 msgid "Connector key revoked. No AI app can connect until you generate a new one."
 msgstr ""
 
-#: src/Admin/Actions.php:58
-#: src/Admin/Actions.php:73
-#: src/Admin/Actions.php:79
+#: src/Admin/Actions.php:63
+#: src/Admin/Actions.php:78
+#: src/Admin/Actions.php:84
 msgid "Setting saved."
 msgstr ""
 
-#: src/Admin/Actions.php:67
+#: src/Admin/Actions.php:72
 msgid "AI user ready."
 msgstr ""
 
-#: src/Admin/Actions.php:88
+#: src/Admin/Actions.php:93
 msgid "AI user deleted. Its content now belongs to you."
 msgstr ""
 
-#: src/Admin/Actions.php:98
+#: src/Admin/Actions.php:103
 msgid "That snapshot no longer exists."
 msgstr ""
 
-#: src/Admin/Actions.php:101
+#: src/Admin/Actions.php:106
 msgid "You are not allowed to edit this content."
 msgstr ""
 
-#: src/Admin/Actions.php:120
+#: src/Admin/Actions.php:113
 msgid "Snapshot restored. The previous state was saved as a new snapshot."
 msgstr ""
 
-#: src/Admin/Actions.php:128
+#: src/Admin/Actions.php:154
 #: src/Admin/Screen.php:64
 msgid "You are not allowed to do this."
 msgstr ""
@@ -166,7 +166,7 @@ msgid "AI access"
 msgstr ""
 
 #: src/Admin/Screen.php:58
-#: src/Admin/Screen.php:246
+#: src/Admin/Screen.php:258
 msgid "Activity"
 msgstr ""
 
@@ -298,47 +298,59 @@ msgstr ""
 msgid "When on, the AI cannot publish, and cannot edit or delete content that is already published. It can still create and change drafts."
 msgstr ""
 
-#: src/Admin/Screen.php:247
+#: src/Admin/Screen.php:239
+msgid "Before an AI update"
+msgstr ""
+
+#: src/Admin/Screen.php:240
+msgid "Before an AI deletion"
+msgstr ""
+
+#: src/Admin/Screen.php:241
+msgid "Before a restore"
+msgstr ""
+
+#: src/Admin/Screen.php:259
 msgid "The most recent snapshots saved before the AI changed your content. Restore one to go back; the current state is saved first."
 msgstr ""
 
-#: src/Admin/Screen.php:249
+#: src/Admin/Screen.php:261
 msgid "No snapshots yet."
 msgstr ""
 
-#: src/Admin/Screen.php:254
+#: src/Admin/Screen.php:266
 msgid "Content"
 msgstr ""
 
-#: src/Admin/Screen.php:254
+#: src/Admin/Screen.php:266
 msgid "Reason"
 msgstr ""
 
-#: src/Admin/Screen.php:254
+#: src/Admin/Screen.php:266
 msgid "Author"
 msgstr ""
 
-#: src/Admin/Screen.php:254
+#: src/Admin/Screen.php:266
 msgid "Date"
 msgstr ""
 
-#: src/Admin/Screen.php:254
+#: src/Admin/Screen.php:266
 msgid "Actions"
 msgstr ""
 
-#: src/Admin/Screen.php:265
+#: src/Admin/Screen.php:277
 msgid "(no title)"
 msgstr ""
 
-#: src/Admin/Screen.php:271
+#: src/Admin/Screen.php:283
 msgid "Pinned"
 msgstr ""
 
-#: src/Admin/Screen.php:280
+#: src/Admin/Screen.php:292
 msgid "Restore this snapshot?"
 msgstr ""
 
-#: src/Admin/Screen.php:281
+#: src/Admin/Screen.php:293
 msgid "Restore"
 msgstr ""
 
@@ -672,15 +684,15 @@ msgstr ""
 msgid "The Divi 5 APIs NexoForge needs are not available. Make sure the Divi 5 theme is active."
 msgstr ""
 
-#: src/Mcp/Authenticator.php:24
+#: src/Mcp/Authenticator.php:27
 msgid "Keys in the URL are disabled on this site. Send the key in the Authorization header, or ask the site administrator to allow the key in the URL."
 msgstr ""
 
-#: src/Mcp/Authenticator.php:32
+#: src/Mcp/Authenticator.php:35
 msgid "Missing or invalid connector key."
 msgstr ""
 
-#: src/Mcp/Authenticator.php:45
+#: src/Mcp/Authenticator.php:48
 msgid "AI access is disabled on this site."
 msgstr ""
 
@@ -738,16 +750,16 @@ msgstr ""
 msgid "Snapshot ID from list-snapshots."
 msgstr ""
 
-#: src/Snapshots/Abilities.php:119
+#: src/Snapshots/Abilities.php:117
 msgid "The snapshot was published but the AI user can only save drafts on this site, so the content was restored as a draft."
 msgstr ""
 
-#: src/Snapshots/Abilities.php:120
+#: src/Snapshots/Abilities.php:118
 msgid "The snapshot was in the trash, so the content was restored as a draft."
 msgstr ""
 
 #. translators: %d: snapshot ID.
-#: src/Snapshots/Abilities.php:157
+#: src/Snapshots/Abilities.php:142
 #, php-format
 msgid "No snapshot found with ID %d."
 msgstr ""

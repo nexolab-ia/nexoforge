@@ -94,6 +94,16 @@ final class McpEndpointTest extends WP_UnitTestCase {
 		$this->assertSame( 200, $this->initialize( $this->bearer( $key ) )->get_status() );
 	}
 
+	public function test_valid_header_wins_over_a_query_key_while_url_keys_are_disabled(): void {
+		$key = ( new ConnectorKey() )->generate();
+
+		$this->assertSame( 200, $this->initialize( $this->bearer( $key ), array( 'key' => 'garbage' ) )->get_status() );
+		wp_set_current_user( 0 );
+		$response = $this->initialize( array(), array( 'key' => $key ) );
+		$this->assertSame( 401, $response->get_status() );
+		$this->assertSame( 'nexoforge_query_key_disabled', $response->get_data()['code'] ?? '' );
+	}
+
 	public function test_alternative_header_and_query_param_work(): void {
 		$key = ( new ConnectorKey() )->generate();
 		update_option( 'nexoforge_allow_query_key', '1' );
