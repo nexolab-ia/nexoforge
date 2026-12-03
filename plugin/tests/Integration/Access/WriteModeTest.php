@@ -88,12 +88,32 @@ final class WriteModeTest extends WP_UnitTestCase {
 		$this->assertSame( 'drafts', get_option( WriteMode::OPTION ) );
 	}
 
-	public function test_the_new_option_wins_over_the_old_one(): void {
-		update_option( AiUser::DRAFT_OPTION, '1' );
+	public function test_the_old_draft_only_option_can_only_make_direct_stricter(): void {
+		// Set out of band (WP-CLI, config management) after the upgrade: drafts-only still applies.
 		update_option( WriteMode::OPTION, 'direct' );
+		update_option( AiUser::DRAFT_OPTION, '1' );
+		$this->assertSame( 'drafts', ( new WriteMode() )->current() );
+		$this->assertFalse( user_can( $this->ai_id(), 'publish_pages' ) );
 
-		$this->assertSame( 'direct', ( new WriteMode() )->current() );
+		// It never loosens a stricter stored level.
+		update_option( WriteMode::OPTION, 'proposals' );
+		update_option( AiUser::DRAFT_OPTION, '0' );
+		$this->assertSame( 'proposals', ( new WriteMode() )->current() );
+	}
+
+	public function test_choosing_a_level_keeps_the_old_option_in_step(): void {
+		update_option( AiUser::DRAFT_OPTION, '1' );
+		$mode = new WriteMode();
+
+		$this->assertTrue( $mode->set( 'direct' ) );
+		$this->assertSame( '0', get_option( AiUser::DRAFT_OPTION ) );
+		$this->assertSame( 'direct', $mode->current() );
 		$this->assertTrue( user_can( $this->ai_id(), 'publish_pages' ) );
+
+		$this->assertTrue( $mode->set( 'proposals' ) );
+		$this->assertSame( '1', get_option( AiUser::DRAFT_OPTION ) );
+		$this->assertTrue( $mode->set( 'drafts' ) );
+		$this->assertSame( '1', get_option( AiUser::DRAFT_OPTION ) );
 	}
 
 	/** @dataProvider unknown_values */

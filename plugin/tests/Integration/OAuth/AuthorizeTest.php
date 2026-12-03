@@ -206,6 +206,22 @@ final class AuthorizeTest extends WP_UnitTestCase {
 		$this->assertSame( 'no-cache', $headers['Pragma'] );
 	}
 
+	public function test_consent_page_states_what_the_current_write_mode_allows(): void {
+		$notes = array(
+			'direct'    => 'Publish content, unless you restrict it',
+			'drafts'    => 'Save drafts only',
+			'proposals' => 'Propose changes only',
+		);
+		foreach ( $notes as $mode => $note ) {
+			( new \NexoForge\Access\WriteMode() )->set( $mode );
+			$html = $this->authorize( $this->auth_params( $this->challenge(), array( 'resource' => Endpoints::resource() ) ) )['html'];
+			$this->assertStringContainsString( $note, $html, $mode );
+			foreach ( array_diff_key( $notes, array( $mode => true ) ) as $other ) {
+				$this->assertStringNotContainsString( $other, $html, $mode );
+			}
+		}
+	}
+
 	public function test_error_pages_also_send_framing_and_cache_headers(): void {
 		$result = $this->authorize( $this->auth_params( $this->challenge(), array( 'client_id' => 'https://nobody.example/c.json' ) ) );
 		$this->assertSame( 'DENY', $result['headers']['X-Frame-Options'] );

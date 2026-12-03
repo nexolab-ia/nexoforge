@@ -33,7 +33,16 @@ final class WriteMode {
 		if ( null === $stored ) {
 			return $this->from_legacy();
 		}
-		return is_string( $stored ) && in_array( $stored, self::values(), true ) ? $stored : self::PROPOSALS;
+		if ( ! is_string( $stored ) || ! in_array( $stored, self::values(), true ) ) {
+			return self::PROPOSALS;
+		}
+		// The old drafts-only option can only make `direct` stricter: if it is turned on out of band
+		// (WP-CLI, config management) after the upgrade, drafts-only still applies. set() keeps both
+		// options in step, so choosing `direct` in the admin is not blocked by a stale old value.
+		if ( self::DIRECT === $stored && '0' !== (string) get_option( AiUser::DRAFT_OPTION, '0' ) ) {
+			return self::DRAFTS;
+		}
+		return $stored;
 	}
 
 	/**
@@ -54,6 +63,7 @@ final class WriteMode {
 			return false;
 		}
 		update_option( self::OPTION, $mode );
+		update_option( AiUser::DRAFT_OPTION, self::DIRECT === $mode ? '0' : '1' );
 		return true;
 	}
 
