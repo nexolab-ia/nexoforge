@@ -59,15 +59,20 @@ ms, median / p90 over the runs of each row. Peak memory (MB) of the largest run:
 ## Threshold and findings
 
 Threshold for optimising a step: **more than 25% of the total, or more than 200 ms on the large tree**.
+It is applied to medium and large trees, where saving time matters. On the small tree the whole operation
+takes 11–18 ms, so no step there is worth optimising whatever its share.
 
 * `trial_render`: 63–88% of the total on medium and large trees (about 1 s of 1.1–1.4 s at 1898 nodes). **Significant.**
-* `save`: 103–250 ms on the large tree (above 200 ms for update). It is WordPress core: `wp_filter_post_kses`
-  (~45 ms of a 117 KB probe save, strips unsafe markup for users without `unfiltered_html`) and the revision
-  that core stores on update (~30 ms). Both are safety/history features, not NexoForge code, so **not touched**.
-* `validate`, `unsafe_urls`, `sanitize`, `serialize`, `setup`, `snapshot`: each under 5% of the total
-  (12 ms, 6 ms, 14 ms, 9 ms, 0.1 ms, 29 ms at 1898 nodes). **Not significant: unchanged.** That includes the
-  Gateway/validator construction (0.1 ms) and the double kses pass in the URL scan and sanitize (a few ms).
-* Small trees (11–18 ms) are dominated by `save` (fixed WordPress cost, 5–7 ms) and the render (4 ms).
+* `save`: 104 ms (create) and 250 ms (update) on the large tree, 15–24% of the total, but above 200 ms for update.
+  It is WordPress core: `wp_filter_post_kses` (~45 ms of a 117 KB probe save, strips unsafe markup for users
+  without `unfiltered_html`) and the revision core stores on update (~30 ms). Both are safety/history features,
+  not NexoForge code, so **not touched**.
+* `snapshot` (update only): 8 ms of 17 ms (about 48%) on the small tree, but only 9% on medium (11 ms) and 2% on
+  large (27–29 ms). Under the threshold where it matters: **unchanged**.
+* `validate`, `unsafe_urls`, `sanitize`, `serialize`, `setup`: under 2% of the total on medium and large
+  (large: 12, 6, 14, 9 and 0.1 ms). **Not significant: unchanged.** That includes the Gateway/validator
+  construction (0.1 ms) and the double kses pass in the URL scan and sanitize (a few ms).
+* Small trees are dominated by `save` (fixed WordPress cost, 5–7 ms), the render (4 ms) and, on update, the snapshot (8 ms).
 
 ## Change (S12.2)
 

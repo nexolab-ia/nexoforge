@@ -99,12 +99,29 @@ function nf_bench_vary( array $tree, string $variant ): array {
 const NF_BENCH_STATE = 'nexoforge_bench_state';
 const NF_BENCH_TITLE = 'NexoForge bench';
 
-function nf_bench_delete_pages(): void {
-	foreach ( get_posts( array( 'post_type' => 'page', 'post_status' => 'any', 'title' => NF_BENCH_TITLE, 'numberposts' => -1, 'fields' => 'ids' ) ) as $id ) {
-		wp_delete_post( (int) $id, true ); // before_delete_post removes the snapshots.
+/** Meta key on every page the benchmark creates: cleanup deletes by it, never by title. */
+const NF_BENCH_META = '_nexoforge_bench';
+
+/** Marks a page just created by create_content() as the benchmark's. */
+function nf_bench_tag( $result ): void {
+	if ( is_array( $result ) && isset( $result['id'] ) ) {
+		update_post_meta( (int) $result['id'], NF_BENCH_META, '1' );
 	}
-	foreach ( get_posts( array( 'post_type' => 'page', 'post_status' => 'any', 'title' => NF_BENCH_TITLE . ' 2', 'numberposts' => -1, 'fields' => 'ids' ) ) as $id ) {
-		wp_delete_post( (int) $id, true );
+}
+
+function nf_bench_delete_pages(): void {
+	$ids = get_posts(
+		array(
+			'post_type'   => 'page',
+			'post_status' => 'any',
+			'meta_key'    => NF_BENCH_META, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+			'meta_value'  => '1', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+			'numberposts' => -1,
+			'fields'      => 'ids',
+		)
+	);
+	foreach ( $ids as $id ) {
+		wp_delete_post( (int) $id, true ); // before_delete_post removes the snapshots.
 	}
 }
 
@@ -112,12 +129,18 @@ $mode = (string) ( $args[0] ?? '' );
 $ai   = new AiUser();
 
 if ( 'prepare' === $mode ) {
-	$state = array(
-		'had_user' => $ai->get_ai_user_id() > 0 && get_userdata( $ai->get_ai_user_id() ),
-		'access'   => get_option( AiUser::ACCESS_OPTION, null ),
-		'draft'    => get_option( AiUser::DRAFT_OPTION, null ),
-	);
-	update_option( NF_BENCH_STATE, $state, false );
+	// A saved state means an earlier run was killed before cleanup: keep that original, never overwrite it
+	// with the benchmark's own settings. The next cleanup restores it.
+	if ( is_array( get_option( NF_BENCH_STATE, null ) ) ) {
+		fwrite( STDERR, "prepare: keeping the restore state of an earlier interrupted run.\n" );
+	} else {
+		$state = array(
+			'had_user' => $ai->get_ai_user_id() > 0 && get_userdata( $ai->get_ai_user_id() ),
+			'access'   => get_option( AiUser::ACCESS_OPTION, null ),
+			'draft'    => get_option( AiUser::DRAFT_OPTION, null ),
+		);
+		update_option( NF_BENCH_STATE, $state, false );
+	}
 	$id = $ai->create_ai_user();
 	if ( is_wp_error( $id ) ) {
 		fwrite( STDERR, 'prepare failed: ' . $id->get_error_message() . "\n" );
@@ -155,7 +178,11 @@ $pool      = nf_bench_pool();
 $abilities = new Abilities();
 $base      = nf_bench_tree( $pool, NF_BENCH_SIZES[ $size ], 'base' );
 $nodes     = array_sum( array_map( 'nf_bench_count', $base ) );
-$new       = static fn( array $tree ) => $abilities->create_content( array( 'type' => 'page', 'title' => NF_BENCH_TITLE, 'status' => 'draft', 'tree' => $tree ) );
+$new       = static function ( array $tree ) use ( $abilities ) {
+	$result = $abilities->create_content( array( 'type' => 'page', 'title' => NF_BENCH_TITLE, 'status' => 'draft', 'tree' => $tree ) );
+	nf_bench_tag( $result );
+	return $result;
+};
 
 $status = 0;
 try {
@@ -165,7 +192,7 @@ try {
 		throw new RuntimeException( 'warm-up failed: ' . $warm->get_error_message() );
 	}
 	if ( 'create' === $op ) {
-		$call = static fn() => $new( $base );
+		$call = static fn() => $abilities->create_content( array( 'type' => 'page', 'title' => NF_BENCH_TITLE, 'status' => 'draft', 'tree' => $base ) ); // Tagged after the timer stops.
 	} else {
 		$made = $new( $base ); // Untimed: the stored page.
 		if ( is_wp_error( $made ) ) {
@@ -179,6 +206,7 @@ try {
 	$result = $call();
 	$total  = hrtime( true ) - $start;
 	$timed  = StepTimer::disable();
+	nf_bench_tag( $result ); // Outside the timed region.
 	if ( is_wp_error( $result ) ) {
 		throw new RuntimeException( "$op $size failed: " . $result->get_error_code() . ' ' . substr( $result->get_error_message(), 0, 300 ) );
 	}

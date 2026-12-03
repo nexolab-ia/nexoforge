@@ -12,14 +12,15 @@ docker compose up -d --wait >/dev/null 2>&1
 # Runs inside the cli container: plugin + bin/bench mounted, 1 GB for the 1900-node renders.
 # shellcheck disable=SC2016  # expanded inside the container, not here
 inner='
-set -u
+set -eu
 wpx() { php -d memory_limit=1024M /usr/local/bin/wp --path=/var/www/html eval-file /bench/content-bench.php "$@"; }
-trap "wpx cleanup >/dev/null 2>&1" EXIT
+# The trap runs on any exit (also after a failure) and keeps the original exit status.
+trap "wpx cleanup >/dev/null 2>&1 || echo \"bench cleanup failed: run bin/bench-content.sh again or: wp eval-file bin/bench/content-bench.php cleanup\" >&2" EXIT
 wpx prepare
 for size in small medium large; do
   for op in create update update-identical; do
     echo "$size $op" >&2
-    for i in $(seq 1 "$RUNS"); do wpx measure "$size" "$op"; done
+    for i in $(seq 1 "$RUNS"); do wpx measure "$size" "$op" || { echo "measure $size $op failed" >&2; exit 1; }; done
   done
 done > /tmp/bench.jsonl
 php /bench/report.php < /tmp/bench.jsonl

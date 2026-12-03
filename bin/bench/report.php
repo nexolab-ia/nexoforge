@@ -23,6 +23,10 @@ while ( false !== ( $line = fgets( STDIN ) ) ) {
 	}
 	$cells[ $key ]['other'][] = $row['total_ns'] - $known;
 }
+if ( array() === $cells ) {
+	fwrite( STDERR, "no benchmark data: stdin had no valid result lines (did every measure run fail?)\n" );
+	exit( 1 );
+}
 function fmt_stat( array $v ): string {
 	sort( $v );
 	$n      = count( $v );
