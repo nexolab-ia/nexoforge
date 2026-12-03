@@ -32,6 +32,10 @@ Test runner: PHPUnit inside the local Docker (OrbStack) stack; exact command rec
     - S5.9d Testing with web apps: the user's test WordPress server <test-server> (credentials given in chat, never stored in the repo or memory); every deployment there needs explicit user confirmation.
 - S6 — Differentiators chosen by the user (roadmap, phases 2–4; no MVP task yet): "Español de primera + mercado LATAM", "Modo 'propuesta' con aprobación humana", "Auditoría SEO + accesibilidad + performance", "Modo agencia multi-sitio". MVP impact only: admin UI translatable with Spanish shipped (assumption).
 - S8 — CI: "Configura CI Github, dejemos el repo publico porque en privado tiene limites Actions". Decisions: "Secret privado con el zip + tests sin Divi (Recomendado)" — job 1 always runs the tests that do not need Divi; job 2 downloads Divi from a private URL stored as secret `DIVI_ZIP_URL` and runs the full suite (skipped when the secret is unavailable, e.g. fork PRs). Divi is never committed or printed in logs. Repo goes public after the test-server domain is removed from the docs ("Reemplazarlas desde ahora (Recomendado)"; credentials already rotated: "Sí, ya están rotadas").
+- S9 — Validator follow-ups for real sites: "revisemos los pendientes validador" → selected "1-3: sitios reales (Recomendado)":
+    - S9.1 Pages authored in Divi's Visual Builder (attrs with `null`, R3-002 of review-d4666f306b7ef98a) must survive get-content → update-content unchanged (S5.2a: the AI may modify all pages).
+    - S9.2 The trial render must not refuse a save because of PHP warnings/notices/deprecations raised by other plugins or themes; Divi/NexoForge errors and exceptions still refuse (R3-004).
+    - S9.3 Static HTML inside non-Divi named blocks (e.g. core/paragraph between Divi sections) must be reported like other stray HTML (legacy_html + warnings) so update-content cannot silently drop it (R3-004 of review-3b6433e3b7917c61).
 - S7 — Pro (later, separate add-on): write design system, size scale, Theme Builder, menus/site settings, WooCommerce, Figma import, project memory, multisite.
 
 ## Tasks
@@ -53,6 +57,7 @@ Test runner: PHPUnit inside the local Docker (OrbStack) stack; exact command rec
   - T11d — Connected apps + revoke in admin; fix Claude Desktop/claude.ai guide (custom header needs Anthropic approval; static headers beta) and other guides for OAuth. — done (0bcb4c7)
 
 - T12 — S8 — worker — GitHub Actions CI (no-Divi job + full job with `DIVI_ZIP_URL`), test tagging, then make the repo public. Risk: item 5 (CI/delivery). — done (435845f; CI green without Divi; Divi job waits for the secret)
+- T13 — S9.1–S9.3 — worker — Validator: VB null round-trip, third-party warnings in trial render, stray HTML in non-Divi blocks. Risk: item 1 (writes page content) — in_progress
 
 Forecast: ~3,000–4,500 authored lines → multiple slices; boundaries recorded at commits.
 
