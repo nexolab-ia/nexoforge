@@ -15,16 +15,29 @@ final class ContentWriter {
 
 	/**
 	 * @param WP_Post|null                        $target New page when null. Otherwise the page to update (a snapshot of it is taken first).
-	 * @param PreparedContent|string|null         $markup Prepared markup, or null to leave the content untouched (updates only).
+	 * @param PreparedContent|null                $markup What ContentPipeline::prepare() returned, or null to leave the content untouched
+	 *                                            (updates only). Raw strings are not accepted, so unvalidated markup cannot reach the site.
 	 * @param array{type?:string,title?:string,status?:string} $fields Create: type, title and status of the new post.
 	 *                                            Update: the title and/or status to change.
+	 * @param bool                                $strict Update only: refuse with `nexoforge_stale_content` when the content stored now no
+	 *                                            longer matches PreparedContent::base_sha256 (the page changed after the markup was
+	 *                                            prepared), or when the markup was not prepared against an existing page. Nothing is
+	 *                                            snapshotted or written then. Proposals use it; the AI tools do not.
 	 * @return array{id:int,status:string,link:string,warnings?:list<string>}|WP_Error
 	 */
-	public function apply( ?WP_Post $target, $markup, array $fields = array() ) {
-		$content  = $markup instanceof PreparedContent ? $markup->markup : $markup;
-		$warnings = $markup instanceof PreparedContent ? $markup->warnings : array();
+	public function apply( ?WP_Post $target, ?PreparedContent $markup, array $fields = array(), bool $strict = false ) {
+		$content  = $markup?->markup;
+		$warnings = $markup ? $markup->warnings : array();
+		// Kept on purpose: PreparedContent has a public constructor, so only this check guarantees the limit.
 		if ( null !== $content && strlen( $content ) > TreeValidator::MAX_BYTES ) {
 			return ContentPipeline::too_large();
+		}
+		if ( $strict && $target && $markup ) {
+			// Compared with what is stored now, not with the (possibly older) object the caller holds.
+			$stored = (string) get_post_field( 'post_content', $target->ID, 'raw' );
+			if ( null === $markup->base_sha256 || ! hash_equals( $markup->base_sha256, PreparedContent::fingerprint( $stored ) ) ) {
+				return new WP_Error( 'nexoforge_stale_content', __( 'The page changed after this content was prepared, so it was not applied. Prepare it again from the current page.', 'nexoforge' ) );
+			}
 		}
 		return $target ? $this->update( $target, $content, $fields, $warnings ) : $this->create( $content, $fields, $warnings );
 	}
