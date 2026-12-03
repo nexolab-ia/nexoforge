@@ -112,8 +112,10 @@ final class WriteModeTest extends WP_UnitTestCase {
 
 		$this->assertTrue( $mode->set( 'proposals' ) );
 		$this->assertSame( '1', get_option( AiUser::DRAFT_OPTION ) );
+		$this->assertTrue( $mode->set( 'direct' ) );
+		$this->assertSame( '0', get_option( AiUser::DRAFT_OPTION ) );
 		$this->assertTrue( $mode->set( 'drafts' ) );
-		$this->assertSame( '1', get_option( AiUser::DRAFT_OPTION ) );
+		$this->assertSame( '1', get_option( AiUser::DRAFT_OPTION ), 'drafts writes the old option itself' );
 	}
 
 	/** @dataProvider unknown_values */
