@@ -14,6 +14,9 @@ final class TokenEndpoint {
 
 	private const ROUTES = array( '/nexoforge/oauth/token', '/nexoforge/oauth/revoke', '/nexoforge/oauth/register' );
 
+	/** Seconds a client should wait before retrying a refresh whose CIMD document is unavailable. */
+	private const RETRY_AFTER = 60;
+
 	private const VERIFIER_PATTERN = '/^[A-Za-z0-9._~-]{43,128}$/';
 
 	private TokenStore $store;
@@ -216,8 +219,10 @@ final class TokenEndpoint {
 				return $this->error( 'invalid_client', 'The metadata document of this client is no longer valid.', 401 );
 			}
 			if ( 'ok' !== $status ) {
-				// Unavailable (network, 5xx, rate limit): the client can retry, the family stays.
-				return $this->error( 'invalid_client', 'The metadata of this client is out of date and could not be refreshed. Try again later.', 401 );
+				// Unavailable (network, 5xx, rate limit): the family stays valid and the client retries later (RFC 6749 has no better code; 503 + Retry-After is the transient failure).
+				$response = $this->error( 'temporarily_unavailable', 'The metadata document of this client could not be fetched right now. Try again later.', 503 );
+				$response->header( 'Retry-After', (string) self::RETRY_AFTER );
+				return $response;
 			}
 		}
 

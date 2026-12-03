@@ -776,19 +776,31 @@ final class CimdTest extends WP_UnitTestCase {
 		);
 	}
 
+	/** S13.2: 503 temporarily_unavailable, retry hint, never cached; CORS comes from the route (see TokenTest). */
+	private function assertUnavailable( \WP_REST_Response $response ): void {
+		$this->assertSame( 503, $response->get_status() );
+		$data = $response->get_data();
+		$this->assertSame( 'temporarily_unavailable', $data['error'] );
+		$this->assertNotSame( '', (string) ( $data['error_description'] ?? '' ) );
+		$headers = $response->get_headers();
+		$this->assertSame( '60', (string) ( $headers['Retry-After'] ?? '' ) );
+		$this->assertSame( 'no-store', $headers['Cache-Control'] ?? '' );
+		$this->assertSame( 'no-cache', $headers['Pragma'] ?? '' );
+		$this->assertArrayHasKey( 'Access-Control-Allow-Origin', ( new \NexoForge\OAuth\TokenEndpoint() )->cors_headers( '/nexoforge/oauth/token' ) );
+	}
+
 	public function test_a_cimd_refresh_past_the_hard_bound_with_the_document_unavailable_is_refused_but_keeps_the_family(): void {
 		$token = $this->cimd_refresh_token_past_hard_bound();
 		$this->respond_raw( 'oops', array(), 503 );
 		$response = $this->refresh_cimd( $token );
-		$this->assertSame( 401, $response->get_status() );
-		$this->assertSame( 'invalid_client', $response->get_data()['error'] );
+		$this->assertUnavailable( $response );
 		$this->assertNotNull( $this->stored(), 'the client stays' );
 		$this->assertNotEmpty( $this->rows( "client_id = '" . self::URL . "' AND type = 'refresh' AND revoked = 0 AND used = 0" ), 'the refresh token is still usable' );
 		$this->assertCount( 2, $this->calls );
 
 		// A transport failure is the same.
 		$this->response = new \WP_Error( 'http_request_failed', 'down' );
-		$this->assertSame( 401, $this->refresh_cimd( $token )->get_status() );
+		$this->assertUnavailable( $this->refresh_cimd( $token ) );
 		$this->assertNotNull( $this->stored() );
 
 		// The client can retry once the document is back.
@@ -802,7 +814,7 @@ final class CimdTest extends WP_UnitTestCase {
 			RateLimiter::hit( 'cimd_host_' . self::HOST, Cimd::HOST_LIMIT, Cimd::HOST_WINDOW );
 		}
 		$this->respond_with( $this->document() );
-		$this->assertSame( 401, $this->refresh_cimd( $token )->get_status() );
+		$this->assertUnavailable( $this->refresh_cimd( $token ) );
 		$this->assertCount( 1, $this->calls, 'no fetch while the host is limited' );
 		$this->assertNotEmpty( $this->rows( "client_id = '" . self::URL . "' AND type = 'refresh' AND revoked = 0" ) );
 	}
