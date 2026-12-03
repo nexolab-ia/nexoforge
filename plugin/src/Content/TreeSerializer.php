@@ -311,8 +311,12 @@ final class TreeSerializer {
 	 */
 	private const DANGEROUS_SCHEMES = array( 'javascript', 'vbscript', 'livescript', 'mocha', 'data', 'file', 'blob', 'filesystem', 'view-source' );
 
-	/** Media types that make a whitespace-separated "data:" value a data URL (plus any type/subtype ending in +xml). */
-	private const DANGEROUS_MEDIA_TYPES = array( 'text/html', 'application/xhtml+xml', 'image/svg+xml', 'text/xml', 'application/xml', 'text/javascript', 'application/javascript', 'text/ecmascript', 'application/ecmascript' );
+	/**
+	 * IANA top-level media types. With whitespace after "data:", a head is a data URL only when its
+	 * type is a real media type: browsers run data URLs of almost any type as scripts, so a list of
+	 * "dangerous" types can never be complete, while prose like "input/output" or "n/a" is not one.
+	 */
+	private const MEDIA_TOP_LEVEL_TYPES = array( 'application', 'audio', 'example', 'font', 'haptics', 'image', 'message', 'model', 'multipart', 'text', 'video' );
 
 	/**
 	 * Whole words that mark an attribute key as holding a URL. Taken from the site's Divi module
@@ -419,8 +423,8 @@ final class TreeSerializer {
 	 * with ";" or starts with a MIME type/subtype token optionally followed by ";parameters" made of
 	 * any characters. "data:algo", "data: algo, más texto" and "data:texto sin coma" are text.
 	 * When whitespace (space, tab, CR, LF, raw or entity encoded) separates "data:" from the head, a
-	 * typed head counts only when its media type is dangerous (see DANGEROUS_MEDIA_TYPES and "+xml"),
-	 * so prose like "Data: input/output, summary" is text; an empty or ";" head stays a data URL.
+	 * typed head counts only when its top-level type is a real one (MEDIA_TOP_LEVEL_TYPES), so prose
+	 * like "Data: input/output, summary" is text; an empty or ";" head stays a data URL.
 	 */
 	private static function data_url_follows( string $body, int $from ): bool {
 		$length = strlen( $body );
@@ -444,8 +448,7 @@ final class TreeSerializer {
 				if ( ! $spaced || 1 !== preg_match( '/^ *+([a-z0-9!#$&^_.+\-]++\/[a-z0-9!#$&^_.+\-]++)/i', $head, $type ) ) {
 					return true;
 				}
-				$type = strtolower( $type[1] );
-				return in_array( $type, self::DANGEROUS_MEDIA_TYPES, true ) || str_ends_with( $type, '+xml' );
+				return in_array( strtolower( strstr( $type[1], '/', true ) ), self::MEDIA_TOP_LEVEL_TYPES, true );
 			}
 			$head .= $step;
 		}

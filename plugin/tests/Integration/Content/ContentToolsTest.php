@@ -814,17 +814,27 @@ final class ContentToolsTest extends WP_UnitTestCase {
 		$texts = array(
 			'Data: input/output, summary',
 			'Data: n/a; pending, TBD',
-			'data: text/plain, hola',
+			'Data: si/no, gracias',
+			'Data: 2024/2025, resumen',
 			'data:&#32;input/output, summary',
 			'data:&nbsp;input/output, summary',
 			"data:\tinput/output, summary",
+			'data: textual/plain, x',
+		);
+		// With whitespace, any real media type (IANA top-level type) still counts: classic script
+		// loading runs data URLs of almost any type, so no "dangerous types" list is complete.
+		$urls  = array(
+			'data: text/plain, hola',
 			"data:\n text/plain;charset=x, y",
 			'data: application/json, x',
 			'data: image/png;base64,x',
 			'data: application/xmlish, x',
 			'data: text/xml2, x',
-		);
-		$urls  = array(
+			'data: application/x-javascript,alert(1)',
+			'data: text/jscript,x',
+			'data: text/livescript,x',
+			'data: application/x-ecmascript,x',
+			'data: Font/woff2,x',
 			'data: text/html ,<p>x',
 			"data:\ttext/html,x",
 			'data: image/svg+xml;base64,x',
@@ -867,18 +877,27 @@ final class ContentToolsTest extends WP_UnitTestCase {
 	}
 
 	public function test_data_prefix_with_whitespace_scan_is_linear_for_a_megabyte(): void {
+		// value => true when it is prose (kept), false when it is a data URL (refused).
 		$values = array(
-			'data: ' . str_repeat( 'input/output, ', 70000 ),
-			'data:' . str_repeat( ' ', 1000000 ) . 'text/plain, x',
-			'data:' . str_repeat( '&#32;', 200000 ) . 'text/plain, x',
-			'data: text/plain' . str_repeat( ';a=b', 250000 ),
-			'data: ' . str_repeat( 'a/b ', 250000 ),
+			'data: ' . str_repeat( 'input/output, ', 70000 )                     => true,
+			'data:' . str_repeat( ' ', 1000000 ) . 'text/plain, x'               => false,
+			'data:' . str_repeat( '&#32;', 200000 ) . 'text/plain, x'            => false,
+			'data: text/plain' . str_repeat( ';a=b', 250000 )                    => true,
+			'data: ' . str_repeat( 'a/b ', 250000 )                              => true,
+			// A megabyte head terminated by a comma exercises both head regexes.
+			'data: input/output' . str_repeat( ';a=b', 250000 ) . ', x'          => true,
+			'data: text/plain' . str_repeat( ';a=b', 250000 ) . ', x'            => false,
 		);
-		foreach ( $values as $value ) {
+		foreach ( $values as $value => $prose ) {
+			$value = (string) $value;
 			$start = microtime( true );
 			$out   = \NexoForge\Content\TreeSerializer::sanitize( array( array( 'name' => 'divi/text', 'attrs' => array( 'whatever' => $value ) ) ), false );
 			$this->assertLessThan( 10.0, microtime( true ) - $start );
-			$this->assertSame( $value, $out[0]['attrs']['whatever'] );
+			if ( $prose ) {
+				$this->assertSame( $value, $out[0]['attrs']['whatever'] );
+			} else {
+				$this->assertNotSame( $value, $out[0]['attrs']['whatever'] );
+			}
 		}
 	}
 
