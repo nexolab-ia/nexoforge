@@ -39,6 +39,9 @@ Test runner: PHPUnit inside the local Docker (OrbStack) stack; exact command rec
 - S10 — "Realicemos la 4-5" (validator follow-ups 4 and 5 as presented: "Subir imágenes desde el propio sitio" and "Valores con un protocolo que no está en la lista"):
     - S10.1 upload-media with a URL of this same site: if it is an existing media library attachment (including resized variants) that the user can read, return that attachment without downloading or duplicating it; any other same-site URL is refused with a clear message (no self-requests).
     - S10.2 URL protocol filtering must cover every attribute that holds a URL in the site's Divi module schema (compound keys such as `linkUrl`, `srcset`, `backgroundImage` — determined from schema evidence, not guessed), with an allow-list of protocols there (http, https, mailto, tel, relative/anchor; whatever WordPress allows by default); for other text values keep plain text with colons intact but extend the deny-list to every code- or file-executing scheme (e.g. `file:`, `blob:`, `filesystem:`, `view-source:` in addition to javascript/vbscript/livescript/mocha/data).
+- S11 — "realicemos el 6-7" (validator follow-ups 6 and 7 as presented: "Links peligrosos disfrazados — rechazar con error en vez de corregir en silencio" and "Textos que empiezan con `data:` — un texto como `data:algo` sin espacios se altera"):
+    - S11.1 When a value would be changed by the URL protocol filter (a refused or dangerous scheme, obfuscated or not, in any attribute), create-content/update-content refuse the whole save with a validation error naming the node path and attribute and the reason, instead of silently stripping it; nothing is stored. HTML sanitising of markup (kses on `<…>` content) keeps its current behaviour.
+    - S11.2 Plain text that merely starts with `data:` (e.g. `data:algo`, `Data:2024`) under non-URL keys is left byte-identical; only real data URLs (a MIME type such as `data:text/html,…` or `data:image/svg+xml;base64,…`, or `data:,…`) count as dangerous there. Under URL keys `data:` remains refused (not in wp_allowed_protocols).
 - S7 — Pro (later, separate add-on): write design system, size scale, Theme Builder, menus/site settings, WooCommerce, Figma import, project memory, multisite.
 
 ## Tasks
@@ -62,6 +65,7 @@ Test runner: PHPUnit inside the local Docker (OrbStack) stack; exact command rec
 - T12 — S8 — worker — GitHub Actions CI (no-Divi job + full job with `DIVI_ZIP_URL`), test tagging, then make the repo public. Risk: item 5 (CI/delivery). — done (435845f; CI green without Divi; Divi job waits for the secret)
 - T13 — S9.1–S9.3 — worker — Validator: VB null round-trip, third-party warnings in trial render, stray HTML in non-Divi blocks. Risk: item 1 (writes page content) — done (2904cd7, f4fbd8f, f74d64d; 627 with Divi / 510 without)
 - T14 — S10.1, S10.2 — worker — upload-media reuses own attachments; URL protocol filter from schema evidence. Risk: item 2 (sanitization guard) — done (4779c43, 0a73ba4, 161f1cb, 365e818; 647 with Divi / 529 without)
+- T15 — S11.1, S11.2 — worker — Reject dangerous URL values with a validation error; leave `data:` text intact. Risk: item 2 (sanitization guard) — in_progress
 
 Forecast: ~3,000–4,500 authored lines → multiple slices; boundaries recorded at commits.
 
