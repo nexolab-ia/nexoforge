@@ -25,6 +25,9 @@ if ( ! file_exists( __DIR__ . '/vendor/autoload_packages.php' ) ) {
 	add_action(
 		'admin_notices',
 		static function (): void {
+			if ( ! current_user_can( 'activate_plugins' ) ) {
+				return;
+			}
 			echo '<div class="notice notice-error"><p>'
 				. esc_html__( 'NexoForge is missing its dependencies. Reinstall the plugin from a release package.', 'nexoforge' )
 				. '</p></div>';

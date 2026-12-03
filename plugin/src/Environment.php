@@ -15,7 +15,9 @@ final class Environment {
 	public static function is_divi5_active(): bool {
 		$theme = wp_get_theme( get_template() );
 
-		return 'Divi' === $theme->get_template()
+		// Match the theme name, not the folder, so a renamed Divi folder still counts.
+		return $theme->exists()
+			&& 'Divi' === $theme->get( 'Name' )
 			&& version_compare( (string) $theme->get( 'Version' ), self::DIVI_MIN_VERSION, '>=' );
 	}
 }

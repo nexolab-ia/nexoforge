@@ -28,6 +28,7 @@ final class PluginTest extends WP_UnitTestCase {
 	}
 
 	public function test_reports_missing_divi_with_admin_notice_on_other_theme(): void {
+		$this->assertTrue( wp_get_theme( 'twentytwentyfive' )->exists() );
 		switch_theme( 'twentytwentyfive' );
 
 		$this->assertFalse( Environment::is_divi5_active() );
