@@ -36,6 +36,9 @@ Test runner: PHPUnit inside the local Docker (OrbStack) stack; exact command rec
     - S9.1 Pages authored in Divi's Visual Builder (attrs with `null`, R3-002 of review-d4666f306b7ef98a) must survive get-content → update-content unchanged (S5.2a: the AI may modify all pages).
     - S9.2 The trial render must not refuse a save because of PHP warnings/notices/deprecations raised by other plugins or themes; Divi/NexoForge errors and exceptions still refuse (R3-004).
     - S9.3 Static HTML inside non-Divi named blocks (e.g. core/paragraph between Divi sections) must be reported like other stray HTML (legacy_html + warnings) so update-content cannot silently drop it (R3-004 of review-3b6433e3b7917c61).
+- S10 — "Realicemos la 4-5" (validator follow-ups 4 and 5 as presented: "Subir imágenes desde el propio sitio" and "Valores con un protocolo que no está en la lista"):
+    - S10.1 upload-media with a URL of this same site: if it is an existing media library attachment (including resized variants) that the user can read, return that attachment without downloading or duplicating it; any other same-site URL is refused with a clear message (no self-requests).
+    - S10.2 URL protocol filtering must cover every attribute that holds a URL in the site's Divi module schema (compound keys such as `linkUrl`, `srcset`, `backgroundImage` — determined from schema evidence, not guessed), with an allow-list of protocols there (http, https, mailto, tel, relative/anchor; whatever WordPress allows by default); for other text values keep plain text with colons intact but extend the deny-list to every code- or file-executing scheme (e.g. `file:`, `blob:`, `filesystem:`, `view-source:` in addition to javascript/vbscript/livescript/mocha/data).
 - S7 — Pro (later, separate add-on): write design system, size scale, Theme Builder, menus/site settings, WooCommerce, Figma import, project memory, multisite.
 
 ## Tasks
@@ -58,6 +61,7 @@ Test runner: PHPUnit inside the local Docker (OrbStack) stack; exact command rec
 
 - T12 — S8 — worker — GitHub Actions CI (no-Divi job + full job with `DIVI_ZIP_URL`), test tagging, then make the repo public. Risk: item 5 (CI/delivery). — done (435845f; CI green without Divi; Divi job waits for the secret)
 - T13 — S9.1–S9.3 — worker — Validator: VB null round-trip, third-party warnings in trial render, stray HTML in non-Divi blocks. Risk: item 1 (writes page content) — done (2904cd7, f4fbd8f, f74d64d; 627 with Divi / 510 without)
+- T14 — S10.1, S10.2 — worker — upload-media reuses own attachments; URL protocol filter from schema evidence. Risk: item 2 (sanitization guard) — in_progress
 
 Forecast: ~3,000–4,500 authored lines → multiple slices; boundaries recorded at commits.
 
