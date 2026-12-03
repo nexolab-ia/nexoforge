@@ -80,9 +80,10 @@ final class SnapshotsTest extends WP_UnitTestCase {
 		$this->assertNotSame( self::HUMAN_CONTENT, get_post( $id )->post_content );
 		$list = $this->snapshots( $id );
 		$this->assertCount( 1, $list );
-		$this->assertSame( array( 'snapshot_id', 'created', 'author', 'title', 'reason' ), array_keys( $list[0] ) );
+		$this->assertSame( array( 'snapshot_id', 'created', 'author', 'title', 'reason', 'pinned' ), array_keys( $list[0] ) );
 		$this->assertSame( 'Página humana', $list[0]['title'] );
 		$this->assertSame( 'update', $list[0]['reason'] );
+		$this->assertTrue( $list[0]['pinned'] );
 		$this->assertSame( get_userdata( $this->ai_id )->display_name, $list[0]['author'] );
 		$this->assertNotFalse( strtotime( $list[0]['created'] ) );
 
@@ -173,19 +174,51 @@ final class SnapshotsTest extends WP_UnitTestCase {
 
 	public function test_rollback_to_the_oldest_retained_snapshot_keeps_it_and_restores_divi_meta(): void {
 		$id = $this->human_page();
-		for ( $i = 1; $i <= Snapshots::KEEP; $i++ ) {
+		for ( $i = 1; $i <= Snapshots::KEEP + 1; $i++ ) {
 			$this->tool_ok( 'nexoforge-update-content', array( 'id' => $id, 'title' => 'AI ' . $i, 'tree' => self::tree() ) );
 		}
+		// Newest first: KEEP regular snapshots, then the pinned human original.
 		$list   = $this->snapshots( $id );
 		$oldest = $list[ Snapshots::KEEP - 1 ]['snapshot_id'];
 		$this->assertSame( 'reason-update', 'reason-' . $list[ Snapshots::KEEP - 1 ]['reason'] );
 
 		$this->tool_ok( 'nexoforge-rollback', array( 'snapshot_id' => $oldest ) );
 
-		$this->assertSame( self::HUMAN_CONTENT, get_post( $id )->post_content );
+		// The oldest regular snapshot holds the state after the first AI update.
+		$this->assertSame( 'AI 1', get_post( $id )->post_title );
+		$this->assertSame( 'on', get_post_meta( $id, '_et_pb_use_divi_5', true ) );
 		$this->assertSame( 'et_full_width_page', get_post_meta( $id, '_et_pb_page_layout', true ) );
 		$this->assertNotNull( get_post( $oldest ), 'The snapshot being restored must survive pruning.' );
-		$this->assertCount( Snapshots::KEEP, $this->snapshots( $id ) );
+		$this->assertCount( Snapshots::KEEP + 1, $this->snapshots( $id ) );
+	}
+
+	public function test_the_human_original_is_pinned_and_survives_pruning(): void {
+		$id = $this->human_page();
+
+		for ( $i = 1; $i <= 25; $i++ ) {
+			$this->tool_ok( 'nexoforge-update-content', array( 'id' => $id, 'title' => 'AI ' . $i, 'tree' => self::tree() ) );
+		}
+
+		$list   = $this->snapshots( $id );
+		$pinned = array_values( array_filter( $list, static fn( $s ) => $s['pinned'] ) );
+		$this->assertCount( 1, $pinned );
+		$this->assertCount( Snapshots::KEEP, array_filter( $list, static fn( $s ) => ! $s['pinned'] ) );
+		$this->assertSame( 'Página humana', $pinned[0]['title'] );
+
+		$this->tool_ok( 'nexoforge-rollback', array( 'snapshot_id' => $pinned[0]['snapshot_id'] ) );
+
+		$this->assertSame( self::HUMAN_CONTENT, get_post( $id )->post_content );
+		$this->assertSame( 'et_full_width_page', get_post_meta( $id, '_et_pb_page_layout', true ) );
+		$this->assertSame( '', get_post_meta( $id, '_et_pb_use_divi_5', true ) );
+		$this->assertCount( 1, array_filter( $this->snapshots( $id ), static fn( $s ) => $s['pinned'] ) );
+	}
+
+	public function test_pages_created_by_the_ai_have_no_pinned_snapshot(): void {
+		$id = $this->tool_ok( 'nexoforge-create-content', array( 'type' => 'page', 'title' => 'Mine', 'status' => 'draft', 'tree' => self::tree() ) )['id'];
+
+		$this->tool_ok( 'nexoforge-update-content', array( 'id' => $id, 'title' => 'Mine 2' ) );
+
+		$this->assertSame( array( false ), wp_list_pluck( $this->snapshots( $id ), 'pinned' ) );
 	}
 
 	public function test_only_the_newest_20_snapshots_are_kept(): void {
@@ -196,11 +229,13 @@ final class SnapshotsTest extends WP_UnitTestCase {
 		}
 
 		$list = $this->snapshots( $id );
-		$this->assertCount( 20, $list );
-		// Newest first: the snapshot taken before update 22 holds "Title 21"; the human original and "Title 1" are gone.
+		$this->assertCount( 21, $list );
+		// Newest first: the snapshot taken before update 22 holds "Title 21"; "Title 1" is gone;
+		// the pinned human original stays at the end.
 		$this->assertSame( 'Title 21', $list[0]['title'] );
 		$this->assertSame( 'Title 2', $list[19]['title'] );
-		$this->assertNotContains( 'Página humana', wp_list_pluck( $list, 'title' ) );
+		$this->assertSame( 'Página humana', $list[20]['title'] );
+		$this->assertTrue( $list[20]['pinned'] );
 	}
 
 	public function test_rollback_errors(): void {

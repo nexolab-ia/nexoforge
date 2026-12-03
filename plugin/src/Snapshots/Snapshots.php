@@ -2,6 +2,7 @@
 
 namespace NexoForge\Snapshots;
 
+use NexoForge\Access\AiUser;
 use WP_Error;
 use WP_Post;
 
@@ -17,6 +18,9 @@ final class Snapshots {
 	public const STATUS_META = '_nexoforge_snapshot_status';
 	public const ET_META     = '_nexoforge_et_pb_meta';
 	public const REASON_META = '_nexoforge_snapshot_reason';
+	public const PINNED_META = '_nexoforge_pinned';
+	/** Set on the target post once its first snapshot exists, so the origin is pinned only once. */
+	public const ORIGIN_META = '_nexoforge_origin_snapshotted';
 	private const ET_PREFIX  = '_et_pb_';
 
 	public function register(): void {
@@ -85,12 +89,26 @@ final class Snapshots {
 		update_post_meta( $id, self::STATUS_META, $post->post_status );
 		update_post_meta( $id, self::REASON_META, $reason );
 		update_post_meta( $id, self::ET_META, wp_slash( self::et_meta( $post->ID ) ) );
+		// The first snapshot of a post that was not written by the AI is the human original:
+		// pinned, so it is never pruned and never counts toward KEEP.
+		if ( '1' !== (string) get_post_meta( $post->ID, self::ORIGIN_META, true ) ) {
+			update_post_meta( $post->ID, self::ORIGIN_META, '1' );
+			if ( ! ( new AiUser() )->is_ai_user( (int) $post->post_author ) ) {
+				update_post_meta( $id, self::PINNED_META, '1' );
+			}
+		}
 		$this->prune( $post->ID, $protect_id );
 		return (int) $id;
 	}
 
+	public function is_pinned( int $snapshot_id ): bool {
+		return '1' === (string) get_post_meta( $snapshot_id, self::PINNED_META, true );
+	}
+
 	/**
-	 * @return list<WP_Post> Newest first.
+	 * Newest first: at most KEEP regular snapshots plus the pinned origin (the oldest).
+	 *
+	 * @return list<WP_Post>
 	 */
 	public function for_post( int $post_id ): array {
 		return get_posts(
@@ -98,7 +116,7 @@ final class Snapshots {
 				'post_type'        => self::POST_TYPE,
 				'post_parent'      => $post_id,
 				'post_status'      => 'any',
-				'numberposts'      => self::KEEP,
+				'numberposts'      => -1,
 				'orderby'          => 'ID',
 				'order'            => 'DESC',
 				'suppress_filters' => true,
@@ -180,7 +198,12 @@ final class Snapshots {
 		);
 		// Newest first; everything past KEEP goes (WP_Query ignores offset when unpaged).
 		// The protected snapshot never counts and is never deleted.
-		$old = array_values( array_diff( array_map( 'intval', $old ), array( $protect_id ) ) );
+		$old = array_values(
+			array_filter(
+				array_diff( array_map( 'intval', $old ), array( $protect_id ) ),
+				fn( int $id ) => ! $this->is_pinned( $id )
+			)
+		);
 		$keep = $protect_id > 0 ? self::KEEP - 1 : self::KEEP;
 		foreach ( array_slice( $old, $keep ) as $id ) {
 			wp_delete_post( $id, true );

@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: \n"
 "Last-Translator: \n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-03T02:24:32+00:00\n"
+"PO-Revision-Date: 2026-12-03T02:33:59+00:00\n"
 "POT-Creation-Date: 2026-12-03T01:51:12+00:00\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Project-Id-Version: NexoForge 0.1.0\n"
@@ -94,8 +94,8 @@ msgid "Get content"
 msgstr "Obtener contenido"
 
 #: src/Content/Abilities.php:68
-msgid "Returns a page, post or project with its Divi 5 content as a compact tree of {name, attrs, children} nodes, ready to edit and send back to update-content."
-msgstr "Devuelve una página, entrada o proyecto con su contenido de Divi 5 como un árbol compacto de nodos {name, attrs, children}, listo para editarlo y enviarlo de vuelta a update-content."
+msgid "Returns a page, post or project with its Divi 5 content as a compact tree of {name, attrs, children} nodes, ready to edit and send back to update-content. Content that is not Divi 5 (classic editor or Gutenberg) comes back with is_divi5 false, an empty tree and its HTML in legacy_html."
+msgstr "Devuelve una página, entrada o proyecto con su contenido de Divi 5 como un árbol compacto de nodos {name, attrs, children}, listo para editarlo y enviarlo de vuelta a update-content. El contenido que no es de Divi 5 (editor clásico o Gutenberg) se devuelve con is_divi5 en false, un árbol vacío y su HTML en legacy_html."
 
 #: src/Content/Abilities.php:81
 msgid "Create content"
@@ -114,8 +114,8 @@ msgid "Update content"
 msgstr "Actualizar contenido"
 
 #: src/Content/Abilities.php:101
-msgid "Changes the title, status and/or content tree of a page, post or project. The previous version is saved as a snapshot first, so it can be restored with rollback. A tree replaces the whole content: call get-content first and send the modified tree."
-msgstr "Cambia el título, el estado y/o el árbol de contenido de una página, entrada o proyecto. Antes se guarda la versión anterior como instantánea, así que se puede restaurar con rollback. Un árbol reemplaza todo el contenido: llama primero a get-content y envía el árbol modificado."
+msgid "Changes the title, status and/or content tree of a page, post or project. The previous version is saved as a snapshot first, so it can be restored with rollback. A tree replaces the whole content: call get-content first and send the modified tree. Existing non-Divi content (classic editor or Gutenberg) is replaced, not merged: rebuild it in the tree (get-content shows it in legacy_html) and the page is converted to Divi 5."
+msgstr "Cambia el título, el estado y/o el árbol de contenido de una página, entrada o proyecto. Antes se guarda la versión anterior como instantánea, así que se puede restaurar con rollback. Un árbol reemplaza todo el contenido: llama primero a get-content y envía el árbol modificado. El contenido existente que no es de Divi (editor clásico o Gutenberg) se reemplaza, no se combina: reconstrúyelo en el árbol (get-content lo muestra en legacy_html) y la página se convierte a Divi 5."
 
 #: src/Content/Abilities.php:106
 msgid "New title."
@@ -156,7 +156,7 @@ msgstr "No tienes permiso para subir archivos."
 
 #: src/Content/Abilities.php:192
 #: src/Content/Abilities.php:204
-#: src/Content/Abilities.php:278
+#: src/Content/Abilities.php:285
 msgid "The type must be page, post or project."
 msgstr "El tipo debe ser page, post o project."
 
@@ -168,39 +168,39 @@ msgstr "No tienes permiso para listar este tipo de contenido."
 msgid "You are not allowed to create this content type."
 msgstr "No tienes permiso para crear este tipo de contenido."
 
-#: src/Content/Abilities.php:318
+#: src/Content/Abilities.php:325
 msgid "Nothing to update: send a title, a status or a tree."
 msgstr "No hay nada que actualizar: envía un título, un estado o un árbol."
 
-#: src/Content/Abilities.php:321
+#: src/Content/Abilities.php:328
 msgid "This content is in the trash. Restore it with rollback (list-snapshots shows the saved versions) before editing it."
 msgstr "Este contenido está en la papelera. Restáuralo con rollback (list-snapshots muestra las versiones guardadas) antes de editarlo."
 
-#: src/Content/Abilities.php:369
+#: src/Content/Abilities.php:376
 msgid "This content is already in the trash."
 msgstr "Este contenido ya está en la papelera."
 
-#: src/Content/Abilities.php:373
+#: src/Content/Abilities.php:380
 msgid "The trash is disabled on this site, so the content was not deleted."
 msgstr "La papelera está desactivada en este sitio, así que el contenido no se eliminó."
 
-#: src/Content/Abilities.php:381
+#: src/Content/Abilities.php:388
 msgid "The content could not be moved to the trash."
 msgstr "No se pudo mover el contenido a la papelera."
 
-#: src/Content/Abilities.php:405
+#: src/Content/Abilities.php:412
 msgid "Publishing is not allowed for the AI user on this site: it can only save drafts. Use status \"draft\"."
 msgstr "Publicar no está permitido para el usuario de IA en este sitio: solo puede guardar borradores. Usa el estado \"draft\"."
 
 #. translators: %d: number of problems.
-#: src/Content/Abilities.php:428
+#: src/Content/Abilities.php:435
 #, php-format
 msgid "The content tree has %d problem:"
 msgid_plural "The content tree has %d problems:"
 msgstr[0] "El árbol de contenido tiene %d problema:"
 msgstr[1] "El árbol de contenido tiene %d problemas:"
 
-#: src/Content/Abilities.php:439
+#: src/Content/Abilities.php:446
 msgid "The content is larger than 2 MB. Split it into several pages."
 msgstr "El contenido supera los 2 MB. Divídelo en varias páginas."
 
@@ -223,31 +223,31 @@ msgid "The file is not a supported image (JPEG, PNG, GIF, WebP or AVIF)."
 msgstr "El archivo no es una imagen compatible (JPEG, PNG, GIF, WebP o AVIF)."
 
 #. translators: %d: post ID.
-#: src/Content/Posts.php:28
+#: src/Content/Posts.php:35
 #, php-format
 msgid "No content found with ID %d."
 msgstr "No se encontró contenido con el ID %d."
 
 #. translators: %d: post ID.
-#: src/Content/Posts.php:32
+#: src/Content/Posts.php:39
 #, php-format
 msgid "Content %d is not a page, post or project."
 msgstr "El contenido %d no es una página, entrada ni proyecto."
 
 #. translators: %d: post ID.
-#: src/Content/Posts.php:44
+#: src/Content/Posts.php:51
 #, php-format
 msgid "You are not allowed to read content %d."
 msgstr "No tienes permiso para leer el contenido %d."
 
 #. translators: %d: post ID.
-#: src/Content/Posts.php:56
+#: src/Content/Posts.php:63
 #, php-format
 msgid "You are not allowed to edit content %d."
 msgstr "No tienes permiso para editar el contenido %d."
 
 #. translators: %d: post ID.
-#: src/Content/Posts.php:68
+#: src/Content/Posts.php:75
 #, php-format
 msgid "You are not allowed to delete content %d."
 msgstr "No tienes permiso para eliminar el contenido %d."
@@ -393,8 +393,8 @@ msgid "List snapshots"
 msgstr "Listar instantáneas"
 
 #: src/Snapshots/Abilities.php:23
-msgid "Lists the saved snapshots of a page, post or project, newest first (up to 20). A snapshot is taken automatically before every update, delete and rollback."
-msgstr "Lista las instantáneas guardadas de una página, entrada o proyecto, de más reciente a más antigua (hasta 20). Se crea una instantánea automáticamente antes de cada actualización, eliminación y restauración."
+msgid "Lists the saved snapshots of a page, post or project, newest first (up to 20, plus the pinned original version from before the AI first changed it). A snapshot is taken automatically before every update, delete and rollback."
+msgstr "Lista las instantáneas guardadas de una página, entrada o proyecto, de más reciente a más antigua (hasta 20, más la versión original fijada de antes de que la IA la modificara por primera vez). Se crea una instantánea automáticamente antes de cada actualización, eliminación y restauración."
 
 #: src/Snapshots/Abilities.php:39
 msgid "Roll back to a snapshot"
@@ -408,24 +408,24 @@ msgstr "Restaura el título, el contenido, el estado y los ajustes de Divi de un
 msgid "Snapshot ID from list-snapshots."
 msgstr "ID de la instantánea obtenido con list-snapshots."
 
-#: src/Snapshots/Abilities.php:117
+#: src/Snapshots/Abilities.php:119
 msgid "The snapshot was published but the AI user can only save drafts on this site, so the content was restored as a draft."
 msgstr "La instantánea estaba publicada, pero el usuario de IA solo puede guardar borradores en este sitio, así que el contenido se restauró como borrador."
 
-#: src/Snapshots/Abilities.php:118
+#: src/Snapshots/Abilities.php:120
 msgid "The snapshot was in the trash, so the content was restored as a draft."
 msgstr "La instantánea estaba en la papelera, así que el contenido se restauró como borrador."
 
 #. translators: %d: snapshot ID.
-#: src/Snapshots/Abilities.php:155
+#: src/Snapshots/Abilities.php:157
 #, php-format
 msgid "No snapshot found with ID %d."
 msgstr "No se encontró ninguna instantánea con el ID %d."
 
-#: src/Snapshots/Snapshots.php:32
+#: src/Snapshots/Snapshots.php:36
 msgid "NexoForge snapshots"
 msgstr "Instantáneas de NexoForge"
 
-#: src/Snapshots/Snapshots.php:62
+#: src/Snapshots/Snapshots.php:67
 msgid "The content to snapshot does not exist."
 msgstr "El contenido del que se quiere crear una instantánea no existe."

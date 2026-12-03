@@ -19,6 +19,13 @@ final class Posts {
 	}
 
 	/**
+	 * Whether the post is built with Divi 5 (builder flag or Divi 5 block markup).
+	 */
+	public static function is_divi5( WP_Post $post ): bool {
+		return 'on' === get_post_meta( $post->ID, '_et_pb_use_divi_5', true ) || str_contains( $post->post_content, '<!-- wp:divi/placeholder' );
+	}
+
+	/**
 	 * @return WP_Post|WP_Error
 	 */
 	public static function find( int $id ) {

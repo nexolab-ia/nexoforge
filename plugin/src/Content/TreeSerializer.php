@@ -102,15 +102,43 @@ final class TreeSerializer {
 	 * @param array<mixed> $values
 	 * @return array<mixed>
 	 */
-	private static function sanitize_values( array $values ): array {
+	private static function sanitize_values( array $values, string $parent_key = '' ): array {
 		foreach ( $values as $key => $value ) {
+			// List items inherit the name of the key that holds the list.
+			$name = is_int( $key ) ? $parent_key : (string) $key;
 			if ( is_array( $value ) ) {
-				$values[ $key ] = self::sanitize_values( $value );
-			} elseif ( is_string( $value ) && str_contains( $value, '<' ) ) {
-				$values[ $key ] = wp_kses_post( $value );
+				$values[ $key ] = self::sanitize_values( $value, $name );
+			} elseif ( is_string( $value ) ) {
+				if ( str_contains( $value, '<' ) ) {
+					$value = wp_kses_post( $value );
+				}
+				$values[ $key ] = self::sanitize_url( $value, $name );
 			}
 		}
 		return $values;
+	}
+
+	/**
+	 * Filters dangerous protocols (javascript:, data:, obfuscated with tabs, newlines or
+	 * entity-encoded colons) out of values that are URLs: under a url/link/href/src key, or
+	 * that look like "scheme:rest" without spaces. Everything else, and URLs with an allowed
+	 * plain scheme, relative paths and anchors, is returned untouched (no entity rewriting).
+	 */
+	private static function sanitize_url( string $value, string $key ): string {
+		$named = (bool) preg_match( '/url|link|href|src/i', $key );
+		if ( ! preg_match( '/:|&#|&colon;/i', $value ) ) {
+			return $value;
+		}
+		if ( preg_match( '/^\s*([a-z][a-z0-9+.\-]*):/i', $value, $m ) && in_array( strtolower( $m[1] ), wp_allowed_protocols(), true ) ) {
+			return $value;
+		}
+		if ( ! $named ) {
+			$plain = preg_replace( '/[\t\r\n\0]/', '', wp_kses_decode_entities( $value ) );
+			if ( ! preg_match( '/^[a-z][a-z0-9+.\-]*:/i', (string) $plain ) || preg_match( '/\s/', (string) $plain ) ) {
+				return $value;
+			}
+		}
+		return wp_kses_bad_protocol( $value, wp_allowed_protocols() );
 	}
 
 	/**
@@ -160,16 +188,8 @@ final class TreeSerializer {
 	private static function compact( array $blocks ): array {
 		$nodes = array();
 		foreach ( $blocks as $block ) {
+			// Whitespace and any non-block HTML between blocks is not part of the tree.
 			if ( null === $block['blockName'] ) {
-				if ( '' === trim( (string) $block['innerHTML'] ) ) {
-					continue;
-				}
-				$nodes[] = array(
-					'name'     => 'core/freeform',
-					'attrs'    => new \stdClass(),
-					'children' => array(),
-					'html'     => $block['innerHTML'],
-				);
 				continue;
 			}
 			$attrs = (array) $block['attrs'];

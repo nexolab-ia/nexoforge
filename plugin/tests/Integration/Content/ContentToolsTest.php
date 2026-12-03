@@ -176,9 +176,10 @@ final class ContentToolsTest extends WP_UnitTestCase {
 
 		$result = $this->tool_ok( 'nexoforge-get-content', array( 'id' => $created['id'] ) );
 
-		$this->assertSame( array( 'id', 'title', 'status', 'type', 'link', 'tree' ), array_keys( $result ) );
+		$this->assertSame( array( 'id', 'title', 'status', 'type', 'link', 'is_divi5', 'tree' ), array_keys( $result ) );
 		$this->assertSame( 'Hero', $result['title'] );
 		$this->assertSame( 'draft', $result['status'] );
+		$this->assertTrue( $result['is_divi5'] );
 		$section = $result['tree'][0];
 		$this->assertSame( 'divi/section', $section['name'] );
 		$this->assertSame( 'divi/row', $section['children'][0]['name'] );
@@ -370,5 +371,91 @@ final class ContentToolsTest extends WP_UnitTestCase {
 			$this->tool_failure( 'nexoforge-upload-media', array( 'url' => $url ) );
 		}
 		$this->assertSame( 0, (int) wp_count_posts( 'attachment' )->inherit );
+	}
+
+	/** @return array<int,array<string,mixed>> */
+	private function button_tree( string $url ): array {
+		return array( array( 'name' => 'divi/section', 'children' => array( array( 'name' => 'divi/row', 'children' => array( array( 'name' => 'divi/column', 'children' => array(
+			array( 'name' => 'divi/button', 'attrs' => array( 'button' => array( 'innerContent' => array( 'desktop' => array( 'value' => array( 'text' => 'Go', 'linkUrl' => $url ) ) ) ) ) ),
+		) ) ) ) ) ) );
+	}
+
+	private function saved_link( string $url ): string {
+		$id   = $this->create( array( 'tree' => $this->button_tree( $url ) ) )['id'];
+		$tree = $this->tool_ok( 'nexoforge-get-content', array( 'id' => $id ) )['tree'];
+		return $tree[0]['children'][0]['children'][0]['children'][0]['attrs']['button']['innerContent']['desktop']['value']['linkUrl'];
+	}
+
+	public function test_dangerous_url_protocols_are_neutralised(): void {
+		foreach ( array( "java\tscript:alert(1)", 'javascript&#58;alert(1)', "jav&#x09;ascript&colon;alert(1)", 'data:text/html;base64,PHNjcmlwdD4=' ) as $url ) {
+			$saved = $this->saved_link( $url );
+			$this->assertDoesNotMatchRegularExpression( '/script\s*(:|&)|^data:|&#|&colon;/i', $saved, $url );
+			$this->assertStringNotContainsString( ':alert', $saved, $url );
+		}
+	}
+
+	public function test_safe_urls_are_untouched(): void {
+		foreach ( array( 'https://example.com', 'https://example.com/a?x=1&y=2', 'mailto:a@b.c', '/contacto', '/contacto?a=1&b=2', '#sección', 'tel:+34123456' ) as $url ) {
+			// WordPress's own kses stores "&" inside block comments as "&amp;" (same URL once decoded).
+			$this->assertSame( $url, wp_specialchars_decode( $this->saved_link( $url ), ENT_QUOTES ) );
+		}
+	}
+
+	public function test_plain_text_with_a_colon_is_not_mangled(): void {
+		$tree = self::hero( '<p>Nota: 10:30 abrimos</p>' );
+		$id   = $this->create( array( 'tree' => $tree ) )['id'];
+
+		$out = $this->tool_ok( 'nexoforge-get-content', array( 'id' => $id ) )['tree'];
+
+		$this->assertSame( '<p>Nota: 10:30 abrimos</p>', $out[0]['children'][0]['children'][0]['children'][0]['attrs']['content']['innerContent']['desktop']['value'] );
+	}
+
+	private function classic_page(): int {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$id = self::factory()->post->create( array( 'post_type' => 'page', 'post_title' => 'Clásica', 'post_status' => 'publish', 'post_content' => "<p>Texto clásico</p>\n\n<p>Segundo</p>" ) );
+		wp_set_current_user( 0 );
+		return $id;
+	}
+
+	public function test_get_content_of_a_non_divi_page_returns_legacy_html(): void {
+		$id = $this->classic_page();
+
+		$result = $this->tool_ok( 'nexoforge-get-content', array( 'id' => $id ) );
+
+		$this->assertFalse( $result['is_divi5'] );
+		$this->assertSame( array(), $result['tree'] );
+		$this->assertSame( "<p>Texto clásico</p>\n\n<p>Segundo</p>", $result['legacy_html'] );
+		$this->assertStringNotContainsString( 'freeform', (string) wp_json_encode( $result ) );
+	}
+
+	public function test_divi_pages_have_no_legacy_html_and_no_freeform_nodes(): void {
+		$id = $this->create()['id'];
+		wp_update_post( array( 'ID' => $id, 'post_content' => get_post( $id )->post_content . "\n<p>stray</p>" ) );
+
+		$result = $this->tool_ok( 'nexoforge-get-content', array( 'id' => $id ) );
+
+		$this->assertArrayNotHasKey( 'legacy_html', $result );
+		$this->assertStringNotContainsString( 'freeform', (string) wp_json_encode( $result['tree'] ) );
+	}
+
+	public function test_update_converts_a_classic_page_and_the_snapshot_restores_it_exactly(): void {
+		$id       = $this->classic_page();
+		$original = get_post( $id )->post_content;
+
+		$this->tool_ok( 'nexoforge-update-content', array( 'id' => $id, 'tree' => self::hero( '<h2>Nuevo</h2>' ) ) );
+
+		$this->assertStringNotContainsString( 'Texto clásico', get_post( $id )->post_content );
+		$this->assertSame( 'on', get_post_meta( $id, '_et_pb_use_divi_5', true ) );
+		$this->assertTrue( $this->tool_ok( 'nexoforge-get-content', array( 'id' => $id ) )['is_divi5'] );
+
+		$snapshot = $this->tool_ok( 'nexoforge-list-snapshots', array( 'id' => $id ) )['snapshots'][0]['snapshot_id'];
+		$this->tool_ok( 'nexoforge-rollback', array( 'snapshot_id' => $snapshot ) );
+
+		$this->assertSame( $original, get_post( $id )->post_content );
+		$this->assertSame( '', get_post_meta( $id, '_et_pb_use_divi_5', true ) );
+	}
+
+	public function test_update_description_says_non_divi_content_is_replaced(): void {
+		$this->assertStringContainsString( 'replaced, not merged', wp_get_ability( 'nexoforge/update-content' )->get_description() );
 	}
 }

@@ -20,7 +20,7 @@ final class Abilities {
 			'nexoforge/list-snapshots',
 			array(
 				'label'               => __( 'List snapshots', 'nexoforge' ),
-				'description'         => __( 'Lists the saved snapshots of a page, post or project, newest first (up to 20). A snapshot is taken automatically before every update, delete and rollback.', 'nexoforge' ),
+				'description'         => __( 'Lists the saved snapshots of a page, post or project, newest first (up to 20, plus the pinned original version from before the AI first changed it). A snapshot is taken automatically before every update, delete and rollback.', 'nexoforge' ),
 				'category'            => Server::CATEGORY,
 				'input_schema'        => array(
 					'type'                 => 'object',
@@ -81,7 +81,8 @@ final class Abilities {
 		}
 
 		$list = array();
-		foreach ( ( new Snapshots() )->for_post( $post->ID ) as $snapshot ) {
+		$snapshots = new Snapshots();
+		foreach ( $snapshots->for_post( $post->ID ) as $snapshot ) {
 			$author = get_userdata( (int) $snapshot->post_author );
 			$list[] = array(
 				'snapshot_id' => $snapshot->ID,
@@ -89,6 +90,7 @@ final class Abilities {
 				'author'      => $author ? $author->display_name : '',
 				'title'       => $snapshot->post_title,
 				'reason'      => (string) get_post_meta( $snapshot->ID, Snapshots::REASON_META, true ),
+				'pinned'      => $snapshots->is_pinned( $snapshot->ID ),
 			);
 		}
 		return array( 'snapshots' => $list );

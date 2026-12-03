@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-03T02:24:31+00:00\n"
+"POT-Creation-Date: 2026-12-03T02:33:57+00:00\n"
 "Project-Id-Version: NexoForge – AI connector for Divi 5 0.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nexoforge\n"
 "X-Domain: nexoforge\n"
@@ -95,7 +95,7 @@ msgid "Get content"
 msgstr ""
 
 #: src/Content/Abilities.php:68
-msgid "Returns a page, post or project with its Divi 5 content as a compact tree of {name, attrs, children} nodes, ready to edit and send back to update-content."
+msgid "Returns a page, post or project with its Divi 5 content as a compact tree of {name, attrs, children} nodes, ready to edit and send back to update-content. Content that is not Divi 5 (classic editor or Gutenberg) comes back with is_divi5 false, an empty tree and its HTML in legacy_html."
 msgstr ""
 
 #: src/Content/Abilities.php:81
@@ -115,7 +115,7 @@ msgid "Update content"
 msgstr ""
 
 #: src/Content/Abilities.php:101
-msgid "Changes the title, status and/or content tree of a page, post or project. The previous version is saved as a snapshot first, so it can be restored with rollback. A tree replaces the whole content: call get-content first and send the modified tree."
+msgid "Changes the title, status and/or content tree of a page, post or project. The previous version is saved as a snapshot first, so it can be restored with rollback. A tree replaces the whole content: call get-content first and send the modified tree. Existing non-Divi content (classic editor or Gutenberg) is replaced, not merged: rebuild it in the tree (get-content shows it in legacy_html) and the page is converted to Divi 5."
 msgstr ""
 
 #: src/Content/Abilities.php:106
@@ -157,7 +157,7 @@ msgstr ""
 
 #: src/Content/Abilities.php:192
 #: src/Content/Abilities.php:204
-#: src/Content/Abilities.php:278
+#: src/Content/Abilities.php:285
 msgid "The type must be page, post or project."
 msgstr ""
 
@@ -169,39 +169,39 @@ msgstr ""
 msgid "You are not allowed to create this content type."
 msgstr ""
 
-#: src/Content/Abilities.php:318
+#: src/Content/Abilities.php:325
 msgid "Nothing to update: send a title, a status or a tree."
 msgstr ""
 
-#: src/Content/Abilities.php:321
+#: src/Content/Abilities.php:328
 msgid "This content is in the trash. Restore it with rollback (list-snapshots shows the saved versions) before editing it."
 msgstr ""
 
-#: src/Content/Abilities.php:369
+#: src/Content/Abilities.php:376
 msgid "This content is already in the trash."
 msgstr ""
 
-#: src/Content/Abilities.php:373
+#: src/Content/Abilities.php:380
 msgid "The trash is disabled on this site, so the content was not deleted."
 msgstr ""
 
-#: src/Content/Abilities.php:381
+#: src/Content/Abilities.php:388
 msgid "The content could not be moved to the trash."
 msgstr ""
 
-#: src/Content/Abilities.php:405
+#: src/Content/Abilities.php:412
 msgid "Publishing is not allowed for the AI user on this site: it can only save drafts. Use status \"draft\"."
 msgstr ""
 
 #. translators: %d: number of problems.
-#: src/Content/Abilities.php:428
+#: src/Content/Abilities.php:435
 #, php-format
 msgid "The content tree has %d problem:"
 msgid_plural "The content tree has %d problems:"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Content/Abilities.php:439
+#: src/Content/Abilities.php:446
 msgid "The content is larger than 2 MB. Split it into several pages."
 msgstr ""
 
@@ -224,31 +224,31 @@ msgid "The file is not a supported image (JPEG, PNG, GIF, WebP or AVIF)."
 msgstr ""
 
 #. translators: %d: post ID.
-#: src/Content/Posts.php:28
+#: src/Content/Posts.php:35
 #, php-format
 msgid "No content found with ID %d."
 msgstr ""
 
 #. translators: %d: post ID.
-#: src/Content/Posts.php:32
+#: src/Content/Posts.php:39
 #, php-format
 msgid "Content %d is not a page, post or project."
 msgstr ""
 
 #. translators: %d: post ID.
-#: src/Content/Posts.php:44
+#: src/Content/Posts.php:51
 #, php-format
 msgid "You are not allowed to read content %d."
 msgstr ""
 
 #. translators: %d: post ID.
-#: src/Content/Posts.php:56
+#: src/Content/Posts.php:63
 #, php-format
 msgid "You are not allowed to edit content %d."
 msgstr ""
 
 #. translators: %d: post ID.
-#: src/Content/Posts.php:68
+#: src/Content/Posts.php:75
 #, php-format
 msgid "You are not allowed to delete content %d."
 msgstr ""
@@ -394,7 +394,7 @@ msgid "List snapshots"
 msgstr ""
 
 #: src/Snapshots/Abilities.php:23
-msgid "Lists the saved snapshots of a page, post or project, newest first (up to 20). A snapshot is taken automatically before every update, delete and rollback."
+msgid "Lists the saved snapshots of a page, post or project, newest first (up to 20, plus the pinned original version from before the AI first changed it). A snapshot is taken automatically before every update, delete and rollback."
 msgstr ""
 
 #: src/Snapshots/Abilities.php:39
@@ -409,24 +409,24 @@ msgstr ""
 msgid "Snapshot ID from list-snapshots."
 msgstr ""
 
-#: src/Snapshots/Abilities.php:117
+#: src/Snapshots/Abilities.php:119
 msgid "The snapshot was published but the AI user can only save drafts on this site, so the content was restored as a draft."
 msgstr ""
 
-#: src/Snapshots/Abilities.php:118
+#: src/Snapshots/Abilities.php:120
 msgid "The snapshot was in the trash, so the content was restored as a draft."
 msgstr ""
 
 #. translators: %d: snapshot ID.
-#: src/Snapshots/Abilities.php:155
+#: src/Snapshots/Abilities.php:157
 #, php-format
 msgid "No snapshot found with ID %d."
 msgstr ""
 
-#: src/Snapshots/Snapshots.php:32
+#: src/Snapshots/Snapshots.php:36
 msgid "NexoForge snapshots"
 msgstr ""
 
-#: src/Snapshots/Snapshots.php:62
+#: src/Snapshots/Snapshots.php:67
 msgid "The content to snapshot does not exist."
 msgstr ""

@@ -65,7 +65,7 @@ final class Abilities {
 		$this->add(
 			'get-content',
 			__( 'Get content', 'nexoforge' ),
-			__( 'Returns a page, post or project with its Divi 5 content as a compact tree of {name, attrs, children} nodes, ready to edit and send back to update-content.', 'nexoforge' ),
+			__( 'Returns a page, post or project with its Divi 5 content as a compact tree of {name, attrs, children} nodes, ready to edit and send back to update-content. Content that is not Divi 5 (classic editor or Gutenberg) comes back with is_divi5 false, an empty tree and its HTML in legacy_html.', 'nexoforge' ),
 			array(
 				'type'                 => 'object',
 				'properties'           => array( 'id' => $id ),
@@ -98,7 +98,7 @@ final class Abilities {
 		$this->add(
 			'update-content',
 			__( 'Update content', 'nexoforge' ),
-			__( 'Changes the title, status and/or content tree of a page, post or project. The previous version is saved as a snapshot first, so it can be restored with rollback. A tree replaces the whole content: call get-content first and send the modified tree.', 'nexoforge' ),
+			__( 'Changes the title, status and/or content tree of a page, post or project. The previous version is saved as a snapshot first, so it can be restored with rollback. A tree replaces the whole content: call get-content first and send the modified tree. Existing non-Divi content (classic editor or Gutenberg) is replaced, not merged: rebuild it in the tree (get-content shows it in legacy_html) and the page is converted to Divi 5.', 'nexoforge' ),
 			array(
 				'type'                 => 'object',
 				'properties'           => array(
@@ -237,7 +237,7 @@ final class Abilities {
 				'type'     => $post->post_type,
 				'modified' => get_post_modified_time( 'c', true, $post ),
 				'link'     => (string) get_permalink( $post ),
-				'is_divi5' => 'on' === get_post_meta( $post->ID, '_et_pb_use_divi_5', true ),
+				'is_divi5' => Posts::is_divi5( $post ),
 			);
 		}
 		return array(
@@ -257,14 +257,21 @@ final class Abilities {
 		if ( is_wp_error( $post ) ) {
 			return $post;
 		}
-		return array(
-			'id'     => $post->ID,
-			'title'  => $post->post_title,
-			'status' => $post->post_status,
-			'type'   => $post->post_type,
-			'link'   => (string) get_permalink( $post ),
-			'tree'   => TreeSerializer::to_tree( $post->post_content ),
+		$is_divi5 = Posts::is_divi5( $post );
+		$result   = array(
+			'id'       => $post->ID,
+			'title'    => $post->post_title,
+			'status'   => $post->post_status,
+			'type'     => $post->post_type,
+			'link'     => (string) get_permalink( $post ),
+			'is_divi5' => $is_divi5,
+			'tree'     => $is_divi5 ? TreeSerializer::to_tree( $post->post_content ) : array(),
 		);
+		if ( ! $is_divi5 ) {
+			// Classic or Gutenberg content has no Divi tree; update-content with a tree replaces it.
+			$result['legacy_html'] = $post->post_content;
+		}
+		return $result;
 	}
 
 	/**
