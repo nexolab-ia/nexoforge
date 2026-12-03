@@ -261,6 +261,7 @@ final class AiAccessTest extends WP_UnitTestCase {
 		$this->assertTrue( user_can( $id, 'delete_post', $draft ) );
 	}
 
+	/** @group divi */
 	public function test_divi_project_post_type_uses_post_capabilities(): void {
 		$id   = $this->ai_user_id();
 		$type = get_post_type_object( 'project' );

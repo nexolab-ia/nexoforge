@@ -90,3 +90,15 @@ The Divi zip is mounted read-only and never committed.
 
 Requirements of the plugin: WordPress 6.9+ (Abilities API), PHP 8.1+, Divi 5 theme or child theme.
 The WordPress MCP Adapter is bundled through Composer with the Jetpack Autoloader.
+
+## CI
+
+GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main` and `feat/**` and on pull requests:
+
+- **tests**: builds the same Docker stack as local (`bin/setup.sh`, without Divi) and runs `bin/test.sh --exclude-group divi`. Always runs.
+- **tests-divi**: installs Divi from a private zip and runs the full `bin/test.sh`. Runs only when the `DIVI_ZIP_URL` secret is available; on fork PRs (no secrets) it is skipped, not failed.
+- **build**: runs `bin/build.sh` and checks that the release zip has no `tests/` or dev packages.
+
+Tests that need Divi are tagged `@group divi`. To simulate a Divi-less stack locally: `NEXOFORGE_TESTS_WITHOUT_DIVI=1 bin/test.sh --exclude-group divi`.
+
+To enable the Divi job, add the repository secret `DIVI_ZIP_URL` (Settings → Secrets and variables → Actions): a private, direct-download URL to the Divi zip. The workflow masks it, downloads the zip to a temporary path and never uploads or caches it. Never commit Divi to the repository.

@@ -129,6 +129,7 @@ final class McpOAuthTest extends WP_UnitTestCase {
 		$this->assertSame( 403, $this->initialize( $this->bearer( $tokens['access_token'] ) )->get_status() );
 	}
 
+	/** @group divi */
 	public function test_draft_only_applies_to_oauth_tokens(): void {
 		$tokens  = $this->issue_tokens();
 		$headers = $this->bearer( $tokens['access_token'] );

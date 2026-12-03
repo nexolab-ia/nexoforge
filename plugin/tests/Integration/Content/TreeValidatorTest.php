@@ -28,12 +28,14 @@ final class TreeValidatorTest extends WP_UnitTestCase {
 		);
 	}
 
+	/** @group divi */
 	public function test_valid_hero_has_no_errors(): void {
 		$tree = array( self::section( self::text(), array( 'name' => 'divi/button' ) ) );
 
 		$this->assertSame( array(), $this->validator()->validate( $tree ) );
 	}
 
+	/** @group divi */
 	public function test_parent_and_child_modules_and_inner_rows_are_valid(): void {
 		$accordion = array( 'name' => 'divi/accordion', 'children' => array( array( 'name' => 'divi/accordion-item' ) ) );
 		$inner     = array( 'name' => 'divi/row-inner', 'children' => array( array( 'name' => 'divi/column-inner', 'children' => array( self::text() ) ) ) );
@@ -41,6 +43,7 @@ final class TreeValidatorTest extends WP_UnitTestCase {
 		$this->assertSame( array(), $this->validator()->validate( array( self::section( $accordion, $inner ) ) ) );
 	}
 
+	/** @group divi */
 	public function test_unknown_module_is_reported_with_its_path(): void {
 		$tree                                   = array( self::section( self::text() ) );
 		$tree[0]['children'][0]['children'][0]['children'][] = array( 'name' => 'divi/foo' );
@@ -51,6 +54,7 @@ final class TreeValidatorTest extends WP_UnitTestCase {
 		);
 	}
 
+	/** @group divi */
 	public function test_bad_nesting_is_reported(): void {
 		$tree = array(
 			array( 'name' => 'divi/section', 'children' => array( self::text() ) ),
@@ -66,6 +70,7 @@ final class TreeValidatorTest extends WP_UnitTestCase {
 		$this->assertStringStartsWith( 'tree[2].children[0].children[0].children[0]: divi/accordion-item cannot be inside divi/column', $errors[2] );
 	}
 
+	/** @group divi */
 	public function test_modules_without_children_reject_children(): void {
 		$text             = self::text();
 		$text['children'] = array( array( 'name' => 'divi/text' ) );
@@ -75,6 +80,7 @@ final class TreeValidatorTest extends WP_UnitTestCase {
 		$this->assertSame( array( 'tree[0].children[0].children[0].children[0].children[0]: divi/text cannot be inside divi/text (divi/text takes no child modules)' ), $errors );
 	}
 
+	/** @group divi */
 	public function test_attrs_must_be_an_object(): void {
 		$bad = array( 'name' => 'divi/text', 'attrs' => array( 'a', 'b' ) );
 		$str = array( 'name' => 'divi/button', 'attrs' => 'nope' );
@@ -90,6 +96,7 @@ final class TreeValidatorTest extends WP_UnitTestCase {
 		);
 	}
 
+	/** @group divi */
 	public function test_node_shape_is_checked(): void {
 		$errors = $this->validator()->validate(
 			array( 'oops', array( 'attrs' => array() ), array( 'name' => 'divi/section', 'attributes' => array(), 'children' => 'x' ) )
@@ -106,10 +113,12 @@ final class TreeValidatorTest extends WP_UnitTestCase {
 		);
 	}
 
+	/** @group divi */
 	public function test_empty_tree_and_non_list_are_rejected(): void {
 		$this->assertSame( array( 'tree: add at least one top-level divi/section' ), $this->validator()->validate( array() ) );
 	}
 
+	/** @group divi */
 	public function test_too_many_nodes(): void {
 		$modules = array_fill( 0, TreeValidator::MAX_NODES, array( 'name' => 'divi/divider' ) );
 
@@ -120,6 +129,7 @@ final class TreeValidatorTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( (string) TreeValidator::MAX_NODES, $errors[0] );
 	}
 
+	/** @group divi */
 	public function test_too_deep(): void {
 		$node = array( 'name' => 'divi/group' );
 		for ( $i = 0; $i < TreeValidator::MAX_DEPTH + 2; $i++ ) {
@@ -130,6 +140,7 @@ final class TreeValidatorTest extends WP_UnitTestCase {
 		$this->assertNotEmpty( array_filter( $errors, static fn( $e ) => str_contains( $e, 'nested too deeply' ) ) );
 	}
 
+	/** @group divi */
 	public function test_javascript_urls_in_attrs_are_rejected(): void {
 		$button = array( 'name' => 'divi/button', 'attrs' => array( 'button' => array( 'innerContent' => array( 'desktop' => array( 'value' => array( 'linkUrl' => ' JavaScript:alert(1)' ) ) ) ) ) );
 
@@ -192,6 +203,7 @@ final class TreeValidatorTest extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( '<script', $value );
 	}
 
+	/** @group divi */
 	public function test_bare_inner_content_and_null_values_are_rejected_with_their_path(): void {
 		$bare = array( 'name' => 'divi/text', 'attrs' => array( 'content' => array( 'innerContent' => '<p>x</p>' ) ) );
 		$null = array( 'name' => 'divi/button', 'attrs' => array( 'button' => array( 'innerContent' => array( 'desktop' => array( 'value' => null ) ) ) ) );

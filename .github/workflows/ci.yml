@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Tests (without Divi)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start the stack (no Divi)
+        run: bin/setup.sh
+        env:
+          DIVI_ZIP: ""
+      - name: PHPUnit (--exclude-group divi)
+        run: bin/test.sh --exclude-group divi
+      - name: Stack logs on failure
+        if: failure()
+        run: docker compose logs --no-color --tail=100 wordpress db
+
+  tests-divi:
+    name: Tests (full, with Divi)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DIVI_ZIP_URL: ${{ secrets.DIVI_ZIP_URL }}
+    steps:
+      - name: Skip notice (secret unavailable, e.g. fork PR)
+        if: env.DIVI_ZIP_URL == ''
+        run: echo "DIVI_ZIP_URL is not available; skipping the Divi suite."
+      - uses: actions/checkout@v4
+        if: env.DIVI_ZIP_URL != ''
+      - name: Download Divi (URL stays secret)
+        if: env.DIVI_ZIP_URL != ''
+        run: |
+          echo "::add-mask::$DIVI_ZIP_URL"
+          zip_path="$RUNNER_TEMP/Divi.zip"
+          # -s hides progress, no -v/-x: the URL is never printed. Redirects are followed.
+          curl -fsSL --retry 3 -o "$zip_path" "$DIVI_ZIP_URL" || { echo "Divi download failed" >&2; exit 1; }
+          echo "DIVI_ZIP=$zip_path" >> "$GITHUB_ENV"
+      - name: Start the stack (with Divi)
+        if: env.DIVI_ZIP_URL != ''
+        run: bin/setup.sh
+      - name: PHPUnit (full suite)
+        if: env.DIVI_ZIP_URL != ''
+        run: bin/test.sh
+      - name: Stack logs on failure
+        if: failure() && env.DIVI_ZIP_URL != ''
+        run: docker compose logs --no-color --tail=100 wordpress db
+
+  build:
+    name: Release build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the zip
+        run: bin/build.sh
+      - name: Check the zip contents
+        run: |
+          zip=$(ls dist/nexoforge-*.zip)
+          list=$(unzip -Z1 "$zip")
+          if echo "$list" | grep -E '/(tests|phpunit|wp-phpunit|yoast)(/|$)|phpunit\.xml'; then
+            echo "Release zip contains tests or dev packages" >&2
+            exit 1
+          fi
+          echo "$list" | grep -q '^nexoforge/nexoforge.php$'
+          echo "$list" | grep -q '^nexoforge/vendor/autoload.php$'
+          echo "Release zip OK: $(echo "$list" | wc -l) files"

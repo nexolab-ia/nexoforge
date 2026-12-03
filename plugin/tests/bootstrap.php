@@ -1,7 +1,7 @@
 <?php
 /**
  * PHPUnit bootstrap: loads the WordPress test library against the local stack
- * (separate `wordpress_test` database) with Divi 5 active and NexoForge loaded.
+ * (separate `wordpress_test` database) with Divi 5 active when installed and NexoForge loaded.
  */
 
 $plugin_dir = dirname( __DIR__ );
@@ -27,7 +27,11 @@ tests_add_filter(
 tests_add_filter(
 	'setup_theme',
 	static function (): void {
-		switch_theme( 'Divi' );
+		// Without Divi (CI job without the private zip) the default theme stays active.
+		// NEXOFORGE_TESTS_WITHOUT_DIVI=1 simulates that locally even when Divi is installed.
+		if ( ! getenv( 'NEXOFORGE_TESTS_WITHOUT_DIVI' ) && wp_get_theme( 'Divi' )->exists() ) {
+			switch_theme( 'Divi' );
+		}
 	}
 );
 

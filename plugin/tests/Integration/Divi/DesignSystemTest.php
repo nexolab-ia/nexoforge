@@ -65,6 +65,7 @@ final class DesignSystemTest extends WP_UnitTestCase {
 		wp_set_current_user( 0 );
 	}
 
+	/** @group divi */
 	public function test_tools_are_listed_for_the_connector_key(): void {
 		$headers = $this->bearer( ( new \NexoForge\Mcp\ConnectorKey() )->generate() );
 		$init    = $this->initialize( $headers );
@@ -77,6 +78,7 @@ final class DesignSystemTest extends WP_UnitTestCase {
 		}
 	}
 
+	/** @group divi */
 	public function test_abilities_are_read_only_private_and_need_edit_pages(): void {
 		foreach ( array( 'get-design-system', 'list-modules', 'get-module-schema' ) as $slug ) {
 			$ability = wp_get_ability( 'nexoforge/' . $slug );
@@ -91,6 +93,7 @@ final class DesignSystemTest extends WP_UnitTestCase {
 		}
 	}
 
+	/** @group divi */
 	public function test_access_off_is_403_for_the_tools(): void {
 		$key = ( new \NexoForge\Mcp\ConnectorKey() )->generate();
 		update_option( \NexoForge\Access\AiUser::ACCESS_OPTION, '0' );
@@ -98,6 +101,7 @@ final class DesignSystemTest extends WP_UnitTestCase {
 		$this->assertSame( 403, $this->initialize( $this->bearer( $key ) )->get_status() );
 	}
 
+	/** @group divi */
 	public function test_design_system_on_an_empty_site_has_empty_lists(): void {
 		$result = $this->tool_result( 'nexoforge-get-design-system' );
 
@@ -111,6 +115,7 @@ final class DesignSystemTest extends WP_UnitTestCase {
 		$this->assertEmpty( (array) $result['presets']['group'] );
 	}
 
+	/** @group divi */
 	public function test_design_system_returns_seeded_data_normalised(): void {
 		$this->seed_design_system();
 
@@ -134,6 +139,7 @@ final class DesignSystemTest extends WP_UnitTestCase {
 		);
 	}
 
+	/** @group divi */
 	public function test_gateway_normalises_the_same_data(): void {
 		$this->seed_design_system();
 		$gateway = new Gateway();
@@ -143,6 +149,7 @@ final class DesignSystemTest extends WP_UnitTestCase {
 		$this->assertCount( 2, $gateway->presets()['module']['divi/text'] );
 	}
 
+	/** @group divi */
 	public function test_list_modules_returns_core_modules(): void {
 		$modules = $this->tool_result( 'nexoforge-list-modules' );
 		$modules = $modules['modules'] ?? $modules;
@@ -157,6 +164,7 @@ final class DesignSystemTest extends WP_UnitTestCase {
 		$this->assertSame( array( 'divi/row' ), $byName['divi/section']['children'] );
 	}
 
+	/** @group divi */
 	public function test_module_schema_for_text_is_compact_and_has_content_path(): void {
 		$schema = $this->tool_result( 'nexoforge-get-module-schema', array( 'name' => 'divi/text' ) );
 
@@ -170,6 +178,7 @@ final class DesignSystemTest extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( '{{selector}}', (string) wp_json_encode( $schema ) );
 	}
 
+	/** @group divi */
 	public function test_unknown_module_is_a_tool_error(): void {
 		$call = $this->call_tool( 'nexoforge-get-module-schema', array( 'name' => 'divi/nope' ) );
 
@@ -177,6 +186,7 @@ final class DesignSystemTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'Unknown Divi module "divi/nope"', $call['result']['content'][0]['text'] );
 	}
 
+	/** @group divi */
 	public function test_gateway_reports_unavailable_divi_apis(): void {
 		$gateway = new Gateway( array( 'GlobalData' => 'Missing\\Class' ) );
 

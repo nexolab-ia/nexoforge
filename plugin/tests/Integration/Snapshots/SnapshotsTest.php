@@ -71,6 +71,7 @@ final class SnapshotsTest extends WP_UnitTestCase {
 		$this->assertSame( 404, rest_get_server()->dispatch( new WP_REST_Request( 'GET', '/wp/v2/' . Snapshots::POST_TYPE ) )->get_status() );
 	}
 
+	/** @group divi */
 	public function test_ai_update_of_a_human_page_snapshots_first_and_rollback_restores_byte_exact(): void {
 		$id    = $this->human_page();
 		$human = get_post( $id );
@@ -110,6 +111,7 @@ final class SnapshotsTest extends WP_UnitTestCase {
 		$this->assertSame( 'rollback', $this->snapshots( $id )[0]['reason'] );
 	}
 
+	/** @group divi */
 	public function test_snapshot_stores_et_pb_meta_of_the_previous_state(): void {
 		$id = $this->human_page();
 		$this->tool_ok( 'nexoforge-update-content', array( 'id' => $id, 'tree' => self::tree() ) );
@@ -172,6 +174,7 @@ final class SnapshotsTest extends WP_UnitTestCase {
 		$this->assertCount( 1, get_posts( array( 'post_type' => Snapshots::POST_TYPE, 'post_parent' => $id, 'post_status' => 'any', 'numberposts' => -1 ) ) );
 	}
 
+	/** @group divi */
 	public function test_rollback_to_the_oldest_retained_snapshot_keeps_it_and_restores_divi_meta(): void {
 		$id = $this->human_page();
 		for ( $i = 1; $i <= Snapshots::KEEP + 1; $i++ ) {
@@ -192,6 +195,7 @@ final class SnapshotsTest extends WP_UnitTestCase {
 		$this->assertCount( Snapshots::KEEP + 1, $this->snapshots( $id ) );
 	}
 
+	/** @group divi */
 	public function test_the_human_original_is_pinned_and_survives_pruning(): void {
 		$id = $this->human_page();
 
@@ -215,6 +219,7 @@ final class SnapshotsTest extends WP_UnitTestCase {
 		$this->assertCount( Snapshots::KEEP, array_filter( $after, static fn( $s ) => ! $s['pinned'] ) );
 	}
 
+	/** @group divi */
 	public function test_pages_created_by_the_ai_have_no_pinned_snapshot(): void {
 		$id = $this->tool_ok( 'nexoforge-create-content', array( 'type' => 'page', 'title' => 'Mine', 'status' => 'draft', 'tree' => self::tree() ) )['id'];
 

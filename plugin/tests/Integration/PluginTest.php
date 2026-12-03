@@ -22,6 +22,7 @@ final class PluginTest extends WP_UnitTestCase {
 		$this->assertTrue( class_exists( \WP\MCP\Core\McpAdapter::class ) );
 	}
 
+	/** @group divi */
 	public function test_detects_divi_5_when_active(): void {
 		$this->assertSame( 'Divi', get_template() );
 		$this->assertTrue( Environment::is_divi5_active() );
@@ -51,6 +52,7 @@ final class PluginTest extends WP_UnitTestCase {
 		$this->assertSame( 'NexoForge necesita que el tema Divi 5 (o un tema hijo de Divi 5) esté activo.', $translated );
 	}
 
+	/** @group divi */
 	public function test_no_admin_notice_when_divi_5_active(): void {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		ob_start();

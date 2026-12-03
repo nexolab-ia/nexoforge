@@ -36,6 +36,7 @@ final class LifecycleTest extends WP_UnitTestCase {
 		}, 99 );
 	}
 
+	/** @group divi */
 	public function test_install_does_not_store_the_version_when_a_table_is_missing_and_warns_admins(): void {
 		delete_option( Schema::VERSION_OPTION );
 		$this->hide_tokens_table();

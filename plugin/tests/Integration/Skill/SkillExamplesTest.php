@@ -42,7 +42,10 @@ final class SkillExamplesTest extends WP_UnitTestCase {
 		}
 	}
 
-	/** @dataProvider examples */
+	/**
+	 * @dataProvider examples
+	 * @group divi
+	 */
 	public function test_example_is_valid_sanitizer_safe_and_renders( string $file, string $json ): void {
 		$tree = json_decode( $json, true );
 		$this->assertIsArray( $tree, "$file: invalid JSON: " . json_last_error_msg() );

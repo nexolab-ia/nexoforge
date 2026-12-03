@@ -105,6 +105,7 @@ final class ContentToolsTest extends WP_UnitTestCase {
 		}
 	}
 
+	/** @group divi */
 	public function test_create_draft_stores_divi5_markup_and_meta(): void {
 		$result = $this->create();
 
@@ -125,6 +126,7 @@ final class ContentToolsTest extends WP_UnitTestCase {
 		$this->assertSame( 'on', get_post_meta( $post->ID, '_et_pb_use_divi_5', true ) );
 	}
 
+	/** @group divi */
 	public function test_create_publish_publishes_by_default(): void {
 		$result = $this->create( array( 'status' => 'publish', 'type' => 'post', 'title' => 'News' ) );
 
@@ -133,6 +135,7 @@ final class ContentToolsTest extends WP_UnitTestCase {
 		$this->assertSame( 'post', get_post_type( $result['id'] ) );
 	}
 
+	/** @group divi */
 	public function test_create_project(): void {
 		$result = $this->create( array( 'type' => 'project', 'title' => 'Case study' ) );
 
@@ -149,6 +152,7 @@ final class ContentToolsTest extends WP_UnitTestCase {
 		$this->assertSame( $count, wp_count_posts( 'page' )->draft );
 	}
 
+	/** @group divi */
 	public function test_draft_only_blocks_publish_with_a_clear_message(): void {
 		update_option( AiUser::DRAFT_OPTION, '1' );
 		$before = wp_count_posts( 'page' );
@@ -161,6 +165,7 @@ final class ContentToolsTest extends WP_UnitTestCase {
 		$this->assertSame( 'draft', $this->create()['status'] );
 	}
 
+	/** @group divi */
 	public function test_draft_only_blocks_update_to_publish(): void {
 		$id = $this->create()['id'];
 		update_option( AiUser::DRAFT_OPTION, '1' );
@@ -171,6 +176,7 @@ final class ContentToolsTest extends WP_UnitTestCase {
 		$this->assertSame( 'draft', get_post_status( $id ) );
 	}
 
+	/** @group divi */
 	public function test_get_content_returns_the_compact_tree(): void {
 		$created = $this->create();
 
@@ -197,6 +203,7 @@ final class ContentToolsTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'is not a page, post or project', $this->tool_failure( 'nexoforge-get-content', array( 'id' => $att ) ) );
 	}
 
+	/** @group divi */
 	public function test_list_content_filters_and_shape(): void {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		$plain = self::factory()->post->create( array( 'post_type' => 'page', 'post_title' => 'Plain human page', 'post_status' => 'publish', 'post_content' => '<p>old</p>' ) );
@@ -230,6 +237,7 @@ final class ContentToolsTest extends WP_UnitTestCase {
 		$this->assertTrue( $call['result']['isError'] ?? isset( $call['error'] ), wp_json_encode( $call ) );
 	}
 
+	/** @group divi */
 	public function test_update_changes_title_status_and_tree(): void {
 		$id = $this->create()['id'];
 
@@ -241,12 +249,14 @@ final class ContentToolsTest extends WP_UnitTestCase {
 		$this->assertSame( 'on', get_post_meta( $id, '_et_pb_use_divi_5', true ) );
 	}
 
+	/** @group divi */
 	public function test_update_without_changes_is_an_error(): void {
 		$id = $this->create()['id'];
 
 		$this->assertStringContainsString( 'Nothing to update', $this->tool_failure( 'nexoforge-update-content', array( 'id' => $id ) ) );
 	}
 
+	/** @group divi */
 	public function test_invalid_tree_lists_every_problem_and_saves_nothing(): void {
 		$id    = $this->create()['id'];
 		$saved = get_post( $id )->post_content;
@@ -272,6 +282,7 @@ final class ContentToolsTest extends WP_UnitTestCase {
 		$this->assertSame( $count, wp_count_posts( 'page' )->draft );
 	}
 
+	/** @group divi */
 	public function test_too_many_nodes_is_a_tool_error(): void {
 		$modules = array_fill( 0, 2001, array( 'name' => 'divi/divider' ) );
 		$tree    = array( array( 'name' => 'divi/section', 'children' => array( array( 'name' => 'divi/row', 'children' => array( array( 'name' => 'divi/column', 'children' => $modules ) ) ) ) ) );
@@ -282,6 +293,7 @@ final class ContentToolsTest extends WP_UnitTestCase {
 	}
 
 	/** The AI user has no unfiltered_html: kses must neither break the markup nor let scripts through. */
+	/** @group divi */
 	public function test_kses_keeps_valid_markup_and_strips_scripts(): void {
 		$result = $this->create( array( 'tree' => self::hero( '<h2>Hola</h2><script>alert(1)</script>' ) ) );
 
@@ -296,6 +308,7 @@ final class ContentToolsTest extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( '<script', $text['attrs']['content']['innerContent']['desktop']['value'] );
 	}
 
+	/** @group divi */
 	public function test_saved_page_renders_text_and_button_modules(): void {
 		$result = $this->create( array( 'status' => 'publish', 'tree' => self::hero( '<h2>Hola</h2>' ) ) );
 
@@ -309,6 +322,7 @@ final class ContentToolsTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'et_pb_button', $html );
 	}
 
+	/** @group divi */
 	public function test_delete_moves_to_trash_and_never_force_deletes(): void {
 		$id = $this->create( array( 'status' => 'publish' ) )['id'];
 
@@ -320,6 +334,7 @@ final class ContentToolsTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'already in the trash', $this->tool_failure( 'nexoforge-delete-content', array( 'id' => $id ) ) );
 	}
 
+	/** @group divi */
 	public function test_delete_requires_the_meta_cap(): void {
 		$id = $this->create( array( 'status' => 'publish' ) )['id'];
 		update_option( AiUser::DRAFT_OPTION, '1' );
@@ -386,6 +401,7 @@ final class ContentToolsTest extends WP_UnitTestCase {
 		return $tree[0]['children'][0]['children'][0]['children'][0]['attrs']['button']['innerContent']['desktop']['value']['linkUrl'];
 	}
 
+	/** @group divi */
 	public function test_dangerous_url_protocols_are_neutralised(): void {
 		foreach ( array( "java\tscript:alert(1)", 'javascript&#58;alert(1)', "jav&#x09;ascript&colon;alert(1)", 'data:text/html;base64,PHNjcmlwdD4=' ) as $url ) {
 			$saved = $this->saved_link( $url );
@@ -394,6 +410,7 @@ final class ContentToolsTest extends WP_UnitTestCase {
 		}
 	}
 
+	/** @group divi */
 	public function test_safe_urls_are_untouched(): void {
 		foreach ( array( 'https://example.com', 'https://example.com/a?x=1&y=2', 'mailto:a@b.c', '/contacto', '/contacto?a=1&b=2', '#sección', 'tel:+34123456' ) as $url ) {
 			// WordPress's own kses stores "&" inside block comments as "&amp;" (same URL once decoded).
@@ -401,6 +418,7 @@ final class ContentToolsTest extends WP_UnitTestCase {
 		}
 	}
 
+	/** @group divi */
 	public function test_plain_text_with_a_colon_is_not_mangled(): void {
 		$tree = self::hero( '<p>Nota: 10:30 abrimos</p>' );
 		$id   = $this->create( array( 'tree' => $tree ) )['id'];
@@ -428,6 +446,7 @@ final class ContentToolsTest extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'freeform', (string) wp_json_encode( $result ) );
 	}
 
+	/** @group divi */
 	public function test_clean_divi_pages_have_no_legacy_html_nor_warnings(): void {
 		$result = $this->tool_ok( 'nexoforge-get-content', array( 'id' => $this->create()['id'] ) );
 
@@ -435,6 +454,7 @@ final class ContentToolsTest extends WP_UnitTestCase {
 		$this->assertArrayNotHasKey( 'warnings', $result );
 	}
 
+	/** @group divi */
 	public function test_stray_html_between_divi_blocks_is_exposed_not_dropped(): void {
 		$id      = $this->create()['id'];
 		$content = get_post( $id )->post_content;
@@ -479,6 +499,7 @@ final class ContentToolsTest extends WP_UnitTestCase {
 		}
 	}
 
+	/** @group divi */
 	public function test_update_converts_a_classic_page_and_the_snapshot_restores_it_exactly(): void {
 		$id       = $this->classic_page();
 		$original = get_post( $id )->post_content;
@@ -518,6 +539,7 @@ final class ContentToolsTest extends WP_UnitTestCase {
 		return count( get_posts( array( 'post_type' => 'nexoforge_snapshot', 'post_parent' => $id, 'post_status' => 'any', 'numberposts' => -1 ) ) );
 	}
 
+	/** @group divi */
 	public function test_create_rejects_trees_divi_cannot_render_and_creates_nothing(): void {
 		$count = wp_count_posts( 'page' )->draft;
 
@@ -528,6 +550,7 @@ final class ContentToolsTest extends WP_UnitTestCase {
 		$this->assertSame( $count, wp_count_posts( 'page' )->draft );
 	}
 
+	/** @group divi */
 	public function test_update_rejects_trees_divi_cannot_render_and_changes_nothing(): void {
 		$id    = $this->create()['id'];
 		$saved = get_post( $id )->post_content;
@@ -541,6 +564,7 @@ final class ContentToolsTest extends WP_UnitTestCase {
 		$this->assertSame( 0, $this->snapshots( $id ) );
 	}
 
+	/** @group divi */
 	public function test_valid_tree_still_saves_after_the_trial_render(): void {
 		$id = $this->create()['id'];
 		$this->tool_ok( 'nexoforge-update-content', array( 'id' => $id, 'tree' => self::hero( '<h2>Again</h2>' ) ) );
@@ -550,6 +574,7 @@ final class ContentToolsTest extends WP_UnitTestCase {
 	}
 
 	/** The guard itself: a render failure the validator cannot foresee still blocks the save. */
+	/** @group divi */
 	public function test_trial_render_failure_blocks_create_and_update(): void {
 		$id    = $this->create()['id'];
 		$saved = get_post( $id )->post_content;
@@ -580,6 +605,7 @@ final class ContentToolsTest extends WP_UnitTestCase {
 		remove_all_filters( 'render_block' );
 	}
 
+	/** @group divi */
 	public function test_trial_render_error_does_not_leak_server_paths(): void {
 		add_filter(
 			'render_block',
@@ -603,6 +629,7 @@ final class ContentToolsTest extends WP_UnitTestCase {
 		remove_all_filters( 'render_block' );
 	}
 
+	/** @group divi */
 	public function test_trial_render_turns_warnings_into_failures_and_restores_the_handler(): void {
 		add_filter(
 			'render_block',

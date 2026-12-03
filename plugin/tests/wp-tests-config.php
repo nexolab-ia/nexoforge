@@ -5,7 +5,7 @@
  */
 
 define( 'ABSPATH', '/var/www/html/' );
-define( 'WP_DEFAULT_THEME', 'Divi' );
+define( 'WP_DEFAULT_THEME', getenv( 'NEXOFORGE_TESTS_WITHOUT_DIVI' ) ? 'twentytwentyfive' : 'Divi' );
 define( 'WP_DEBUG', true );
 
 define( 'DB_NAME', getenv( 'WP_TESTS_DB_NAME' ) ?: 'wordpress_test' );
