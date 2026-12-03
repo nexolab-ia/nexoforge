@@ -6,7 +6,7 @@ Branch per slice; delivery ask-on-risk. Test runner: `bin/test.sh` (with Divi) a
 ## Specs
 
 - S1 — Order: "Modo propuesta primero (Recomendado)" (then audit, then agency option A + LATAM patterns; see MVP log L37).
-- S2 — Approvers: "Quien pueda editar esa página (Recomendado)" — a user who can `edit_post` the target page (or create pages of that type for a new page) may approve or reject.
+- S2 — Approvers: "Quien pueda editar esa página (Recomendado)" — a user who can `edit_post` the target page may approve or reject; for a proposal that creates a new page, a user who can publish that post type (amended after review-e9f4e8e53d10d3ca R1-003: `create_posts` alone would let contributors read and own proposed content).
 - S3 — Edition: "Gratuita (Recomendado)" — proposal mode ships in the free plugin.
 - S4 — Notifications: "Contador en el menú del admin, Email al aprobador, La IA lo dice en el chat".
 - S5 — Design baseline from the analysis (to be confirmed or amended by the spike, T1):
