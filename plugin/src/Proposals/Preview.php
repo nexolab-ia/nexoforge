@@ -30,7 +30,19 @@ use WP_Post;
  *               in, WordPress checks their rights, and they are redirected to their own direct link.
  *               It writes nothing for an existing page; for a new page it creates the clone.
  *
- * Every request that carries a proposal ID is answered with no-store / noindex headers.
+ * Every request that carries a proposal ID is answered with no-store / noindex headers. The pages this
+ * class answers itself (confirmation, refusals, "preview closed") also send X-Frame-Options: DENY, and
+ * keep every one of those headers even after wp_die() calls nocache_headers() (see die_page()).
+ *
+ * Why the markup of a proposal skips kses when it is stored (Proposals::create) and when it is cloned
+ * (create_clone): it is the output of ContentPipeline::prepare(), which already validated it, refused
+ * unsafe URLs, ran wp_kses_post() over every HTML attribute value as for a user without unfiltered_html,
+ * and serialised it. WordPress' own kses on post_content would only re-encode that JSON-escaped markup
+ * and change the bytes, and the approved page must be the previewed bytes (S7). Nothing else may reach
+ * those two writers: they only take a PreparedContent or a stored proposal's own content.
+ *
+ * Consumed clones: a clone is single use (deleted when its response ends); Preview::discard_for_proposal()
+ * also removes them when a proposal is decided, and T5 (approve/reject) calls it.
  */
 final class Preview {
 
@@ -55,10 +67,24 @@ final class Preview {
 	/** @var list<int> Clones served in this request, removed when it ends. */
 	private static array $served = array();
 
+	/** @var callable(string,?string):void Sends (value) or removes (null) one response header. */
+	private $header;
+
+	/** @param callable(string,?string):void|null $header Test seam; defaults to PHP's header()/header_remove(). */
+	public function __construct( ?callable $header = null ) {
+		$this->header = $header ?? static function ( string $name, ?string $value ): void {
+			if ( headers_sent() ) {
+				return;
+			}
+			null === $value ? header_remove( $name ) : header( $name . ': ' . $value );
+		};
+	}
+
 	public function register(): void {
 		add_filter( 'the_preview', array( $this, 'filter_preview' ), 20, 2 );
 		add_filter( 'wp_headers', array( $this, 'filter_headers' ) );
 		add_filter( 'wp_robots', array( $this, 'filter_robots' ), 99 );
+		add_action( 'template_redirect', array( $this, 'handle_closed' ), 1 );
 		add_action( 'admin_post_' . self::ACTION, array( $this, 'handle_open' ) );
 		add_action( 'admin_post_nopriv_' . self::ACTION, array( $this, 'handle_open' ) );
 		add_action( 'shutdown', array( self::class, 'discard_served' ) );
@@ -135,14 +161,14 @@ final class Preview {
 	}
 
 	/**
-	 * The user may preview a new-page proposal: they can create that type of content (S2) and it is still open.
+	 * The user may preview a new-page proposal: they can publish that type of content (S2, amended after review R1-003: create_posts alone would let contributors read and own proposed content) and it is still open.
 	 *
 	 * @param array<string,mixed> $data
 	 * @return \WP_Post_Type|WP_Error
 	 */
 	private function check_create( array $data ) {
 		$type = Posts::type_object( (string) $data['type'] );
-		if ( ! $type || ! current_user_can( $type->cap->create_posts ) ) {
+		if ( ! $type || ! current_user_can( $type->cap->publish_posts ) ) {
 			return self::forbidden();
 		}
 		if ( ! in_array( $data['status'], array( Proposals::PENDING, Proposals::STALE ), true ) ) {
@@ -213,7 +239,7 @@ final class Preview {
 	 */
 	public function handle_open(): void {
 		if ( ! is_user_logged_in() ) {
-			auth_redirect();
+			auth_redirect(); // ends the request
 			return;
 		}
 		// phpcs:disable WordPress.Security.NonceVerification -- navigation; a POST is verified below, and launch() checks the user's rights.
@@ -222,7 +248,8 @@ final class Preview {
 		$id     = isset( $source['proposal'] ) && is_scalar( $source['proposal'] ) ? absint( $source['proposal'] ) : 0;
 		$nonce  = $posted && isset( $_POST['_wpnonce'] ) && is_string( $_POST['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ) : '';
 		// phpcs:enable
-		$url = $this->launch( $id );
+		$url     = $this->launch( $id );
+		$created = false;
 		if ( is_wp_error( $url ) && self::CONFIRM === $url->get_error_code() ) {
 			if ( ! $posted ) {
 				$this->send_confirmation( $id );
@@ -230,21 +257,82 @@ final class Preview {
 			}
 			if ( false === wp_verify_nonce( $nonce, self::CONFIRM_NONCE . $id ) ) {
 				$this->refuse_page( esc_html__( 'This confirmation has expired. Open the proposal’s link again.', 'nexoforge' ), 403 );
+				return; // wp_die() normally ends the request; if a handler returns, nothing more happens
 			}
-			$url = $this->create_clone( $id );
+			$url     = $this->create_clone( $id );
+			$created = ! is_wp_error( $url );
 		}
 		if ( is_wp_error( $url ) ) {
 			$this->refuse_page( esc_html( $url->get_error_message() ), 'nexoforge_preview_forbidden' === $url->get_error_code() ? 403 : 404 );
+			return;
 		}
 		nocache_headers();
 		if ( wp_redirect( $url ) ) { // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- built here from the page's own preview link.
 			exit;
 		}
+		// A filter vetoed the redirect: the user never gets the link, so a clone made for it is not kept.
+		if ( $created ) {
+			self::discard_for_proposal( $id, get_current_user_id() );
+		}
+		$this->refuse_page( esc_html__( 'The preview could not be opened. Open the proposal’s link again.', 'nexoforge' ), 500 );
+	}
+
+	/**
+	 * template_redirect: a preview link of a new page is single use (its clone is deleted when the
+	 * response ends), so reloading it or opening it again would be a bare 404. When the link was issued to
+	 * the logged-in user (its nonce is bound to them and the proposal), explain that the preview was
+	 * closed and point back to the shared open link, if the proposal is still open. Everyone else keeps
+	 * WordPress' 404.
+	 */
+	public function handle_closed(): void {
+		$request = self::requested();
+		if ( null === $request || ! is_404() || ! is_user_logged_in() ) {
+			return;
+		}
+		$proposals = new Proposals();
+		$proposal  = $proposals->find( $request['id'] );
+		if ( ! $proposal || Proposals::CREATE !== $proposals->data( $proposal )['operation'] || false === wp_verify_nonce( $request['nonce'], self::NONCE_ACTION . $proposal->ID ) ) {
+			return;
+		}
+		$open = self::open_url( $proposal->ID );
+		$html = '<h1>' . esc_html__( 'This preview was closed', 'nexoforge' ) . '</h1><p>'
+			. esc_html__( 'The temporary draft that showed this proposal was removed when the preview ended. Nothing was published and nothing on your site changed.', 'nexoforge' ) . '</p>';
+		if ( null !== $open ) {
+			$html .= '<p><a href="' . esc_url( $open ) . '">' . esc_html__( 'Open the preview again', 'nexoforge' ) . '</a></p>';
+		}
+		$this->die_page( $html, esc_html__( 'Preview closed', 'nexoforge' ), 410 );
 	}
 
 	/** @param int|string $status */
 	private function refuse_page( string $message, $status ): void {
-		wp_die( $message, '', array( 'response' => $status ) ); // $message is escaped by the callers
+		$this->die_page( $message, '', (int) $status ); // $message is escaped by the callers
+	}
+
+	/**
+	 * Ends the request with a page that is never cached, indexed or framed. The headers are sent first
+	 * and also forced through `nocache_headers`, because wp_die() calls nocache_headers() before it
+	 * prints and would otherwise replace Cache-Control with whatever another plugin made of it.
+	 */
+	private function die_page( string $html, string $title, int $status, bool $back_link = false ): void {
+		$force = static fn( $headers ): array => array_merge( (array) $headers, self::forced_headers() );
+		add_filter( 'nocache_headers', $force, 99 );
+		foreach ( self::confirmation_headers() as $name => $value ) {
+			( $this->header )( $name, false === $value ? null : (string) $value );
+		}
+		try {
+			wp_die( $html, $title, array( 'response' => $status, 'back_link' => $back_link ) );
+		} finally {
+			remove_filter( 'nocache_headers', $force, 99 );
+		}
+	}
+
+	/** @return array<string,string> */
+	private static function forced_headers(): array {
+		return array(
+			'Cache-Control'   => 'no-store, no-cache, must-revalidate, max-age=0, private',
+			'X-Robots-Tag'    => 'noindex, nofollow',
+			'X-Frame-Options' => 'DENY',
+		);
 	}
 
 	/**
@@ -253,14 +341,7 @@ final class Preview {
 	 * @return array<string,string>
 	 */
 	public static function confirmation_headers(): array {
-		return array_merge(
-			wp_get_nocache_headers(),
-			array(
-				'Cache-Control'   => 'no-store, no-cache, must-revalidate, max-age=0, private',
-				'X-Robots-Tag'    => 'noindex, nofollow',
-				'X-Frame-Options' => 'DENY',
-			)
-		);
+		return array_merge( wp_get_nocache_headers(), self::forced_headers() );
 	}
 
 	/**
@@ -289,12 +370,7 @@ final class Preview {
 	}
 
 	private function send_confirmation( int $proposal_id ): void {
-		if ( ! headers_sent() ) {
-			foreach ( self::confirmation_headers() as $name => $value ) {
-				header( $name . ': ' . $value );
-			}
-		}
-		wp_die( $this->confirmation_html( $proposal_id ), esc_html__( 'Preview of a new page', 'nexoforge' ), array( 'response' => 200, 'back_link' => false ) );
+		$this->die_page( $this->confirmation_html( $proposal_id ), esc_html__( 'Preview of a new page', 'nexoforge' ), 200 );
 	}
 
 	/* ---------- the request ---------- */
@@ -359,7 +435,7 @@ final class Preview {
 
 	/**
 	 * The nonce is this user's, for this proposal; the proposal belongs to this page (or this page is the
-	 * clone made for it); and the user may edit the page (and, for a clone, create that type of content).
+	 * clone made for it); and the user may edit the page (and, for a clone, publish that type of content).
 	 */
 	private function authorized( WP_Post $proposal, WP_Post $post, string $nonce ): bool {
 		if ( false === wp_verify_nonce( $nonce, self::NONCE_ACTION . $proposal->ID ) ) {
@@ -373,7 +449,7 @@ final class Preview {
 		return $type
 			&& 'draft' === $post->post_status
 			&& (int) get_post_meta( $post->ID, self::CLONE_META, true ) === $proposal->ID
-			&& current_user_can( $type->cap->create_posts )
+			&& current_user_can( $type->cap->publish_posts )
 			&& current_user_can( 'edit_post', $post->ID );
 	}
 

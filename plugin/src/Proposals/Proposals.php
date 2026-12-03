@@ -340,7 +340,11 @@ final class Proposals {
 
 	/**
 	 * Runs a callback with the kses content filters off (they are on for users without unfiltered_html),
-	 * so the stored markup is byte-exact. The AI cannot write proposals itself, only through the pipeline.
+	 * so the stored markup is byte-exact. Safe because the markup is already sanitised pipeline output:
+	 * ContentPipeline::prepare() validates the tree, refuses unsafe URLs and runs wp_kses_post() over every
+	 * HTML attribute value as for a user without unfiltered_html (block attributes are JSON-escaped, so
+	 * post_content kses would not see them anyway and would only alter the bytes the reviewer approves).
+	 * The AI cannot write proposals itself, only through the pipeline; callers pass nothing else.
 	 *
 	 * @return mixed
 	 */

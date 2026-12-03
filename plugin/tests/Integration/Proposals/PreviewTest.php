@@ -827,4 +827,335 @@ final class PreviewTest extends WP_UnitTestCase {
 		$this->assertNotFalse( wp_next_scheduled( Preview::CLEANUP_HOOK ) );
 		$this->assertTrue( has_action( Preview::CLEANUP_HOOK ) !== false );
 	}
+
+	/* ---------- S2 (amended): a new page is previewed only by whoever can publish that type ---------- */
+
+	public function test_a_contributor_who_can_create_but_not_publish_cannot_preview_a_new_page(): void {
+		$contributor = self::factory()->user->create( array( 'role' => 'contributor' ) );
+		$id          = $this->create_proposal( 'post' );
+		wp_set_current_user( $contributor );
+		$type = get_post_type_object( 'post' );
+		$this->assertTrue( current_user_can( $type->cap->create_posts ), 'the premise: contributors can create posts' );
+		$this->assertFalse( current_user_can( $type->cap->publish_posts ) );
+		$before = $this->counts();
+
+		$this->assertSame( 'nexoforge_preview_forbidden', ( new Preview() )->launch( $id )->get_error_code() );
+		$this->assertSame( 'nexoforge_preview_forbidden', ( new Preview() )->create_clone( $id )->get_error_code() );
+		foreach ( array( false, true ) as $post ) {
+			$result = $this->open( $id, $contributor, $post, wp_create_nonce( 'nexoforge_open_' . $id ) );
+			$this->assertSame( array( 'die' ), array_keys( $result ) );
+			$this->assertStringContainsString( 'You are not allowed to preview this proposal.', $result['die'] );
+			$this->assertStringNotContainsString( 'New landing', $result['die'] );
+			$this->assertStringNotContainsString( 'PROPOSED-MARK', $result['die'] );
+		}
+		$this->assertSame( $before, $this->counts() );
+		$this->assertSame( array(), $this->clones() );
+	}
+
+	public function test_losing_the_publish_capability_invalidates_an_already_issued_clone_link(): void {
+		$id = $this->create_proposal( 'post' );
+		wp_set_current_user( $this->author );
+		$url = ( new Preview() )->create_clone( $id );
+		$this->assertStringContainsString( 'PROPOSED-MARK', $this->visit( $url, $this->author ) );
+		$clone = $this->clones();
+		$this->assertCount( 1, $clone );
+
+		get_userdata( $this->author )->add_cap( 'publish_posts', false );
+		wp_set_current_user( 0 ); // so the next visit loads the user again with the new capability
+		$result = $this->visit( $url, $this->author );
+
+		$this->assertStringContainsString( 'This preview link is not valid', $result );
+		$this->assertStringNotContainsString( 'PROPOSED-MARK', $result );
+	}
+
+	public function test_a_publisher_still_previews_a_new_page_and_an_existing_page_still_needs_only_edit_post(): void {
+		$page = $this->page();
+		$edit = $this->update_proposal( $page );
+		$new  = $this->create_proposal( 'post' );
+
+		wp_set_current_user( $this->author ); // authors publish posts
+		$this->assertIsString( ( new Preview() )->create_clone( $new ) );
+		wp_set_current_user( $this->editor );
+		$this->assertIsString( ( new Preview() )->launch( $edit ) );
+	}
+
+	/* ---------- R1-001/R1-002: proposal markup is already sanitised by the pipeline ---------- */
+
+	/** @return array<int,array<string,mixed>> */
+	private static function tree_with( string $html, array $extra = array() ): array {
+		$text = array( 'name' => 'divi/text', 'attrs' => array( 'content' => array( 'innerContent' => array( 'desktop' => array( 'value' => $html ) ) ) ) + $extra );
+		return array( array( 'name' => 'divi/section', 'children' => array( array( 'name' => 'divi/row', 'children' => array( array( 'name' => 'divi/column', 'children' => array( $text ) ) ) ) ) ) );
+	}
+
+	/** @group divi */
+	public function test_active_content_is_removed_by_the_pipeline_and_neither_preview_nor_clone_renders_it(): void {
+		$payload = '<p>SAFE-TEXT</p><script>window.PWNED_1=1</script><img src="x" onerror="PWNED_2()"><a href="javascript:PWNED_3()">go</a>';
+		$page    = $this->page();
+		wp_set_current_user( $this->ai );
+		$this->assertFalse( current_user_can( 'unfiltered_html' ), 'the AI user has no unfiltered_html' );
+
+		$prepared = ( new ContentPipeline() )->prepare( self::tree_with( $payload ) );
+
+		$this->assertNotWPError( $prepared );
+		foreach ( array( '<script', 'onerror', 'javascript:', 'PWNED_2' ) as $needle ) {
+			$this->assertStringNotContainsString( $needle, $prepared->markup, $needle );
+		}
+		$this->assertStringContainsString( 'SAFE-TEXT', $prepared->markup );
+
+		$update = $this->proposal( array( 'operation' => 'update', 'target' => $page, 'prepared' => $prepared ) );
+		$create = $this->proposal( array( 'operation' => 'create', 'type' => 'page', 'title' => 'N', 'status' => 'draft', 'prepared' => $prepared ) );
+		$this->assertSame( $prepared->markup, ( new Proposals() )->find( $update )->post_content, 'stored byte for byte' );
+
+		$html = $this->full_page( $this->url_for( $update, $this->editor ), $this->editor );
+		wp_set_current_user( $this->editor );
+		$clone_url = ( new Preview() )->create_clone( $create );
+		$this->assertSame( $prepared->markup, $this->clones()[0]->post_content, 'cloned byte for byte' );
+		$clone_html = $this->full_page( $clone_url, $this->editor );
+
+		foreach ( array( 'preview' => $html, 'clone' => $clone_html ) as $name => $output ) {
+			$this->assertStringContainsString( 'SAFE-TEXT', $output, $name );
+			foreach ( array( '<script>window.PWNED_1', 'onerror="PWNED_2', 'PWNED_2()', 'javascript:PWNED_3' ) as $needle ) {
+				$this->assertStringNotContainsString( $needle, $output, $name . ': ' . $needle );
+			}
+		}
+	}
+
+	/** @group divi */
+	public function test_an_unsafe_url_is_refused_by_the_pipeline_so_no_proposal_can_carry_it(): void {
+		wp_set_current_user( $this->ai );
+		$tree = self::tree_with( '<p>x</p>', array( 'link' => array( 'innerContent' => array( 'desktop' => array( 'value' => array( 'url' => 'javascript:PWNED_4()' ) ) ) ) ) );
+
+		$result = ( new ContentPipeline() )->prepare( $tree );
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'nexoforge_unsafe_url', $result->get_error_code() );
+	}
+
+	/* ---------- R3-003: a consumed new-page preview link ends in an explanation, not a bare 404 ---------- */
+
+	/** @return array{die:?string,404:bool} */
+	private function revisit( string $url, int $user, ?Preview $preview = null ): array {
+		wp_set_current_user( $user );
+		$this->go_to( $url );
+		$is_404 = is_404();
+		try {
+			( $preview ?? new Preview() )->handle_closed();
+			return array( 'die' => null, '404' => $is_404 );
+		} catch ( \WPDieException $e ) {
+			return array( 'die' => $e->getMessage(), '404' => $is_404 );
+		}
+	}
+
+	private function consumed_url( int $id, int $user ): string {
+		wp_set_current_user( $user );
+		$url = ( new Preview() )->create_clone( $id );
+		$this->assertStringContainsString( 'PROPOSED-MARK', $this->visit( $url, $user ) );
+		Preview::discard_served();
+		$this->assertSame( array(), $this->clones() );
+		return $url;
+	}
+
+	public function test_revisiting_a_consumed_preview_link_explains_it_and_links_back_to_the_shared_link(): void {
+		$id  = $this->create_proposal();
+		$url = $this->consumed_url( $id, $this->editor );
+
+		$seen = array();
+		$view = $this->revisit( $url, $this->editor, new Preview( static function ( string $n, ?string $v ) use ( &$seen ): void {
+			$seen[ $n ] = $v;
+		} ) );
+
+		$this->assertTrue( $view['404'], 'the premise: the clone is gone' );
+		$this->assertNotNull( $view['die'], 'a page, not a bare 404' );
+		$this->assertStringContainsString( 'This preview was closed', $view['die'] );
+		$this->assertStringContainsString( 'href="' . esc_url( (string) Preview::open_url( $id ) ) . '"', $view['die'] );
+		$this->assertStringNotContainsString( 'PROPOSED-MARK', $view['die'] );
+		$this->assertStringContainsString( 'no-store', $seen['Cache-Control'] );
+		$this->assertSame( 'noindex, nofollow', $seen['X-Robots-Tag'] );
+		$this->assertSame( 'DENY', $seen['X-Frame-Options'] );
+		$this->assertSame( array(), $this->clones(), 'revisiting creates nothing' );
+	}
+
+	public function test_a_closed_proposal_explains_without_a_link_and_strangers_still_get_the_plain_404(): void {
+		$id  = $this->create_proposal();
+		$url = $this->consumed_url( $id, $this->editor );
+
+		$stranger = $this->revisit( $url, $this->editor2 ); // the nonce is the first editor's
+		$this->assertSame( array( null, true ), array( $stranger['die'], $stranger['404'] ) );
+		$anonymous = $this->revisit( $url, 0 );
+		$this->assertSame( array( null, true ), array( $anonymous['die'], $anonymous['404'] ) );
+
+		( new Proposals() )->set_status( $id, Proposals::APPROVED );
+		$closed = $this->revisit( $url, $this->editor );
+		$this->assertStringContainsString( 'This preview was closed', (string) $closed['die'] );
+		$this->assertStringNotContainsString( 'admin-post.php', (string) $closed['die'] );
+	}
+
+	public function test_a_missing_page_without_a_preview_request_is_untouched_by_the_closed_page(): void {
+		$result = $this->revisit( home_url( '/?page_id=999999' ), $this->editor );
+
+		$this->assertSame( array( null, true ), array( $result['die'], $result['404'] ) );
+	}
+
+	public function test_the_clone_is_still_deleted_after_its_single_use(): void {
+		$id = $this->create_proposal();
+		$this->consumed_url( $id, $this->editor );
+
+		$this->assertSame( array(), $this->clones() );
+	}
+
+	/* ---------- R3-004: every refusal path ends there, even when die or redirect return ---------- */
+
+	/** @var list<string> */
+	private array $died = array();
+
+	/** A wp_die handler that returns instead of exiting, like a plugin's or a request that survives. */
+	private function returning_die(): void {
+		$this->died = array();
+		add_filter( 'wp_die_handler', fn() => function ( $message ) {
+			$this->died[] = (string) $message;
+		}, 99 );
+	}
+
+	/** Like open() but with handlers that return. @return array<string,mixed> */
+	private function open_surviving( int $proposal, int $user, bool $post, ?string $nonce, bool $veto_redirect = false ): array {
+		wp_set_current_user( $user );
+		$_GET  = $post ? array() : array( 'action' => Preview::ACTION, 'proposal' => (string) $proposal );
+		$_POST = $post ? array( 'action' => Preview::ACTION, 'proposal' => (string) $proposal ) + ( null === $nonce ? array() : array( '_wpnonce' => $nonce ) ) : array();
+		$_SERVER['REQUEST_METHOD'] = $post ? 'POST' : 'GET';
+		$redirects = array();
+		add_filter( 'wp_redirect', static function ( $location ) use ( &$redirects, $veto_redirect ) {
+			$redirects[] = $location;
+			if ( $veto_redirect ) {
+				return false;
+			}
+			throw new PreviewRedirect( $location );
+		} );
+		$this->returning_die();
+		try {
+			( new Preview() )->handle_open();
+		} catch ( PreviewRedirect $e ) {
+			$redirects[] = 'thrown';
+		} finally {
+			remove_all_filters( 'wp_redirect' );
+		}
+		return array( 'died' => $this->died, 'redirects' => $redirects );
+	}
+
+	public function test_a_refusal_that_returns_never_falls_through_to_creating_a_clone(): void {
+		$id = $this->create_proposal();
+		wp_set_current_user( $this->editor );
+		$valid = wp_create_nonce( 'nexoforge_open_' . $id );
+		$bad   = array( 'missing' => null, 'garbage' => 'abc1234567' );
+
+		foreach ( $bad as $name => $nonce ) {
+			$result = $this->open_surviving( $id, $this->editor, true, $nonce );
+			$this->assertCount( 1, $result['died'], $name );
+			$this->assertStringContainsString( 'This confirmation has expired', $result['died'][0], $name );
+			$this->assertSame( array(), $result['redirects'], $name );
+			$this->assertSame( array(), $this->clones(), $name );
+		}
+		$unauthorised = $this->open_surviving( $id, $this->author, true, wp_create_nonce( 'nexoforge_open_' . $id ) );
+		$this->assertCount( 1, $unauthorised['died'] );
+		$this->assertSame( array(), $unauthorised['redirects'] );
+		$this->assertSame( array(), $this->clones() );
+		$missing = $this->open_surviving( 999999, $this->editor, false, null );
+		$this->assertCount( 1, $missing['died'] );
+		$this->assertSame( array(), $missing['redirects'] );
+		$this->assertNotSame( '', $valid );
+	}
+
+	public function test_a_vetoed_redirect_ends_in_a_refusal_and_not_in_a_blank_response(): void {
+		$page = $this->page();
+		$id   = $this->update_proposal( $page );
+
+		$result = $this->open_surviving( $id, $this->editor, false, null, true );
+
+		$this->assertCount( 1, $result['redirects'] );
+		$this->assertCount( 1, $result['died'], 'a refusal is shown' );
+		$this->assertStringContainsString( 'could not be opened', $result['died'][0] );
+	}
+
+	public function test_a_vetoed_redirect_after_the_clone_is_made_leaves_no_clone_behind(): void {
+		$id = $this->create_proposal();
+		wp_set_current_user( $this->editor );
+
+		$result = $this->open_surviving( $id, $this->editor, true, wp_create_nonce( 'nexoforge_open_' . $id ), true );
+
+		$this->assertCount( 1, $result['died'] );
+		$this->assertStringContainsString( 'could not be opened', $result['died'][0] );
+		$this->assertSame( array(), $this->clones(), 'the user never got the link, so the clone is not kept' );
+	}
+
+	public function test_the_login_redirect_for_a_visitor_ends_there(): void {
+		$id = $this->create_proposal();
+		$this->returning_die();
+		$_GET = array( 'action' => Preview::ACTION, 'proposal' => (string) $id );
+		wp_set_current_user( 0 );
+		add_filter( 'wp_redirect', static function () {
+			throw new PreviewRedirect( 'login' );
+		} );
+
+		try {
+			( new Preview() )->handle_open();
+			$this->fail( 'auth_redirect must end the request' );
+		} catch ( PreviewRedirect $e ) {
+			$this->assertSame( array(), $this->clones() );
+		}
+	}
+
+	/* ---------- R3-001: the response headers of the pages we answer ---------- */
+
+	/** @return array{seen:array<string,?string>,core:array<string,mixed>,html:string} */
+	private function die_headers( callable $run ): array {
+		$seen = array();
+		$core = array();
+		// What core's own wp_die handler would send through nocache_headers(), and what another plugin could make of it.
+		add_filter( 'nocache_headers', static fn( $h ) => array( 'Cache-Control' => 'public, max-age=600' ) + (array) $h, 5 );
+		add_filter( 'wp_die_handler', static function () use ( &$core ) {
+			return static function ( $message ) use ( &$core ) {
+				$core = wp_get_nocache_headers();
+				throw new \WPDieException( (string) $message );
+			};
+		}, 99 );
+		try {
+			$run( static function ( string $n, ?string $v ) use ( &$seen ): void {
+				$seen[ $n ] = $v;
+			} );
+		} catch ( \WPDieException $e ) {
+			return array( 'seen' => $seen, 'core' => $core, 'html' => $e->getMessage() );
+		} finally {
+			remove_all_filters( 'nocache_headers' );
+		}
+		$this->fail( 'the page should have ended with wp_die' );
+	}
+
+	public function test_the_confirmation_page_headers_reach_the_response_even_after_core_sends_its_own(): void {
+		$id = $this->create_proposal();
+		$_GET = array( 'action' => Preview::ACTION, 'proposal' => (string) $id );
+		$_SERVER['REQUEST_METHOD'] = 'GET';
+		wp_set_current_user( $this->editor );
+
+		$out = $this->die_headers( static fn( callable $seam ) => ( new Preview( $seam ) )->handle_open() );
+
+		$this->assertStringContainsString( 'View preview', $out['html'] );
+		foreach ( array( 'seen' => $out['seen'], 'core nocache_headers()' => $out['core'] ) as $where => $headers ) {
+			$this->assertStringContainsString( 'no-store', (string) $headers['Cache-Control'], $where );
+			$this->assertSame( 'noindex, nofollow', $headers['X-Robots-Tag'], $where );
+			$this->assertSame( 'DENY', $headers['X-Frame-Options'], $where );
+		}
+	}
+
+	public function test_refusal_pages_carry_the_same_headers(): void {
+		$id = $this->create_proposal();
+		$_GET = array( 'action' => Preview::ACTION, 'proposal' => (string) $id );
+		$_SERVER['REQUEST_METHOD'] = 'GET';
+		wp_set_current_user( $this->author );
+
+		$out = $this->die_headers( static fn( callable $seam ) => ( new Preview( $seam ) )->handle_open() );
+
+		$this->assertStringContainsString( 'not allowed', $out['html'] );
+		$this->assertStringContainsString( 'no-store', (string) $out['core']['Cache-Control'] );
+		$this->assertSame( 'DENY', $out['seen']['X-Frame-Options'] );
+		$this->assertSame( 'noindex, nofollow', $out['seen']['X-Robots-Tag'] );
+	}
 }
