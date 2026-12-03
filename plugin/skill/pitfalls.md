@@ -35,6 +35,7 @@ The validator checks module names, nesting, URL schemes, that `innerContent` is 
 - **A wrong attribute path** (a typo, or a Divi 4 name such as `text_orientation`, `background_color`, `admin_label`) is silently ignored: the page saves and renders without that setting. Use the paths in `modules` / `tree-format` or `get-module-schema`.
 - **A `null` value** inside attrs is now **rejected**; omit the key instead.
 - **A global color id the site does not have** (`gcid-brand-blue`) does not resolve to a real color. Use ids from `get-design-system`.
+- **A bare global color id** (`"color": "gcid-heading-color"`) is not a color: Divi would print `color:gcid-heading-color`, which browsers ignore. Always write the variable syntax `$variable({"type":"color","value":{"name":"gcid-heading-color","settings":{}}})$`. NexoForge rewrites a bare id under a key ending in `color` for you, but nowhere else.
 
 ## Content that is not in the tree is replaced
 

@@ -89,6 +89,47 @@ final class TreeSerializer {
 	}
 
 	/**
+	 * Rewrites a bare global color id ("gcid-heading-color") under a key that ends in "color"
+	 * (color, backgroundColor, borderColor…) into Divi's variable syntax. Divi prints a bare id
+	 * verbatim (`color:gcid-heading-color`), which is invalid CSS the browser ignores; the variable
+	 * syntax renders `var(--gcid-heading-color)`. Anything else is left untouched.
+	 *
+	 * @param array<mixed> $tree
+	 * @return array<mixed>
+	 */
+	public static function global_colors( array $tree ): array {
+		$tree = self::as_list( $tree );
+		foreach ( $tree as &$node ) {
+			if ( isset( $node['attrs'] ) && is_array( $node['attrs'] ) ) {
+				$node['attrs'] = self::global_color_values( $node['attrs'] );
+			}
+			if ( isset( $node['children'] ) && is_array( $node['children'] ) ) {
+				$node['children'] = self::global_colors( $node['children'] );
+			}
+		}
+		return $tree;
+	}
+
+	/**
+	 * @param array<mixed> $values
+	 * @return array<mixed>
+	 */
+	private static function global_color_values( array $values ): array {
+		foreach ( $values as $key => $value ) {
+			if ( is_array( $value ) && ! array_is_list( $value ) ) {
+				$values[ $key ] = self::global_color_values( $value );
+			} elseif ( is_string( $key ) && is_string( $value ) && preg_match( '/color$/i', $key )
+				&& preg_match( '/^gcid-[a-z0-9-]+$/', trim( $value ) ) ) {
+				$values[ $key ] = '$variable(' . wp_json_encode( array(
+					'type'  => 'color',
+					'value' => array( 'name' => trim( $value ), 'settings' => new \stdClass() ),
+				) ) . ')$';
+			}
+		}
+		return $values;
+	}
+
+	/**
 	 * A lone node object becomes a one-item list.
 	 *
 	 * @param array<mixed> $tree

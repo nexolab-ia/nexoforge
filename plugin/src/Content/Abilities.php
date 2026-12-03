@@ -447,7 +447,7 @@ final class Abilities {
 
 		// Block attributes are JSON-escaped, so WordPress's own kses never sees the HTML inside
 		// them; strip it here the way kses would for a user without unfiltered_html.
-		$tree   = TreeSerializer::sanitize( (array) $tree, current_user_can( 'unfiltered_html' ) );
+		$tree   = TreeSerializer::sanitize( TreeSerializer::global_colors( (array) $tree ), current_user_can( 'unfiltered_html' ) );
 		$markup = TreeSerializer::serialize( $tree, $gateway->version() );
 		if ( strlen( $markup ) > TreeValidator::MAX_BYTES ) {
 			return new WP_Error( 'nexoforge_tree_too_large', __( 'The content is larger than 2 MB. Split it into several pages.', 'nexoforge' ) );
