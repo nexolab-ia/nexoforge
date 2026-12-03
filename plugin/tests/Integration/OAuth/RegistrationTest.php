@@ -156,9 +156,13 @@ final class RegistrationTest extends WP_UnitTestCase {
 			'grant client_credentials'  => array( $ok + array( 'grant_types' => array( 'client_credentials' ) ), 'invalid_client_metadata' ),
 			'grant refresh only'        => array( $ok + array( 'grant_types' => array( 'refresh_token' ) ), 'invalid_client_metadata' ),
 			'grant not a string'        => array( $ok + array( 'grant_types' => array( array( 'authorization_code' ) ) ), 'invalid_client_metadata' ),
+			'grant mixed with non-string' => array( $ok + array( 'grant_types' => array( 'authorization_code', array( 'x' ) ) ), 'invalid_client_metadata' ),
+			'grant only non-strings'    => array( $ok + array( 'grant_types' => array( 5, array( 'x' ) ) ), 'invalid_client_metadata' ),
 			'grant empty'               => array( $ok + array( 'grant_types' => array() ), 'invalid_client_metadata' ),
 			'grant string'              => array( $ok + array( 'grant_types' => 'authorization_code' ), 'invalid_client_metadata' ),
 			'response token'            => array( $ok + array( 'response_types' => array( 'token' ) ), 'invalid_client_metadata' ),
+			'response mixed with non-string' => array( $ok + array( 'response_types' => array( 'code', array( 'x' ) ) ), 'invalid_client_metadata' ),
+			'response only non-strings' => array( $ok + array( 'response_types' => array( 5 ) ), 'invalid_client_metadata' ),
 			'response empty'            => array( $ok + array( 'response_types' => array() ), 'invalid_client_metadata' ),
 			'name not string'           => array( $ok + array( 'client_name' => array( 'x' ) ), 'invalid_client_metadata' ),
 		);
@@ -216,6 +220,26 @@ final class RegistrationTest extends WP_UnitTestCase {
 		$this->assertSame( 429, $this->register( $this->metadata() )->get_status() );
 		$_SERVER['REMOTE_ADDR'] = '203.0.113.8';
 		$this->assertSame( 201, $this->register( $this->metadata() )->get_status(), 'a neighbouring IPv4 address has its own budget' );
+	}
+
+	/** S16.2 (B7): an IPv4-mapped IPv6 peer is the same client as its IPv4 address. */
+	public function test_ipv4_mapped_ipv6_addresses_share_the_ipv4_budget(): void {
+		$this->assertSame( Registration::bucket( '203.0.113.7' ), Registration::bucket( '::ffff:203.0.113.7' ) );
+		$this->assertSame( Registration::bucket( '203.0.113.7' ), Registration::bucket( '::FFFF:cb00:7107' ), 'hex notation' );
+		$this->assertNotSame( Registration::bucket( '203.0.113.7' ), Registration::bucket( '::ffff:203.0.113.8' ) );
+
+		for ( $i = 1; $i <= Registration::IP_LIMIT; $i++ ) {
+			$_SERVER['REMOTE_ADDR'] = 0 === $i % 2 ? '203.0.113.7' : '::ffff:203.0.113.7';
+			$this->assertSame( 201, $this->register( $this->metadata() )->get_status(), 'registration ' . $i );
+		}
+		$_SERVER['REMOTE_ADDR'] = '::ffff:203.0.113.7';
+		$this->assertSame( 429, $this->register( $this->metadata() )->get_status(), 'mapped form is out of the shared budget' );
+		$_SERVER['REMOTE_ADDR'] = '203.0.113.7';
+		$this->assertSame( 429, $this->register( $this->metadata() )->get_status(), 'plain IPv4 form too' );
+		$this->assertSame( Registration::IP_LIMIT, $this->count_clients() );
+
+		$_SERVER['REMOTE_ADDR'] = '::ffff:203.0.113.8';
+		$this->assertSame( 201, $this->register( $this->metadata() )->get_status(), 'a different mapped address has its own budget' );
 	}
 
 	public function test_rejected_attempts_count_towards_the_ip_limit(): void {

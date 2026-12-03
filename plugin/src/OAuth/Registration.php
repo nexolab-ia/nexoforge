@@ -11,7 +11,8 @@ use NexoForge\Mcp\Server;
  * Documents (see Cimd); it stays for clients that do not support CIMD yet.
  *
  * Public clients only: `token_endpoint_auth_method` is "none" (the default), grant types are a
- * subset of authorization_code / refresh_token and response types a subset of code. The endpoint
+ * subset of authorization_code / refresh_token and response types a subset of code. Both fields must
+ * be lists of strings (a non-string entry is invalid_client_metadata; Cimd refuses such a document too). The endpoint
  * is unauthenticated by design, so it is rate limited per IPv4 address / IPv6 /64 prefix and the number of registered clients
  * that never got a token is capped (the oldest are evicted to make room, but never one younger than
  * ClientRepository::EVICTION_MIN_AGE or with an outstanding authorization code: when none can be evicted the
