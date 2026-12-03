@@ -133,12 +133,15 @@ final class Schema {
 	}
 
 	/**
-	 * Deletes rows past their expiry. Rotated refresh tokens are kept until their own expiry on
+	 * Deletes rows past their expiry, DCR clients that never got a token in 30 days and CIMD
+	 * clients beyond their cache bound. Rotated refresh tokens are kept until their own expiry on
 	 * purpose: they are what lets us detect reuse of a stolen, already-rotated token.
 	 */
 	public static function purge(): void {
 		global $wpdb;
 		$wpdb->query( $wpdb->prepare( 'DELETE FROM ' . self::tokens_table() . ' WHERE expires_at < %d', time() ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		( new ClientRepository() )->purge_unused_dcr();
+		Cimd::purge();
 	}
 
 	/** Used by uninstall.php. */
@@ -147,6 +150,7 @@ final class Schema {
 		$wpdb->query( 'DROP TABLE IF EXISTS ' . self::tokens_table() ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.SchemaChange
 		$wpdb->query( 'DROP TABLE IF EXISTS ' . self::clients_table() ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.SchemaChange
 		delete_option( self::VERSION_OPTION );
+		delete_option( Cimd::CACHE_OPTION );
 		self::unschedule();
 	}
 }

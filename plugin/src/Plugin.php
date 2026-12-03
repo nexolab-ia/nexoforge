@@ -9,7 +9,9 @@ use NexoForge\Content\Abilities as ContentAbilities;
 use NexoForge\Divi\Abilities;
 use NexoForge\Mcp\Server;
 use NexoForge\OAuth\Authorize;
+use NexoForge\OAuth\Cimd;
 use NexoForge\OAuth\Metadata;
+use NexoForge\OAuth\Registration;
 use NexoForge\OAuth\Schema;
 use NexoForge\OAuth\TokenEndpoint;
 use NexoForge\Skill\Abilities as SkillAbilities;
@@ -49,6 +51,8 @@ final class Plugin {
 		( new Schema() )->register();
 		( new Authorize() )->register();
 		( new TokenEndpoint() )->register();
+		( new Registration() )->register();
+		( new Cimd() )->register();
 		( new Screen() )->register();
 		add_action( 'admin_notices', array( $this, 'render_environment_notice' ) );
 	}

@@ -12,7 +12,7 @@ use NexoForge\Mcp\Server;
  */
 final class TokenEndpoint {
 
-	private const ROUTES = array( '/nexoforge/oauth/token', '/nexoforge/oauth/revoke' );
+	private const ROUTES = array( '/nexoforge/oauth/token', '/nexoforge/oauth/revoke', '/nexoforge/oauth/register' );
 
 	private const VERIFIER_PATTERN = '/^[A-Za-z0-9._~-]{43,128}$/';
 

@@ -10,25 +10,45 @@ namespace NexoForge\OAuth;
  *    stored; the callback fetches/validates the metadata document and returns the Client it
  *    stored with `create( $url, $name, $uris, 'cimd' )` (or the incoming null to refuse).
  *
+ * Stored CIMD clients are re-checked through `REFRESH_FILTER` every time they are read, so the
+ * resolver can serve them from its cache, refresh them or drop them.
+ *
  * `create()` validates what every source must satisfy: non-empty id, at least one redirect URI,
  * each an absolute http(s) URL (or a private-use scheme) without a fragment. It never overwrites.
  */
 final class ClientRepository {
 
 	public const RESOLVE_FILTER = 'nexoforge_oauth_resolve_client';
+	public const REFRESH_FILTER = 'nexoforge_oauth_refresh_client';
+
+	/** DCR clients that never got a token are removed after this long. */
+	public const UNUSED_DCR_TTL = 30 * DAY_IN_SECONDS;
 
 	public function find( string $client_id ): ?Client {
+		$stored = $this->find_stored( $client_id );
+		if ( null !== $stored ) {
+			if ( 'cimd' !== $stored->source ) {
+				return $stored;
+			}
+			$refreshed = apply_filters( self::REFRESH_FILTER, $stored );
+			return $refreshed instanceof Client && $refreshed->client_id === $client_id ? $refreshed : null;
+		}
+		if ( '' === $client_id || strlen( $client_id ) > 190 ) {
+			return null;
+		}
+
+		$resolved = apply_filters( self::RESOLVE_FILTER, null, $client_id );
+		return $resolved instanceof Client && $resolved->client_id === $client_id ? $resolved : null;
+	}
+
+	/** The stored row only: no resolving, no refreshing. */
+	public function find_stored( string $client_id ): ?Client {
 		if ( '' === $client_id || strlen( $client_id ) > 190 ) {
 			return null;
 		}
 		global $wpdb;
 		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . Schema::clients_table() . ' WHERE client_id = %s', $client_id ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-		if ( is_array( $row ) ) {
-			return $this->hydrate( $row );
-		}
-
-		$resolved = apply_filters( self::RESOLVE_FILTER, null, $client_id );
-		return $resolved instanceof Client && $resolved->client_id === $client_id ? $resolved : null;
+		return is_array( $row ) ? $this->hydrate( $row ) : null;
 	}
 
 	/**
@@ -37,19 +57,12 @@ final class ClientRepository {
 	 */
 	public function create( string $client_id, string $name, array $redirect_uris, string $source ) {
 		global $wpdb;
-		if ( '' === $client_id || strlen( $client_id ) > 190 ) {
-			return new \WP_Error( 'nexoforge_oauth_client_id', 'Invalid client_id.' );
-		}
-		if ( array() === $redirect_uris ) {
-			return new \WP_Error( 'nexoforge_oauth_redirect_uris', 'At least one redirect URI is required.' );
-		}
-		foreach ( $redirect_uris as $uri ) {
-			if ( ! is_string( $uri ) || ! self::is_valid_redirect_uri( $uri ) ) {
-				return new \WP_Error( 'nexoforge_oauth_redirect_uris', 'Invalid redirect URI.' );
-			}
+		$invalid = self::validate( $client_id, $redirect_uris );
+		if ( null !== $invalid ) {
+			return $invalid;
 		}
 
-		$name = '' === trim( $name ) ? $client_id : mb_substr( trim( wp_strip_all_tags( $name ) ), 0, 100 );
+		$name = self::clean_name( $name, $client_id );
 		$now  = time();
 		$ok   = $wpdb->query( $wpdb->prepare( // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 			'INSERT IGNORE INTO ' . Schema::clients_table() . ' (client_id, name, redirect_uris, source, created_at) VALUES (%s, %s, %s, %s, %d)',
@@ -63,6 +76,39 @@ final class ClientRepository {
 			return new \WP_Error( 'nexoforge_oauth_client_exists', 'A client with this id already exists.' );
 		}
 		return new Client( $client_id, $name, array_values( $redirect_uris ), substr( $source, 0, 20 ), $now );
+	}
+
+	/**
+	 * Replaces the name and redirect URIs of a stored client (CIMD refresh). Same validation as create().
+	 *
+	 * @param list<string> $redirect_uris
+	 * @return Client|\WP_Error
+	 */
+	public function update( string $client_id, string $name, array $redirect_uris ) {
+		global $wpdb;
+		$invalid = self::validate( $client_id, $redirect_uris );
+		if ( null !== $invalid ) {
+			return $invalid;
+		}
+		$name = self::clean_name( $name, $client_id );
+		$wpdb->update( Schema::clients_table(), array(
+			'name'          => $name,
+			'redirect_uris' => (string) wp_json_encode( array_values( $redirect_uris ), JSON_UNESCAPED_SLASHES ),
+		), array( 'client_id' => $client_id ) );
+		$client = $this->find_stored( $client_id );
+		return $client ?? new \WP_Error( 'nexoforge_oauth_client_missing', 'The client does not exist.' );
+	}
+
+	/** Number of stored clients of `$source` that never got a token. */
+	public function count_unused( string $source ): int {
+		global $wpdb;
+		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . Schema::clients_table() . ' WHERE source = %s AND last_used IS NULL', $source ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+	}
+
+	/** Daily cron: DCR clients that never got a token and are older than UNUSED_DCR_TTL. */
+	public function purge_unused_dcr(): void {
+		global $wpdb;
+		$wpdb->query( $wpdb->prepare( 'DELETE FROM ' . Schema::clients_table() . " WHERE source = 'dcr' AND last_used IS NULL AND created_at < %d", time() - self::UNUSED_DCR_TTL ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 	}
 
 	public function touch( string $client_id ): void {
@@ -105,6 +151,26 @@ final class ClientRepository {
 			return false;
 		}
 		return (bool) preg_match( '/^[a-z][a-z0-9+.-]*$/', $scheme );
+	}
+
+	/** @param list<string> $redirect_uris */
+	private static function validate( string $client_id, array $redirect_uris ): ?\WP_Error {
+		if ( '' === $client_id || strlen( $client_id ) > 190 ) {
+			return new \WP_Error( 'nexoforge_oauth_client_id', 'Invalid client_id.' );
+		}
+		if ( array() === $redirect_uris ) {
+			return new \WP_Error( 'nexoforge_oauth_redirect_uris', 'At least one redirect URI is required.' );
+		}
+		foreach ( $redirect_uris as $uri ) {
+			if ( ! is_string( $uri ) || ! self::is_valid_redirect_uri( $uri ) ) {
+				return new \WP_Error( 'nexoforge_oauth_redirect_uris', 'Invalid redirect URI.' );
+			}
+		}
+		return null;
+	}
+
+	private static function clean_name( string $name, string $fallback ): string {
+		return '' === trim( $name ) ? $fallback : mb_substr( trim( wp_strip_all_tags( $name ) ), 0, 100 );
 	}
 
 	/** @param array<string,mixed> $row */

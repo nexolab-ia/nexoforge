@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-03T12:16:25+00:00\n"
+"POT-Creation-Date: 2026-12-03T12:24:49+00:00\n"
 "Project-Id-Version: NexoForge – AI connector for Divi 5 0.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nexoforge\n"
 "X-Domain: nexoforge\n"
@@ -742,7 +742,7 @@ msgid "This request has expired or is not valid. Go back to the app and start ag
 msgstr ""
 
 #: src/OAuth/Authorize.php:221
-#: src/OAuth/Authorize.php:267
+#: src/OAuth/Authorize.php:274
 msgid "NexoForge sign-in"
 msgstr ""
 
@@ -758,47 +758,57 @@ msgstr ""
 msgid "You are signed in as %1$s. If you approve, you will be sent back to %2$s."
 msgstr ""
 
-#: src/OAuth/Authorize.php:255
-msgid "This app will be able to:"
-msgstr ""
-
-#: src/OAuth/Authorize.php:256
-msgid "Act on this site as the limited “NexoForge AI” user: never as you, and never as an administrator."
-msgstr ""
-
-#: src/OAuth/Authorize.php:257
-msgid "Read your design system and work on pages, posts and Divi projects, and upload images, within what that AI user is allowed to do."
-msgstr ""
-
+#. translators: %s: host of the app's client ID address.
 #: src/OAuth/Authorize.php:258
-msgid "Respect your AI access setting: you can switch it off at any time in NexoForge → AI access."
-msgstr ""
-
-#: src/OAuth/Authorize.php:260
-msgid "Save drafts only: publishing is currently not allowed for the AI user."
-msgstr ""
-
-#: src/OAuth/Authorize.php:261
-msgid "Publish content, unless you require drafts in NexoForge → AI access."
+#, php-format
+msgid "The name and identity of this app come from %s (the address of its client ID), not from this site."
 msgstr ""
 
 #: src/OAuth/Authorize.php:262
-msgid "Only approve if you started this connection from an app you trust."
+msgid "This app will be able to:"
+msgstr ""
+
+#: src/OAuth/Authorize.php:263
+msgid "Act on this site as the limited “NexoForge AI” user: never as you, and never as an administrator."
 msgstr ""
 
 #: src/OAuth/Authorize.php:264
-msgid "Approve"
+msgid "Read your design system and work on pages, posts and Divi projects, and upload images, within what that AI user is allowed to do."
 msgstr ""
 
 #: src/OAuth/Authorize.php:265
+msgid "Respect your AI access setting: you can switch it off at any time in NexoForge → AI access."
+msgstr ""
+
+#: src/OAuth/Authorize.php:267
+msgid "Save drafts only: publishing is currently not allowed for the AI user."
+msgstr ""
+
+#: src/OAuth/Authorize.php:268
+msgid "Publish content, unless you require drafts in NexoForge → AI access."
+msgstr ""
+
+#: src/OAuth/Authorize.php:269
+msgid "Only approve if you started this connection from an app you trust."
+msgstr ""
+
+#: src/OAuth/Authorize.php:271
+msgid "Approve"
+msgstr ""
+
+#: src/OAuth/Authorize.php:272
 msgid "Deny"
+msgstr ""
+
+#: src/OAuth/Registration.php:107
+msgid "Unnamed app"
 msgstr ""
 
 #: src/OAuth/Schema.php:121
 msgid "NexoForge could not create its sign-in (OAuth) database tables, so “Sign in with WordPress” will not work. Check that the database user may create tables; NexoForge will try again on the next page load."
 msgstr ""
 
-#: src/Plugin.php:76
+#: src/Plugin.php:80
 msgid "NexoForge needs the Divi 5 theme (or a child theme of it) to be active."
 msgstr ""
 

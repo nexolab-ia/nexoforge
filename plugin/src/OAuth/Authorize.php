@@ -252,6 +252,13 @@ final class Authorize {
 			$user->user_login,
 			$host
 		) ) . '</p>';
+		if ( 'cimd' === $client->source ) {
+			$html .= '<p>' . esc_html( sprintf(
+				/* translators: %s: host of the app's client ID address. */
+				__( 'The name and identity of this app come from %s (the address of its client ID), not from this site.', 'nexoforge' ),
+				(string) wp_parse_url( $client->client_id, PHP_URL_HOST )
+			) ) . '</p>';
+		}
 		$html .= '<p><strong>' . esc_html__( 'This app will be able to:', 'nexoforge' ) . '</strong></p><ul>';
 		$html .= '<li>' . esc_html__( 'Act on this site as the limited “NexoForge AI” user: never as you, and never as an administrator.', 'nexoforge' ) . '</li>';
 		$html .= '<li>' . esc_html__( 'Read your design system and work on pages, posts and Divi projects, and upload images, within what that AI user is allowed to do.', 'nexoforge' ) . '</li>';

@@ -1,0 +1,493 @@
+<?php
+
+namespace NexoForge\OAuth;
+
+/**
+ * OAuth Client ID Metadata Documents (draft-ietf-oauth-client-id-metadata-document, used by the
+ * MCP authorization spec 2025-11-25): the client_id is an https URL and the document behind it
+ * describes the client. Resolving one makes the server fetch an attacker-chosen URL, so every
+ * step is defensive:
+ *
+ *  - URL: https, host, a path, no fragment / userinfo / dot segments / whitespace; ≤190 chars.
+ *  - Host: IP literals, numeric tricks (decimal/hex/short IPv4), single-label names and
+ *    `localhost` are refused; the name is resolved here (and the answer pinned for the request
+ *    when the default resolver is used) and EVERY address must be public. Loopback, private,
+ *    link-local (incl. 169.254.169.254), CGNAT, multicast, reserved, documentation, NAT64, 6to4,
+ *    Teredo, ULA and IPv4-mapped forms are refused. WordPress' own `wp_safe_remote_get` check
+ *    runs on top. Local development opts out with the `nexoforge_oauth_cimd_allow_private` filter.
+ *  - Request: no redirects, ≤5 s, body capped at MAX_BYTES, HTTP 200 + `application/json` only.
+ *  - Document: `client_id` equal to the URL, `redirect_uris` valid, public client only (no
+ *    secret, `token_endpoint_auth_method` absent or "none", grant/response types ⊆ ours).
+ *  - Rate limit: HOST_LIMIT fetches per host and GLOBAL_LIMIT overall per window; failed fetches count.
+ *
+ * Caching: a resolved client is stored (source `cimd`) and its freshness is kept in the
+ * CACHE_OPTION. `Cache-Control: max-age` is honoured clamped to [5 min, 24 h] (1 h without it).
+ * A stale entry is refetched on use; when the fetch is merely unavailable (transport error, 5xx,
+ * 429, rate limited) the stored copy is used only while it is younger than 24 h, after which the
+ * client is refused. A refetch that returns an invalid or missing document removes the client.
+ *
+ * Test seams: `pre_http_request` (WordPress) and the `nexoforge_oauth_cimd_resolve_host` filter,
+ * which receives (null, host) and returns the list of IP addresses to use instead of DNS.
+ */
+final class Cimd {
+
+	public const MAX_BYTES    = 5120;
+	public const TIMEOUT      = 5;
+	public const MIN_TTL      = 300;
+	public const DEFAULT_TTL  = 3600;
+	public const MAX_TTL      = 86400;
+	public const HOST_LIMIT   = 10;
+	public const HOST_WINDOW  = 600;
+	public const GLOBAL_LIMIT = 60;
+	public const GLOBAL_WINDOW = 600;
+
+	public const CACHE_OPTION         = 'nexoforge_oauth_cimd_cache';
+	public const ALLOW_PRIVATE_FILTER = 'nexoforge_oauth_cimd_allow_private';
+	public const RESOLVE_HOST_FILTER  = 'nexoforge_oauth_cimd_resolve_host';
+
+	private const GRANT_TYPES    = array( 'authorization_code', 'refresh_token' );
+	private const RESPONSE_TYPES = array( 'code' );
+
+	/** Blocked IPv4 ranges (network, prefix length). */
+	private const BLOCKED_V4 = array(
+		array( '0.0.0.0', 8 ),
+		array( '10.0.0.0', 8 ),
+		array( '100.64.0.0', 10 ),
+		array( '127.0.0.0', 8 ),
+		array( '169.254.0.0', 16 ),
+		array( '172.16.0.0', 12 ),
+		array( '192.0.0.0', 24 ),
+		array( '192.0.2.0', 24 ),
+		array( '192.88.99.0', 24 ),
+		array( '192.168.0.0', 16 ),
+		array( '198.18.0.0', 15 ),
+		array( '198.51.100.0', 24 ),
+		array( '203.0.113.0', 24 ),
+		array( '224.0.0.0', 4 ),
+		array( '240.0.0.0', 4 ),
+	);
+
+	/** Blocked IPv6 ranges. IPv4-mapped (::ffff:0:0/96) is handled separately. */
+	private const BLOCKED_V6 = array(
+		array( '::', 96 ),          // unspecified, loopback, IPv4-compatible
+		array( '64:ff9b::', 96 ),   // NAT64
+		array( '64:ff9b:1::', 48 ), // local-use NAT64
+		array( '100::', 64 ),       // discard
+		array( '2001::', 32 ),      // Teredo
+		array( '2001:db8::', 32 ),  // documentation
+		array( '2002::', 16 ),      // 6to4
+		array( 'fc00::', 7 ),       // unique local
+		array( 'fe80::', 10 ),      // link-local
+		array( 'fec0::', 10 ),      // site-local (deprecated)
+		array( 'ff00::', 8 ),       // multicast
+	);
+
+	public function register(): void {
+		add_filter( ClientRepository::RESOLVE_FILTER, array( $this, 'resolve' ), 10, 2 );
+		add_filter( ClientRepository::REFRESH_FILTER, array( $this, 'refresh' ), 10, 1 );
+	}
+
+	// -- Entry points (filters) -------------------------------------------------------------------
+
+	/**
+	 * `nexoforge_oauth_resolve_client`: an unknown client_id. Returns the new Client or the incoming value.
+	 *
+	 * @param mixed $client
+	 * @return mixed
+	 */
+	public function resolve( $client, string $client_id ) {
+		if ( $client instanceof Client || ! str_starts_with( strtolower( $client_id ), 'https://' ) ) {
+			return $client;
+		}
+		if ( null === self::parse_url( $client_id ) ) {
+			return $client;
+		}
+		$result = $this->fetch( $client_id );
+		if ( 'ok' !== $result['status'] ) {
+			return $client;
+		}
+		return $this->store( $client_id, $result, null ) ?? $client;
+	}
+
+	/**
+	 * `nexoforge_oauth_refresh_client`: a stored CIMD client is being read. Serves it from the
+	 * cache, refreshes it, or returns null to refuse it.
+	 *
+	 * @param mixed $client
+	 * @return mixed
+	 */
+	public function refresh( $client ) {
+		if ( ! $client instanceof Client || 'cimd' !== $client->source ) {
+			return $client;
+		}
+		$key   = self::cache_key( $client->client_id );
+		$cache = self::cache();
+		$entry = $cache[ $key ] ?? null;
+		$now   = time();
+		if ( null !== $entry && $now < (int) $entry['fresh_until'] ) {
+			return $client;
+		}
+		$hard_until = null !== $entry ? (int) $entry['hard_until'] : $client->created_at + self::MAX_TTL;
+
+		$result = $this->fetch( $client->client_id );
+		if ( 'ok' === $result['status'] ) {
+			$stored = $this->store( $client->client_id, $result, $client );
+			if ( null !== $stored ) {
+				return $stored;
+			}
+		} elseif ( 'unavailable' === $result['status'] && $now < $hard_until ) {
+			return $client;
+		}
+
+		( new ClientRepository() )->delete( $client->client_id );
+		self::forget( $key );
+		return null;
+	}
+
+	/** Daily cron: drops CIMD clients (and cache entries) that are beyond their hard bound. */
+	public static function purge(): void {
+		global $wpdb;
+		$now   = time();
+		$cache = self::cache();
+		$repo  = new ClientRepository();
+		$rows  = (array) $wpdb->get_results( 'SELECT client_id, created_at FROM ' . Schema::clients_table() . " WHERE source = 'cimd'", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		$alive = array();
+		foreach ( $rows as $row ) {
+			$key        = self::cache_key( (string) $row['client_id'] );
+			$hard_until = isset( $cache[ $key ] ) ? (int) $cache[ $key ]['hard_until'] : (int) $row['created_at'] + self::MAX_TTL;
+			if ( $hard_until < $now ) {
+				$repo->delete( (string) $row['client_id'] );
+			} else {
+				$alive[ $key ] = true;
+			}
+		}
+		self::save_cache( array_intersect_key( $cache, $alive ) );
+	}
+
+	// -- Fetch ------------------------------------------------------------------------------------
+
+	/**
+	 * @return array{status:string,document?:array<string,mixed>,ttl?:int}
+	 *         status: ok | invalid (refuse for good) | unavailable (maybe temporary).
+	 */
+	private function fetch( string $url ): array {
+		$parts = self::parse_url( $url );
+		if ( null === $parts ) {
+			return array( 'status' => 'invalid' );
+		}
+		$host          = $parts['host'];
+		$allow_private = (bool) apply_filters( self::ALLOW_PRIVATE_FILTER, false );
+
+		if ( ! $allow_private && ! self::host_syntax_is_public( $host ) ) {
+			return array( 'status' => 'invalid' );
+		}
+		if ( RateLimiter::hit( 'cimd_host_' . $host, self::HOST_LIMIT, self::HOST_WINDOW ) > 0
+			|| RateLimiter::hit( 'cimd_all', self::GLOBAL_LIMIT, self::GLOBAL_WINDOW ) > 0 ) {
+			return array( 'status' => 'unavailable' );
+		}
+
+		$pin = null;
+		if ( ! $allow_private ) {
+			$ips = apply_filters( self::RESOLVE_HOST_FILTER, null, $host );
+			if ( ! is_array( $ips ) && false !== filter_var( trim( $host, '[]' ), FILTER_VALIDATE_IP ) ) {
+				$ips = array( trim( $host, '[]' ) );
+			}
+			if ( ! is_array( $ips ) ) {
+				$ips = self::dns( $host );
+				$pin = $ips;
+			}
+			if ( array() === $ips ) {
+				return array( 'status' => 'unavailable' );
+			}
+			foreach ( $ips as $ip ) {
+				if ( ! is_string( $ip ) || ! self::is_public_ip( $ip ) ) {
+					return array( 'status' => 'invalid' );
+				}
+			}
+		}
+
+		$args = array(
+			'timeout'             => self::TIMEOUT,
+			'redirection'         => 0,
+			'limit_response_size' => self::MAX_BYTES + 1,
+			'reject_unsafe_urls'  => ! $allow_private,
+			'user-agent'          => 'NexoForge/' . ( defined( 'NEXOFORGE_VERSION' ) ? NEXOFORGE_VERSION : '1' ) . '; OAuth client metadata fetch',
+			'headers'             => array( 'Accept' => 'application/json' ),
+		);
+
+		$pinner = null;
+		if ( null !== $pin && array() !== $pin ) {
+			$port   = $parts['port'];
+			$pinner = static function ( $handle ) use ( $host, $port, $pin ): void {
+				$addresses = array_map( static fn( $ip ) => str_contains( $ip, ':' ) ? '[' . $ip . ']' : $ip, $pin );
+				if ( is_object( $handle ) || is_resource( $handle ) ) {
+					curl_setopt( $handle, CURLOPT_RESOLVE, array( $host . ':' . $port . ':' . implode( ',', $addresses ) ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_setopt
+				}
+			};
+			add_action( 'http_api_curl', $pinner );
+		}
+		try {
+			$response = $allow_private ? wp_remote_get( $url, $args ) : wp_safe_remote_get( $url, $args );
+		} finally {
+			if ( null !== $pinner ) {
+				remove_action( 'http_api_curl', $pinner );
+			}
+		}
+
+		if ( is_wp_error( $response ) ) {
+			return array( 'status' => 'unavailable' );
+		}
+		$code = (int) wp_remote_retrieve_response_code( $response );
+		if ( $code >= 500 || 429 === $code || 408 === $code ) {
+			return array( 'status' => 'unavailable' );
+		}
+		if ( 200 !== $code ) {
+			return array( 'status' => 'invalid' );
+		}
+		$type = strtolower( trim( explode( ';', (string) wp_remote_retrieve_header( $response, 'content-type' ) )[0] ) );
+		$body = (string) wp_remote_retrieve_body( $response );
+		if ( 'application/json' !== $type || strlen( $body ) > self::MAX_BYTES ) {
+			return array( 'status' => 'invalid' );
+		}
+		$document = json_decode( $body, true );
+		if ( ! is_array( $document ) || array() === $document || array_is_list( $document ) ) {
+			return array( 'status' => 'invalid' );
+		}
+		if ( null === self::check_document( $document, $url ) ) {
+			return array( 'status' => 'invalid' );
+		}
+		return array(
+			'status'   => 'ok',
+			'document' => $document,
+			'ttl'      => self::ttl_from_cache_control( (string) wp_remote_retrieve_header( $response, 'cache-control' ) ),
+		);
+	}
+
+	/**
+	 * Name and redirect URIs of a document that follows the rules, or null.
+	 *
+	 * @param array<string,mixed> $d
+	 * @return array{name:string,redirect_uris:list<string>}|null
+	 */
+	private static function check_document( array $d, string $url ): ?array {
+		if ( ( $d['client_id'] ?? null ) !== $url ) {
+			return null;
+		}
+		if ( array_key_exists( 'token_endpoint_auth_method', $d ) && 'none' !== $d['token_endpoint_auth_method'] ) {
+			return null;
+		}
+		if ( array_key_exists( 'client_secret', $d ) || array_key_exists( 'client_secret_expires_at', $d ) ) {
+			return null;
+		}
+		foreach ( array( 'grant_types' => self::GRANT_TYPES, 'response_types' => self::RESPONSE_TYPES ) as $field => $allowed ) {
+			if ( ! array_key_exists( $field, $d ) ) {
+				continue;
+			}
+			if ( ! is_array( $d[ $field ] ) || array() === $d[ $field ] || array_diff( $d[ $field ], $allowed ) ) {
+				return null;
+			}
+		}
+		$uris = $d['redirect_uris'] ?? null;
+		if ( ! is_array( $uris ) || array() === $uris || ! array_is_list( $uris ) || count( $uris ) > 10 || array_filter( $uris, static fn( $u ) => ! is_string( $u ) ) ) {
+			return null;
+		}
+		if ( array_key_exists( 'client_name', $d ) && ! is_string( $d['client_name'] ) ) {
+			return null;
+		}
+		$name = isset( $d['client_name'] ) ? mb_substr( sanitize_text_field( $d['client_name'] ), 0, 100 ) : '';
+		return array( 'name' => $name, 'redirect_uris' => array_values( $uris ) );
+	}
+
+	/**
+	 * Creates or updates the stored client from a fetched document and records its cache entry.
+	 *
+	 * @param array{status:string,document?:array<string,mixed>,ttl?:int} $result
+	 */
+	private function store( string $url, array $result, ?Client $existing ): ?Client {
+		$checked = self::check_document( $result['document'] ?? array(), $url );
+		if ( null === $checked ) {
+			return null;
+		}
+		$name = '' === $checked['name'] ? (string) self::parse_url( $url )['host'] : $checked['name'];
+		$repo = new ClientRepository();
+
+		if ( null === $existing ) {
+			$client = $repo->create( $url, $name, $checked['redirect_uris'], 'cimd' );
+			if ( is_wp_error( $client ) ) {
+				// Someone else stored it between our read and write: serve what is there.
+				$client = $repo->find_stored( $url );
+				if ( null === $client || 'cimd' !== $client->source ) {
+					return null;
+				}
+			}
+		} else {
+			$client = $repo->update( $url, $name, $checked['redirect_uris'] );
+			if ( is_wp_error( $client ) ) {
+				return null;
+			}
+		}
+
+		$now   = time();
+		$cache = self::cache();
+		$cache[ self::cache_key( $url ) ] = array(
+			'fetched_at'  => $now,
+			'fresh_until' => $now + (int) ( $result['ttl'] ?? self::DEFAULT_TTL ),
+			'hard_until'  => $now + self::MAX_TTL,
+		);
+		self::save_cache( $cache );
+		return $client;
+	}
+
+	// -- Cache ------------------------------------------------------------------------------------
+
+	/** Freshness lifetime from a Cache-Control header, clamped to [MIN_TTL, MAX_TTL]. */
+	public static function ttl_from_cache_control( string $header ): int {
+		$ttl = self::DEFAULT_TTL;
+		foreach ( explode( ',', strtolower( $header ) ) as $directive ) {
+			$directive = trim( $directive );
+			if ( 'no-store' === $directive || 'no-cache' === $directive ) {
+				return self::MIN_TTL;
+			}
+			if ( preg_match( '/^max-age\s*=\s*"?(\d{1,10})"?$/', $directive, $m ) ) {
+				$ttl = (int) $m[1];
+			}
+		}
+		return max( self::MIN_TTL, min( self::MAX_TTL, $ttl ) );
+	}
+
+	private static function cache_key( string $url ): string {
+		return md5( $url );
+	}
+
+	/** @return array<string,array{fetched_at:int,fresh_until:int,hard_until:int}> */
+	private static function cache(): array {
+		$cache = get_option( self::CACHE_OPTION, array() );
+		return is_array( $cache ) ? $cache : array();
+	}
+
+	/** @param array<string,mixed> $cache */
+	private static function save_cache( array $cache ): void {
+		if ( array() === $cache ) {
+			delete_option( self::CACHE_OPTION );
+			return;
+		}
+		update_option( self::CACHE_OPTION, $cache, false );
+	}
+
+	private static function forget( string $key ): void {
+		$cache = self::cache();
+		unset( $cache[ $key ] );
+		self::save_cache( $cache );
+	}
+
+	// -- URL and address rules ---------------------------------------------------------------------
+
+	/**
+	 * Validates the client_id URL. Null when it is not an acceptable CIMD URL.
+	 *
+	 * @return array{host:string,port:int,path:string}|null
+	 */
+	public static function parse_url( string $url ): ?array {
+		if ( strlen( $url ) > 190 || preg_match( '/[\x00-\x20\x7f#\\\\]/', $url ) || ! str_starts_with( $url, 'https://' ) ) {
+			return null;
+		}
+		$parts = wp_parse_url( $url );
+		if ( ! is_array( $parts ) || 'https' !== ( $parts['scheme'] ?? '' ) || empty( $parts['host'] ) || isset( $parts['user'] ) || isset( $parts['pass'] ) || isset( $parts['fragment'] ) ) {
+			return null;
+		}
+		// `https://host@evil/` style tricks and empty authorities.
+		$authority = explode( '/', substr( $url, 8 ), 2 )[0];
+		if ( str_contains( $authority, '@' ) ) {
+			return null;
+		}
+		$path = (string) ( $parts['path'] ?? '' );
+		if ( '' === trim( $path, '/' ) ) {
+			return null;
+		}
+		foreach ( explode( '/', $path ) as $segment ) {
+			$decoded = strtolower( str_replace( '%2e', '.', strtolower( $segment ) ) );
+			if ( '.' === $decoded || '..' === $decoded ) {
+				return null;
+			}
+		}
+		return array(
+			'host' => strtolower( rtrim( (string) $parts['host'], '.' ) ),
+			'port' => (int) ( $parts['port'] ?? 443 ),
+			'path' => $path,
+		);
+	}
+
+	/** Host forms that are refused before any DNS: IP literals in private space, numeric tricks, local names. */
+	private static function host_syntax_is_public( string $host ): bool {
+		$bare = trim( $host, '[]' );
+		if ( str_starts_with( $host, '[' ) || false !== filter_var( $bare, FILTER_VALIDATE_IP ) ) {
+			return self::is_public_ip( $bare );
+		}
+		// 2130706433, 0x7f000001, 127.1, 0177.0.0.1: resolvers turn these into IPv4 addresses.
+		$numeric = true;
+		foreach ( explode( '.', $host ) as $label ) {
+			$numeric = $numeric && (bool) preg_match( '/^(0x[0-9a-f]*|[0-9]+)$/', $label );
+		}
+		if ( $numeric ) {
+			return false;
+		}
+		if ( ! str_contains( $host, '.' ) || 'localhost' === $host || str_ends_with( $host, '.localhost' ) ) {
+			return false;
+		}
+		return true;
+	}
+
+	/** @return list<string> */
+	private static function dns( string $host ): array {
+		$ips = array();
+		$records = function_exists( 'dns_get_record' ) ? @dns_get_record( $host, DNS_A | DNS_AAAA ) : false; // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		foreach ( is_array( $records ) ? $records : array() as $record ) {
+			if ( isset( $record['ip'] ) ) {
+				$ips[] = (string) $record['ip'];
+			} elseif ( isset( $record['ipv6'] ) ) {
+				$ips[] = (string) $record['ipv6'];
+			}
+		}
+		if ( array() === $ips ) {
+			$v4 = @gethostbynamel( $host ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+			$ips = is_array( $v4 ) ? $v4 : array();
+		}
+		return array_values( array_unique( $ips ) );
+	}
+
+	/** True only for a globally routable unicast address. Anything unparsable is not public. */
+	public static function is_public_ip( string $ip ): bool {
+		$bin = @inet_pton( trim( $ip, '[]' ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		if ( false === $bin ) {
+			return false;
+		}
+		if ( 4 === strlen( $bin ) ) {
+			return ! self::in_ranges( $bin, self::BLOCKED_V4 );
+		}
+		// IPv4-mapped: judge the embedded IPv4 address.
+		if ( str_starts_with( $bin, str_repeat( "\0", 10 ) . "\xff\xff" ) ) {
+			return ! self::in_ranges( substr( $bin, 12 ), self::BLOCKED_V4 );
+		}
+		return ! self::in_ranges( $bin, self::BLOCKED_V6 );
+	}
+
+	/** @param list<array{string,int}> $ranges */
+	private static function in_ranges( string $bin, array $ranges ): bool {
+		foreach ( $ranges as list( $network, $bits ) ) {
+			$net   = inet_pton( $network );
+			$bytes = intdiv( $bits, 8 );
+			$rest  = $bits % 8;
+			if ( substr( $bin, 0, $bytes ) !== substr( $net, 0, $bytes ) ) {
+				continue;
+			}
+			if ( 0 === $rest ) {
+				return true;
+			}
+			$mask = ( 0xff << ( 8 - $rest ) ) & 0xff;
+			if ( ( ord( $bin[ $bytes ] ) & $mask ) === ( ord( $net[ $bytes ] ) & $mask ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+}
