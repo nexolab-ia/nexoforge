@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-03T01:51:10+00:00\n"
+"POT-Creation-Date: 2026-12-03T01:58:23+00:00\n"
 "Project-Id-Version: NexoForge – AI connector for Divi 5 0.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nexoforge\n"
 "X-Domain: nexoforge\n"
@@ -29,10 +29,15 @@ msgstr ""
 msgid "NexoLabs"
 msgstr ""
 
-#: nexoforge.php:29
+#: nexoforge.php:32
 msgid "NexoForge is missing its dependencies. Reinstall the plugin from a release package."
 msgstr ""
 
-#: src/Plugin.php:44
+#: src/Access/AiUser.php:50
+#: src/Access/Role.php:55
+msgid "NexoForge AI"
+msgstr ""
+
+#: src/Plugin.php:56
 msgid "NexoForge needs the Divi 5 theme (or a child theme of it) to be active."
 msgstr ""

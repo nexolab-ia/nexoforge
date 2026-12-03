@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: \n"
 "Last-Translator: \n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-03T01:51:12+00:00\n"
+"PO-Revision-Date: 2026-12-03T01:58:24+00:00\n"
 "POT-Creation-Date: 2026-12-03T01:51:12+00:00\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Project-Id-Version: NexoForge 0.1.0\n"
@@ -28,10 +28,15 @@ msgstr "Conecta tu asistente de IA (MCP) a tu sitio Divi 5: lee tu sistema de di
 msgid "NexoLabs"
 msgstr "NexoLabs"
 
-#: nexoforge.php:29
+#: nexoforge.php:32
 msgid "NexoForge is missing its dependencies. Reinstall the plugin from a release package."
 msgstr "A NexoForge le faltan dependencias. Reinstala el plugin desde un paquete de versión."
 
-#: src/Plugin.php:44
+#: src/Access/AiUser.php:50
+#: src/Access/Role.php:55
+msgid "NexoForge AI"
+msgstr "NexoForge IA"
+
+#: src/Plugin.php:56
 msgid "NexoForge needs the Divi 5 theme (or a child theme of it) to be active."
 msgstr "NexoForge necesita que el tema Divi 5 (o un tema hijo de Divi 5) esté activo."

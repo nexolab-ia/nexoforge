@@ -2,6 +2,9 @@
 
 namespace NexoForge;
 
+use NexoForge\Access\AiUser;
+use NexoForge\Access\Role;
+
 /**
  * Plugin entry point: wires hooks for every NexoForge component.
  */
@@ -25,7 +28,16 @@ final class Plugin {
 		$this->booted = true;
 
 		add_action( 'init', array( $this, 'load_textdomain' ) );
+		add_action( 'init', array( $this, 'register_access' ) );
+		( new AiUser() )->register();
 		add_action( 'admin_notices', array( $this, 'render_environment_notice' ) );
+	}
+
+	/**
+	 * Registers (or repairs) the AI role.
+	 */
+	public function register_access(): void {
+		( new Role() )->ensure();
 	}
 
 	public function load_textdomain(): void {
