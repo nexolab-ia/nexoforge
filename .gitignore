@@ -1,0 +1,7 @@
+.DS_Store
+.atl/
+/plugin/vendor/
+/plugin/node_modules/
+*.zip
+.env
+.phpunit.result.cache

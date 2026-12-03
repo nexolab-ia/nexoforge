@@ -1,0 +1,46 @@
+# NexoForge MVP — WordPress plugin (MCP connector + design system for Divi 5)
+
+Objective: own implementation of an AI/MCP connector plugin for Divi 5 (free core, Pro add-on later). Branch: `feat/nexoforge-mvp`. Delivery: `ask-on-risk`.
+Test runner: PHPUnit inside the local Docker (OrbStack) stack; exact command recorded in T3.
+
+## Specs
+
+- S1 — Product: "quiero desarrollar un proyecto como plugin de WordPress pero que funcione con Divi" … "quiero crear mi propia versión llamada NexoForge". Reference product (features only, no code reuse): https://wordpress.org/plugins/wiplink-mcp-for-divi-5/
+- S2 — Approach: "1. Implementación propia". No fork, no copied code or assets, no "Wiplink"/"Divi Connect" naming. "Divi" only used descriptively with a non-affiliation notice.
+- S3 — Local environment: "Habría que crear un entorno local con overlap stack y además tengo divi en la carpeta de descargas". Assumption: "overlap stack" = OrbStack (installed, Docker 29.8.2). Divi source: `~/Downloads/Divi.zip` (Divi 5.19.1); the theme zip is never committed.
+- S4 — Scope order: "3Y arranquemos como le indica" → Phase 0 (spike) + Phase 1 (free MVP) first; Pro later.
+- S5 — MVP (free) capabilities, as proposed and accepted:
+  - S5.1 AI connection over MCP authenticated by a per-site connector key that can be regenerated (old key invalid immediately).
+  - S5.2 A dedicated AI WordPress user with a limited role (never administrator) and an "AI access" on/off switch.
+  - S5.3 Read the site design system: global colors, variables (font/color/gradient/number), module presets.
+  - S5.4 Read the Divi module schema of the site.
+  - S5.5 Create, read, update, list and delete Divi 5 pages; output must be valid Divi 5 content.
+  - S5.6 Snapshot of a page before every AI change, and rollback.
+  - S5.7 A built-in Divi 5 skill (instructions for the AI) served through the connector.
+  - S5.8 Minimal admin screen: connector URL, key regeneration, AI access switch.
+  - S5.9 Sign in with WordPress (OAuth) — after S5.1 works.
+- S6 — Differentiators chosen by the user (roadmap, phases 2–4; no MVP task yet): "Español de primera + mercado LATAM", "Modo 'propuesta' con aprobación humana", "Auditoría SEO + accesibilidad + performance", "Modo agencia multi-sitio". MVP impact only: admin UI translatable with Spanish shipped (assumption).
+- S7 — Pro (later, separate add-on): write design system, size scale, Theme Builder, menus/site settings, WooCommerce, Figma import, project memory, multisite.
+
+## Tasks
+
+- T1 — S3 — inline — Docker (OrbStack) stack: WordPress + DB + wp-cli, Divi 5.19.1 installed from the local zip, plugin dir mounted. — pending
+- T2 — S5.3, S5.4, S5.5 — inline — Spike: document Divi 5 storage (page content format, global colors/variables/presets, module schema source) and validate WordPress Abilities API + MCP Adapter availability → `docs/spike-divi5.md`. — pending
+- T3 — S1, S2, S6 — inline — Plugin skeleton: `nexoforge.php`, Composer PSR-4, PHPUnit in container, i18n (es). — pending
+- T4 — S5.2 — inline — AI user, role/capabilities, AI access switch. Risk: item 2. — pending
+- T5 — S5.1 — inline — MCP endpoint + connector key auth. Risk: item 2. — pending
+- T6 — S5.3, S5.4 — inline — Read tools: design system + module schema. — pending
+- T7 — S5.5 — inline — Page tools + Divi 5 content validator. — pending
+- T8 — S5.6 — inline — Snapshots + rollback. — pending
+- T9 — S5.7 — inline — NexoForge Divi 5 skill served via MCP. — pending
+- T10 — S5.8 — inline — Admin screen. — pending
+- T11 — S5.9 — inline — OAuth sign-in. Risk: item 2. — pending
+
+Forecast: ~3,000–4,500 authored lines → multiple slices; boundaries recorded at commits.
+
+## Log
+
+- L1 (2026-12-02) — User request verbatim: "Ahora comenzaremos el proyecto bueno quiero desarrollar un proyecto como plugin de WordPress pero que funcione con Divi y quiero basarme en un proyecto que actualmente se encuentra que tiene características free y a la vez otras características que son profesionales que por eso hay que pagarlos pero quiero crear mi propia versión llamada NexoForge este es el proyecto https://wordpress.org/plugins/wiplink-mcp-for-divi-5/. Analiza primero y muestrame tu propuesta"
+- L2 (2026-12-02) — User decisions verbatim: "1. Implementación propia 2. Habría que crear un entorno local con overlap stack y además tengo divi en la carpeta de descargas 3Y arranquemos como le indica 4Por el momento no tengo algo diferenciador, no sé si tú tienes algo diferenciador que podamos agregarle." Then selected all four proposed differentiators (S6).
+- L3 — Analysis evidence: reference plugin v2.6.2, GPLv2, ~70k PHP lines / 89 files, ~60 `divi_*` MCP tools, OAuth+CIMD, AI user, snapshots, 19-file Divi 5 skill. Environment: OrbStack + Docker available; no host PHP/Composer → everything runs in containers. `~/Downloads/Divi.zip` = Divi 5.19.1.
+- L4 — Next: T1.
