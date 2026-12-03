@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-03T19:12:46+00:00\n"
+"POT-Creation-Date: 2026-12-03T19:20:19+00:00\n"
 "Project-Id-Version: NexoForge – AI connector for Divi 5 0.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nexoforge\n"
 "X-Domain: nexoforge\n"
@@ -1260,57 +1260,77 @@ msgstr ""
 msgid "global variable %s"
 msgstr ""
 
-#: src/Proposals/Preview.php:134
+#: src/Proposals/Preview.php:160
 msgid "Confirm to create the preview."
 msgstr ""
 
-#: src/Proposals/Preview.php:181
-#: src/Proposals/Preview.php:275
+#: src/Proposals/Preview.php:207
+#: src/Proposals/Preview.php:356
 msgid "Proposal preview"
 msgstr ""
 
-#: src/Proposals/Preview.php:232
+#: src/Proposals/Preview.php:259
 msgid "This confirmation has expired. Open the proposal’s link again."
 msgstr ""
 
-#: src/Proposals/Preview.php:276
-#: src/Proposals/Preview.php:297
+#: src/Proposals/Preview.php:277
+msgid "The preview could not be opened. Open the proposal’s link again."
+msgstr ""
+
+#: src/Proposals/Preview.php:298
+msgid "This preview was closed"
+msgstr ""
+
+#: src/Proposals/Preview.php:299
+msgid "The temporary draft that showed this proposal was removed when the preview ended. Nothing was published and nothing on your site changed."
+msgstr ""
+
+#: src/Proposals/Preview.php:301
+msgid "Open the preview again"
+msgstr ""
+
+#: src/Proposals/Preview.php:303
+msgid "Preview closed"
+msgstr ""
+
+#: src/Proposals/Preview.php:357
+#: src/Proposals/Preview.php:373
 msgid "Preview of a new page"
 msgstr ""
 
 #. translators: 1: proposed title, 2: content type (for example Page).
-#: src/Proposals/Preview.php:279
+#: src/Proposals/Preview.php:360
 #, php-format
 msgid "The AI proposes a new page: “%1$s” (%2$s). Nothing is created on your site until you approve it. To see how it would look, a hidden draft is made for you and removed after the preview."
 msgstr ""
 
-#: src/Proposals/Preview.php:287
+#: src/Proposals/Preview.php:368
 msgid "View preview"
 msgstr ""
 
-#: src/Proposals/Preview.php:333
+#: src/Proposals/Preview.php:409
 msgid "This preview link is not valid or has expired. Open the proposal’s link again to get a new one."
 msgstr ""
 
-#: src/Proposals/Preview.php:383
+#: src/Proposals/Preview.php:459
 msgid "This page would be moved to the trash"
 msgstr ""
 
 #. translators: %s: page title.
-#: src/Proposals/Preview.php:386
+#: src/Proposals/Preview.php:462
 #, php-format
 msgid "If this proposal is approved, “%s” is moved to the trash. Nothing was deleted: this is only a preview."
 msgstr ""
 
-#: src/Proposals/Preview.php:389
+#: src/Proposals/Preview.php:465
 msgid "Deletion preview"
 msgstr ""
 
-#: src/Proposals/Preview.php:521
+#: src/Proposals/Preview.php:597
 msgid "You are not allowed to preview this proposal."
 msgstr ""
 
-#: src/Proposals/Preview.php:525
+#: src/Proposals/Preview.php:601
 msgid "There is nothing to preview for this proposal anymore."
 msgstr ""
 

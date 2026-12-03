@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: \n"
 "Last-Translator: \n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-03T19:12:47+00:00\n"
+"PO-Revision-Date: 2026-12-03T19:20:20+00:00\n"
 "POT-Creation-Date: 2026-12-03T01:51:12+00:00\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Project-Id-Version: NexoForge 0.1.0\n"
@@ -1259,57 +1259,77 @@ msgstr "izquierdo"
 msgid "global variable %s"
 msgstr "variable global %s"
 
-#: src/Proposals/Preview.php:134
+#: src/Proposals/Preview.php:160
 msgid "Confirm to create the preview."
 msgstr "Confirmá para crear la vista previa."
 
-#: src/Proposals/Preview.php:181
-#: src/Proposals/Preview.php:275
+#: src/Proposals/Preview.php:207
+#: src/Proposals/Preview.php:356
 msgid "Proposal preview"
 msgstr "Vista previa de la propuesta"
 
-#: src/Proposals/Preview.php:232
+#: src/Proposals/Preview.php:259
 msgid "This confirmation has expired. Open the proposal’s link again."
 msgstr "Esta confirmación expiró. Abrí de nuevo el enlace de la propuesta."
 
-#: src/Proposals/Preview.php:276
-#: src/Proposals/Preview.php:297
+#: src/Proposals/Preview.php:277
+msgid "The preview could not be opened. Open the proposal’s link again."
+msgstr "La vista previa no se pudo abrir. Abrí de nuevo el enlace de la propuesta."
+
+#: src/Proposals/Preview.php:298
+msgid "This preview was closed"
+msgstr "Esta vista previa se cerró"
+
+#: src/Proposals/Preview.php:299
+msgid "The temporary draft that showed this proposal was removed when the preview ended. Nothing was published and nothing on your site changed."
+msgstr "El borrador temporal que mostraba esta propuesta se eliminó al terminar la vista previa. No se publicó nada y nada cambió en tu sitio."
+
+#: src/Proposals/Preview.php:301
+msgid "Open the preview again"
+msgstr "Abrir la vista previa de nuevo"
+
+#: src/Proposals/Preview.php:303
+msgid "Preview closed"
+msgstr "Vista previa cerrada"
+
+#: src/Proposals/Preview.php:357
+#: src/Proposals/Preview.php:373
 msgid "Preview of a new page"
 msgstr "Vista previa de una página nueva"
 
 #. translators: 1: proposed title, 2: content type (for example Page).
-#: src/Proposals/Preview.php:279
+#: src/Proposals/Preview.php:360
 #, php-format
 msgid "The AI proposes a new page: “%1$s” (%2$s). Nothing is created on your site until you approve it. To see how it would look, a hidden draft is made for you and removed after the preview."
 msgstr "La IA propone una página nueva: “%1$s” (%2$s). No se crea nada en tu sitio hasta que la apruebes. Para ver cómo quedaría, se crea un borrador oculto para ti y se elimina después de la vista previa."
 
-#: src/Proposals/Preview.php:287
+#: src/Proposals/Preview.php:368
 msgid "View preview"
 msgstr "Ver vista previa"
 
-#: src/Proposals/Preview.php:333
+#: src/Proposals/Preview.php:409
 msgid "This preview link is not valid or has expired. Open the proposal’s link again to get a new one."
 msgstr "Este enlace de vista previa no es válido o expiró. Abrí de nuevo el enlace de la propuesta para obtener uno nuevo."
 
-#: src/Proposals/Preview.php:383
+#: src/Proposals/Preview.php:459
 msgid "This page would be moved to the trash"
 msgstr "Esta página se movería a la papelera"
 
 #. translators: %s: page title.
-#: src/Proposals/Preview.php:386
+#: src/Proposals/Preview.php:462
 #, php-format
 msgid "If this proposal is approved, “%s” is moved to the trash. Nothing was deleted: this is only a preview."
 msgstr "Si se aprueba esta propuesta, “%s” se mueve a la papelera. No se eliminó nada: esto es solo una vista previa."
 
-#: src/Proposals/Preview.php:389
+#: src/Proposals/Preview.php:465
 msgid "Deletion preview"
 msgstr "Vista previa de la eliminación"
 
-#: src/Proposals/Preview.php:521
+#: src/Proposals/Preview.php:597
 msgid "You are not allowed to preview this proposal."
 msgstr "No tenés permiso para ver la vista previa de esta propuesta."
 
-#: src/Proposals/Preview.php:525
+#: src/Proposals/Preview.php:601
 msgid "There is nothing to preview for this proposal anymore."
 msgstr "Ya no hay nada que previsualizar para esta propuesta."
 
