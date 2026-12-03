@@ -61,4 +61,73 @@ final class TreeSerializerTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'gcid-heading-color', $markup );
 		$this->assertStringContainsString( '$variable(', $markup );
 	}
+
+	private const MIXED = "<!-- wp:divi/placeholder -->\n"
+		. "<!-- wp:paragraph -->\n<p>Hola</p>\n<!-- /wp:paragraph -->\n"
+		. "<!-- wp:divi/section {\"builderVersion\":\"5.19.1\"} -->\n"
+		. "<!-- wp:group {\"className\":\"nota\"} -->\n<div class=\"wp-block-group nota\"><!-- wp:heading -->\n<h2>Titulo</h2>\n<!-- /wp:heading --></div>\n<!-- /wp:group -->\n"
+		. "<!-- /wp:divi/section -->\n"
+		. "<!-- /wp:divi/placeholder -->";
+
+	public function test_non_divi_blocks_are_not_in_the_tree(): void {
+		$tree = TreeSerializer::to_tree( self::MIXED );
+
+		$this->assertSame( '[{"name":"divi\/section","attrs":{},"children":[]}]', wp_json_encode( $tree ) );
+	}
+
+	public function test_non_divi_blocks_are_reported_with_their_full_markup_and_names(): void {
+		$stray = TreeSerializer::stray_html( self::MIXED );
+
+		$this->assertStringContainsString( "<!-- wp:paragraph -->\n<p>Hola</p>\n<!-- /wp:paragraph -->", $stray );
+		$this->assertStringContainsString( '<!-- wp:group {"className":"nota"} -->', $stray );
+		$this->assertStringContainsString( '<!-- wp:heading -->', $stray );
+		$this->assertStringContainsString( '<!-- /wp:group -->', $stray );
+		$this->assertSame( array( 'core/paragraph', 'core/group' ), TreeSerializer::non_divi_blocks( self::MIXED ) );
+	}
+
+	public function test_pure_divi_content_has_no_non_divi_blocks(): void {
+		$markup = TreeSerializer::serialize( array( array( 'name' => 'divi/section', 'children' => array() ) ), '5.19.1' );
+
+		$this->assertSame( array(), TreeSerializer::non_divi_blocks( $markup ) );
+		$this->assertSame( '', TreeSerializer::stray_html( $markup ) );
+	}
+
+	public function test_builder_version_is_dropped_when_current_and_kept_in_place_when_older(): void {
+		$markup = "<!-- wp:divi/placeholder -->\n<!-- wp:divi/section {\"builderVersion\":\"4.27.0\",\"modulePreset\":[\"default\"]} -->\n"
+			. "<!-- wp:divi/row {\"modulePreset\":[\"default\"],\"builderVersion\":\"5.19.1\"} /-->\n<!-- /wp:divi/section -->\n<!-- /wp:divi/placeholder -->";
+
+		$tree = TreeSerializer::to_tree( $markup, '5.19.1' );
+
+		$this->assertSame( '4.27.0', $tree[0]['attrs']['builderVersion'] );
+		$this->assertSame( array( 'builderVersion', 'modulePreset' ), array_keys( $tree[0]['attrs'] ) );
+		$this->assertArrayNotHasKey( 'builderVersion', (array) $tree[0]['children'][0]['attrs'] );
+		$this->assertStringNotContainsString( 'builderVersion', wp_json_encode( TreeSerializer::to_tree( $markup ) ) );
+
+		$back = TreeSerializer::serialize( $tree, '5.19.1' );
+		$this->assertStringContainsString( '<!-- wp:divi/section {"builderVersion":"4.27.0","modulePreset":["default"]} -->', $back );
+		$this->assertStringContainsString( '<!-- wp:divi/row {"modulePreset":["default"],"builderVersion":"5.19.1"} /-->', $back );
+	}
+
+	public function test_new_nodes_are_stamped_with_the_current_version_and_references_are_not(): void {
+		$markup = TreeSerializer::serialize(
+			array(
+				array( 'name' => 'divi/section', 'attrs' => array( 'builderVersion' => 'not a version <script>' ) ),
+				array( 'name' => 'divi/global-layout', 'attrs' => array( 'globalModule' => '3' ) ),
+			),
+			'5.19.1'
+		);
+
+		$this->assertStringContainsString( '<!-- wp:divi/section {"builderVersion":"5.19.1"} /-->', $markup );
+		$this->assertStringContainsString( '<!-- wp:divi/global-layout {"globalModule":"3"} /-->', $markup );
+	}
+
+	public function test_component_references_are_not_resolved_while_reading(): void {
+		$markup = "<!-- wp:divi/placeholder -->\n<!-- wp:divi/global-layout {\"globalModule\":\"99999\",\"blockName\":\"divi/text\",\"localAttrs\":{\"a\":null},\"localAttrOverridePaths\":[]} /-->\n<!-- /wp:divi/placeholder -->";
+
+		$tree = TreeSerializer::to_tree( $markup, '5.19.1' );
+
+		$this->assertSame( 'divi/global-layout', $tree[0]['name'] );
+		$this->assertNull( $tree[0]['attrs']['localAttrs']['a'] );
+		$this->assertSame( $markup, TreeSerializer::serialize( $tree, '5.19.1' ) );
+	}
 }

@@ -12,6 +12,9 @@ final class TreeSerializer {
 
 	public const WRAPPER = 'divi/placeholder';
 
+	/** Component references: Divi writes them without a builderVersion. */
+	public const REFERENCES = array( 'divi/global-layout', 'divi/global-slot' );
+
 	/**
 	 * @param array<mixed> $tree Top-level nodes (a single node object is accepted too).
 	 */
@@ -31,19 +34,38 @@ final class TreeSerializer {
 	}
 
 	/**
-	 * Parses stored post_content into the compact tree (wrapper, whitespace blocks and builderVersion dropped).
+	 * Parses stored post_content into the compact tree (wrapper, whitespace blocks and, normally,
+	 * builderVersion dropped).
+	 *
+	 * A block saved by another Divi version keeps its builderVersion (in place) when
+	 * $current_version is given: Divi decides which migrations a module still needs from it, so
+	 * restamping an old block with the current version on the way back would skip them.
 	 *
 	 * @return list<array<string,mixed>>
 	 */
-	public static function to_tree( string $content ): array {
-		$blocks = parse_blocks( $content );
+	public static function to_tree( string $content, ?string $current_version = null ): array {
+		$blocks = self::parse( $content );
 		foreach ( $blocks as $block ) {
 			if ( self::WRAPPER === $block['blockName'] ) {
 				$blocks = $block['innerBlocks'];
 				break;
 			}
 		}
-		return self::compact( $blocks );
+		return self::compact( $blocks, $current_version );
+	}
+
+	/**
+	 * Parses stored content exactly as written. WordPress's own parser is used on purpose: Divi's
+	 * replaces the parser (block_parser_class) with one that resolves component references
+	 * (`divi/global-layout`) into the module they point to, merges their local attrs and drops a
+	 * reference whose template is missing, so a round trip through it would silently un-link
+	 * components. Divi itself switches back to the core parser when it must keep references
+	 * (Portability::_run_with_core_block_parser).
+	 *
+	 * @return array<int,array<string,mixed>>
+	 */
+	private static function parse( string $content ): array {
+		return ( new \WP_Block_Parser() )->parse( $content );
 	}
 
 	/**
@@ -198,8 +220,43 @@ final class TreeSerializer {
 	 */
 	public static function stray_html( string $content ): string {
 		$found = array();
-		self::collect_stray( parse_blocks( $content ), $found );
+		self::collect_stray( self::parse( $content ), $found );
 		return implode( "\n", $found );
+	}
+
+	/**
+	 * Names of the blocks that are not Divi modules (core/paragraph, core/group…) anywhere in the
+	 * content. They are not part of the tree; stray_html() carries their full markup.
+	 *
+	 * @return list<string>
+	 */
+	public static function non_divi_blocks( string $content ): array {
+		$names = array();
+		self::collect_foreign_names( self::parse( $content ), $names );
+		return array_keys( $names );
+	}
+
+	/**
+	 * @param array<int,array<string,mixed>> $blocks
+	 * @param array<string,true>             $names
+	 */
+	private static function collect_foreign_names( array $blocks, array &$names ): void {
+		foreach ( $blocks as $block ) {
+			if ( self::is_foreign( $block ) ) {
+				$names[ (string) $block['blockName'] ] = true;
+				continue;
+			}
+			self::collect_foreign_names( (array) $block['innerBlocks'], $names );
+		}
+	}
+
+	/**
+	 * A named block that is not a Divi module.
+	 *
+	 * @param array<string,mixed> $block
+	 */
+	private static function is_foreign( array $block ): bool {
+		return null !== $block['blockName'] && ! str_starts_with( (string) $block['blockName'], 'divi/' );
 	}
 
 	/**
@@ -215,6 +272,11 @@ final class TreeSerializer {
 				if ( '' !== trim( (string) $block['innerHTML'] ) ) {
 					$found[] = trim( (string) $block['innerHTML'] );
 				}
+				continue;
+			}
+			if ( self::is_foreign( $block ) ) {
+				// A block that is not a Divi module (core/paragraph…): its whole markup is reported, as written.
+				$found[] = trim( serialize_block( $block ) );
 				continue;
 			}
 			if ( array() === $block['innerBlocks'] ) {
@@ -235,8 +297,18 @@ final class TreeSerializer {
 	 */
 	private static function to_block( array $node, string $builder_version ): array {
 		$attrs                    = (array) ( $node['attrs'] ?? array() );
-		unset( $attrs['builderVersion'] );
-		$attrs['builderVersion']  = $builder_version;
+		$kept                     = $attrs['builderVersion'] ?? null;
+		$keep_as_saved            = is_string( $kept ) && 1 === preg_match( '/^[0-9][0-9A-Za-z.\-]*$/', $kept );
+		if ( $keep_as_saved ) {
+			// A block that came from get-content with an older Divi version: leave it as saved, in place.
+			unset( $kept );
+		} elseif ( in_array( $node['name'], self::REFERENCES, true ) ) {
+			// Component references never carry a builderVersion when Divi writes them.
+			unset( $attrs['builderVersion'] );
+		} else {
+			unset( $attrs['builderVersion'] );
+			$attrs['builderVersion'] = $builder_version;
+		}
 		$children                 = array_map(
 			static fn( array $child ) => self::to_block( $child, $builder_version ),
 			array_values( (array) ( $node['children'] ?? array() ) )
@@ -273,19 +345,21 @@ final class TreeSerializer {
 	 * @param array<int,array<string,mixed>> $blocks
 	 * @return list<array<string,mixed>>
 	 */
-	private static function compact( array $blocks ): array {
+	private static function compact( array $blocks, ?string $current_version ): array {
 		$nodes = array();
 		foreach ( $blocks as $block ) {
-			// Whitespace and any non-block HTML between blocks is not part of the tree.
-			if ( null === $block['blockName'] ) {
+			// Whitespace, non-block HTML and blocks that are not Divi modules are not part of the tree.
+			if ( null === $block['blockName'] || self::is_foreign( $block ) ) {
 				continue;
 			}
 			$attrs = (array) $block['attrs'];
-			unset( $attrs['builderVersion'] );
+			if ( null === $current_version || '' === $current_version || ( $attrs['builderVersion'] ?? null ) === $current_version ) {
+				unset( $attrs['builderVersion'] );
+			}
 			$nodes[] = array(
 				'name'     => $block['blockName'],
 				'attrs'    => array() === $attrs ? new \stdClass() : $attrs,
-				'children' => self::compact( $block['innerBlocks'] ),
+				'children' => self::compact( $block['innerBlocks'], $current_version ),
 			);
 		}
 		return $nodes;

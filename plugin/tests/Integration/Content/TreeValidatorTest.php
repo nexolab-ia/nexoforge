@@ -218,4 +218,52 @@ final class TreeValidatorTest extends WP_UnitTestCase {
 			$errors
 		);
 	}
+
+	/** @group divi */
+	public function test_nulls_are_accepted_only_inside_a_component_snapshot(): void {
+		$reference = array(
+			'name'  => 'divi/global-layout',
+			'attrs' => array(
+				'globalModule'           => '12',
+				'blockName'              => 'divi/text',
+				'localAttrs'             => array( 'module' => array( 'meta' => array( 'adminLabel' => array( 'desktop' => array( 'value' => null ) ) ) ) ),
+				'localAttrOverridePaths' => array(),
+			),
+		);
+		$this->assertSame( array(), $this->validator()->validate( array( self::section( $reference ) ) ) );
+
+		$reference['attrs']['module'] = array( 'meta' => array( 'value' => null ) );
+		$this->assertSame(
+			array( 'tree[0].children[0].children[0].children[0].attrs.module.meta.value: null is not allowed (omit the key)' ),
+			$this->validator()->validate( array( self::section( $reference ) ) )
+		);
+	}
+
+	/** @group divi */
+	public function test_a_bare_inner_content_is_rejected_inside_a_snapshot_too(): void {
+		$reference = array( 'name' => 'divi/global-layout', 'attrs' => array( 'localAttrs' => array( 'content' => array( 'innerContent' => '<p>x</p>' ) ) ) );
+
+		$errors = $this->validator()->validate( array( self::section( $reference ) ) );
+
+		$this->assertCount( 1, $errors );
+		$this->assertStringContainsString( 'attrs.localAttrs.content.innerContent: innerContent must be an object', $errors[0] );
+	}
+
+	/** @group divi */
+	public function test_component_references_fit_anywhere_a_module_could(): void {
+		$component = array( 'name' => 'divi/global-layout', 'attrs' => array( 'globalModule' => '3', 'blockName' => 'divi/section' ) );
+		$row       = array( 'name' => 'divi/global-layout', 'attrs' => array( 'globalModule' => '4', 'blockName' => 'divi/row' ) );
+
+		$tree = array( $component, array( 'name' => 'divi/section', 'children' => array( $row ) ), self::section( $component ) );
+
+		$this->assertSame( array(), $this->validator()->validate( $tree ) );
+	}
+
+	/** @group divi */
+	public function test_other_modules_still_cannot_sit_at_the_top_level(): void {
+		$this->assertSame(
+			array( 'tree[0]: divi/text cannot be at the top level (use divi/section)' ),
+			$this->validator()->validate( array( self::text() ) )
+		);
+	}
 }

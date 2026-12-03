@@ -565,6 +565,17 @@ final class ContentToolsTest extends WP_UnitTestCase {
 	}
 
 	/** @group divi */
+	public function test_get_then_update_with_the_same_tree_keeps_our_own_pages_byte_identical(): void {
+		$id    = $this->create()['id'];
+		$saved = get_post( $id )->post_content;
+		$tree  = $this->tool_ok( 'nexoforge-get-content', array( 'id' => $id ) )['tree'];
+
+		$this->tool_ok( 'nexoforge-update-content', array( 'id' => $id, 'tree' => $tree ) );
+
+		$this->assertSame( $saved, get_post( $id )->post_content );
+	}
+
+	/** @group divi */
 	public function test_valid_tree_still_saves_after_the_trial_render(): void {
 		$id = $this->create()['id'];
 		$this->tool_ok( 'nexoforge-update-content', array( 'id' => $id, 'tree' => self::hero( '<h2>Again</h2>' ) ) );

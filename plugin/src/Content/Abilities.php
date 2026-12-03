@@ -18,6 +18,9 @@ final class Abilities {
 
 	private const STATUSES = array( 'publish', 'draft', 'pending', 'private', 'future' );
 
+	/** @var list<string> Third-party PHP diagnostics ignored by the last trial render. */
+	private array $render_warnings = array();
+
 	public function register(): void {
 		add_action( 'wp_abilities_api_init', array( $this, 'register_abilities' ) );
 	}
@@ -65,7 +68,7 @@ final class Abilities {
 		$this->add(
 			'get-content',
 			__( 'Get content', 'nexoforge' ),
-			__( 'Returns a page, post or project with its Divi 5 content as a compact tree of {name, attrs, children} nodes, ready to edit and send back to update-content. Content that is not Divi 5 (classic editor or Gutenberg) comes back with is_divi5 false, an empty tree and its HTML in legacy_html. HTML that sits between or around Divi blocks and cannot be part of the tree is also returned in legacy_html, with a warnings list, even when is_divi5 is true.', 'nexoforge' ),
+			__( 'Returns a page, post or project with its Divi 5 content as a compact tree of {name, attrs, children} nodes, ready to edit and send back to update-content. Content that is not Divi 5 (classic editor or Gutenberg) comes back with is_divi5 false, an empty tree and its HTML in legacy_html. HTML and non-Divi blocks (for example core/paragraph or core/group) that sit between or around Divi blocks cannot be part of the tree: they are returned in legacy_html (full original block markup), with a warnings list, even when is_divi5 is true.', 'nexoforge' ),
 			array(
 				'type'                 => 'object',
 				'properties'           => array( 'id' => $id ),
@@ -79,7 +82,7 @@ final class Abilities {
 		$this->add(
 			'create-content',
 			__( 'Create content', 'nexoforge' ),
-			__( 'Creates a page, post or Divi project from a content tree and saves it as valid Divi 5 content. Use status "draft" unless the user asked to publish.', 'nexoforge' ),
+			__( 'Creates a page, post or Divi project from a content tree and saves it as valid Divi 5 content. Use status "draft" unless the user asked to publish. If PHP warnings from other plugins appeared while checking the page, the result lists them in warnings (the page is saved anyway).', 'nexoforge' ),
 			array(
 				'type'                 => 'object',
 				'properties'           => array(
@@ -98,7 +101,7 @@ final class Abilities {
 		$this->add(
 			'update-content',
 			__( 'Update content', 'nexoforge' ),
-			__( 'Changes the title, status and/or content tree of a page, post or project. The previous version is saved as a snapshot first, so it can be restored with rollback. A tree replaces the whole content: call get-content first and send the modified tree. Existing non-Divi content (classic editor or Gutenberg) is replaced, not merged: rebuild it in the tree (get-content shows it in legacy_html) and the page is converted to Divi 5. Any legacy_html that should stay on the page must be carried into a text module of the tree, or it is lost (it remains recoverable from the snapshot).', 'nexoforge' ),
+			__( 'Changes the title, status and/or content tree of a page, post or project. The previous version is saved as a snapshot first, so it can be restored with rollback. A tree replaces the whole content: call get-content first and send the modified tree. Existing non-Divi content (classic editor or Gutenberg) is replaced, not merged: rebuild it in the tree (get-content shows it in legacy_html) and the page is converted to Divi 5. Update replaces the whole content and never keeps non-Divi blocks (core/paragraph, core/group…) or loose HTML: any legacy_html that should stay on the page must be carried into a text module of the tree, or it is lost (it remains recoverable from the snapshot). If PHP warnings from other plugins appeared while checking the page, the result lists them in warnings (the page is saved anyway).', 'nexoforge' ),
 			array(
 				'type'                 => 'object',
 				'properties'           => array(
@@ -265,7 +268,7 @@ final class Abilities {
 			'type'     => $post->post_type,
 			'link'     => (string) get_permalink( $post ),
 			'is_divi5' => $is_divi5,
-			'tree'     => $is_divi5 ? TreeSerializer::to_tree( $post->post_content ) : array(),
+			'tree'     => $is_divi5 ? TreeSerializer::to_tree( $post->post_content, ( new Gateway() )->version() ) : array(),
 		);
 		if ( ! $is_divi5 ) {
 			// Classic or Gutenberg content has no Divi tree; update-content with a tree replaces it.
@@ -276,6 +279,14 @@ final class Abilities {
 			if ( '' !== $stray ) {
 				$result['legacy_html'] = $stray;
 				$result['warnings']    = array( __( 'This content has HTML outside the Divi blocks (legacy_html). It is not part of the tree, and update-content replaces the whole content: if it should stay, add it to a text module in the tree.', 'nexoforge' ) );
+				$foreign               = TreeSerializer::non_divi_blocks( $post->post_content );
+				if ( array() !== $foreign ) {
+					$result['warnings'][] = sprintf(
+						/* translators: %s: comma-separated block names such as core/paragraph. */
+						__( 'This content has blocks that are not Divi modules (%s). They are complete in legacy_html, not part of the tree, and are lost if you send the tree to update-content without carrying their content into a text module.', 'nexoforge' ),
+						implode( ', ', $foreign )
+					);
+				}
 			}
 		}
 		return $result;
@@ -299,6 +310,7 @@ final class Abilities {
 		if ( is_wp_error( $markup ) ) {
 			return $markup;
 		}
+		$warnings = $this->render_warnings;
 
 		$id = wp_insert_post(
 			wp_slash(
@@ -316,7 +328,7 @@ final class Abilities {
 		}
 		$this->mark_as_divi5( (int) $id );
 
-		return $this->saved( (int) $id );
+		return $this->saved( (int) $id, $warnings );
 	}
 
 	/**
@@ -335,7 +347,8 @@ final class Abilities {
 			return new WP_Error( 'nexoforge_in_trash', __( 'This content is in the trash. Restore it with rollback (list-snapshots shows the saved versions) before editing it.', 'nexoforge' ) );
 		}
 
-		$changes = array( 'ID' => $post->ID );
+		$changes  = array( 'ID' => $post->ID );
+		$warnings = array();
 		if ( isset( $input['title'] ) ) {
 			$changes['post_title'] = (string) $input['title'];
 		}
@@ -352,6 +365,7 @@ final class Abilities {
 				return $markup;
 			}
 			$changes['post_content'] = $markup;
+			$warnings                = $this->render_warnings;
 		}
 
 		// Everything is validated: now save the previous version, then change it.
@@ -367,7 +381,7 @@ final class Abilities {
 			$this->mark_as_divi5( $post->ID );
 		}
 
-		return $this->saved( $post->ID );
+		return $this->saved( $post->ID, $warnings );
 	}
 
 	/**
@@ -452,65 +466,14 @@ final class Abilities {
 		if ( strlen( $markup ) > TreeValidator::MAX_BYTES ) {
 			return new WP_Error( 'nexoforge_tree_too_large', __( 'The content is larger than 2 MB. Split it into several pages.', 'nexoforge' ) );
 		}
-		$rendered = $this->trial_render( $markup );
-		if ( is_wp_error( $rendered ) ) {
-			return $rendered;
+		$trial  = new TrialRender();
+		$result = $trial->run( $markup );
+		if ( is_wp_error( $result ) ) {
+			return $result;
 		}
+		// Warnings from other plugins' code are not a reason to refuse the save: pass them on.
+		$this->render_warnings = $trial->warnings();
 		return $markup;
-	}
-
-	/**
-	 * Renders the markup once, before anything is saved, so a tree that makes Divi throw is
-	 * refused instead of taking a live page down. Output is discarded; exceptions, errors and
-	 * PHP warnings/notices raised during the render count as failures.
-	 *
-	 * Side effects of rendering (not reversible from here): Divi registers the module styles
-	 * and block assets it generates in in-memory, per-request registries (and may enqueue
-	 * styles/scripts). They live only for this request and are never persisted by the render
-	 * itself, so a rejected tree leaves nothing behind in the database; the MCP request ends
-	 * right after this tool call returns. Output buffering and the error handler are always
-	 * restored in finally.
-	 *
-	 * @return true|WP_Error
-	 */
-	private function trial_render( string $markup ) {
-		$level = ob_get_level();
-		ob_start();
-		$previous = set_error_handler(
-			static function ( int $severity, string $message, string $file = '', int $line = 0 ): bool {
-				if ( ! ( error_reporting() & $severity ) ) {
-					return false;
-				}
-				throw new \ErrorException( $message, 0, $severity, $file, $line ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
-			},
-			E_WARNING | E_NOTICE | E_USER_WARNING | E_USER_NOTICE
-		);
-		$current  = '';
-		$recorder = static function ( $parsed ) use ( &$current ) {
-			$current = (string) ( $parsed['blockName'] ?? '' );
-			return $parsed;
-		};
-		add_filter( 'render_block_data', $recorder, PHP_INT_MAX );
-		try {
-			do_blocks( $markup );
-			return true;
-		} catch ( \Throwable $e ) {
-			// The raw message can hold server paths: log it, never return it.
-			error_log( sprintf( 'NexoForge trial render failed in %s: %s (%s:%d)', '' !== $current ? $current : 'unknown block', $e->getMessage(), $e->getFile(), $e->getLine() ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-			$message = __( 'The page would not render. Check the module attributes against get-module-schema.', 'nexoforge' );
-			if ( '' !== $current ) {
-				/* translators: %s: Divi block name, e.g. divi/text. */
-				$message .= ' ' . sprintf( __( 'Failed block: %s.', 'nexoforge' ), $current );
-			}
-			return new WP_Error( 'nexoforge_render_failed', $message );
-		} finally {
-			remove_filter( 'render_block_data', $recorder, PHP_INT_MAX );
-			restore_error_handler();
-			unset( $previous );
-			while ( ob_get_level() > $level ) {
-				ob_end_clean();
-			}
-		}
 	}
 
 	/**
@@ -535,13 +498,18 @@ final class Abilities {
 	}
 
 	/**
-	 * @return array{id:int,status:string,link:string}
+	 * @param list<string> $warnings
+	 * @return array{id:int,status:string,link:string,warnings?:list<string>}
 	 */
-	private function saved( int $id ): array {
-		return array(
+	private function saved( int $id, array $warnings = array() ): array {
+		$result = array(
 			'id'     => $id,
 			'status' => (string) get_post_status( $id ),
 			'link'   => (string) get_permalink( $id ),
 		);
+		if ( array() !== $warnings ) {
+			$result['warnings'] = $warnings;
+		}
+		return $result;
 	}
 }

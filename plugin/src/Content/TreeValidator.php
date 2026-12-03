@@ -22,6 +22,7 @@ final class TreeValidator {
 
 	private const NODE_KEYS = array( 'name', 'attrs', 'children' );
 
+
 	/** Fixed structural nesting; modules are added by category in allowed_children(). */
 	private const STRUCTURE = array(
 		'divi/section'      => array( 'divi/row' ),
@@ -150,7 +151,9 @@ final class TreeValidator {
 	 * @param string|null $parent null at the top level; '' when the parent is unknown (skip).
 	 */
 	private function check_placement( string $name, ?string $parent, string $path ): void {
-		if ( '' === $parent ) {
+		// Component references: which module they stand for is in their `blockName` attr, so they
+		// can sit wherever that module could (a whole section, a row, a module…) and hold local children.
+		if ( '' === $parent || in_array( $parent, TreeSerializer::REFERENCES, true ) || in_array( $name, TreeSerializer::REFERENCES, true ) ) {
 			return;
 		}
 		if ( null === $parent ) {
@@ -211,19 +214,26 @@ final class TreeValidator {
 	}
 
 	/**
-	 * Rejects values Divi cannot render (null anywhere; an innerContent that is not a breakpoint
+	 * Rejects values Divi cannot render (null; an innerContent that is not a breakpoint
 	 * map, which makes ModuleUtils::has_value throw a TypeError) and script-capable URL schemes.
+	 *
+	 * Null is accepted only inside a component snapshot (`localAttrs`): it is the one place where
+	 * Divi's own save keeps explicit nulls (ModuleUtils::remove_empty_array_attributes strips them
+	 * everywhere else), so a page saved by the Visual Builder carries them and must round-trip.
 	 *
 	 * @param array<mixed> $values
 	 */
-	private function check_values( array $values, string $path ): void {
+	private function check_values( array $values, string $path, bool $snapshot = false ): void {
 		foreach ( $values as $key => $value ) {
 			if ( null === $value ) {
+				if ( $snapshot ) {
+					continue;
+				}
 				$this->errors[] = "{$path}.{$key}: " . __( 'null is not allowed (omit the key)', 'nexoforge' );
 			} elseif ( 'innerContent' === $key && ( ! is_array( $value ) || ( array() !== $value && array_is_list( $value ) ) ) ) {
 				$this->errors[] = "{$path}.{$key}: " . __( 'innerContent must be an object keyed by breakpoint, e.g. {"desktop":{"value":…}}', 'nexoforge' );
 			} elseif ( is_array( $value ) ) {
-				$this->check_values( $value, "{$path}.{$key}" );
+				$this->check_values( $value, "{$path}.{$key}", $snapshot || 'localAttrs' === $key );
 			} elseif ( is_string( $value ) && preg_match( '/^[\s\x00-\x20]*(javascript|vbscript)\s*:/i', $value ) ) {
 				$this->errors[] = "{$path}.{$key}: " . __( 'unsafe URL scheme', 'nexoforge' );
 			}

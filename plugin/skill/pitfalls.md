@@ -20,7 +20,7 @@
 | `…: nested too deeply (the limit is 12 levels)` | Flatten the structure; rows rarely need to nest. |
 | `tree: too many nodes (the limit is 2000)` | Split the content over several pages. |
 | `….innerContent: innerContent must be an object keyed by breakpoint, e.g. {"desktop":{"value":…}}` | A bare value was sent where a breakpoint object belongs. Wrap it: `{"desktop":{"value":"<p>Hi</p>"}}`. |
-| `….<path>: null is not allowed (omit the key)` | Remove the key instead of sending `null`. |
+| `….<path>: null is not allowed (omit the key)` | Remove the key instead of sending `null`. The only exception is inside `localAttrs` of a `divi/global-layout` (a component reference saved by Divi): leave those exactly as `get-content` returned them. |
 | `The page would not render: …` | Before saving, NexoForge renders the page once; Divi failed with the message shown. Nothing was saved. Fix the attribute it points at and resend. |
 | `….<path>: unsafe URL scheme` | A value starts with `javascript:` or `vbscript:`. Use `https://`, `/path`, `#anchor`, `mailto:` or `tel:`. |
 | `The content is larger than 2 MB. Split it into several pages.` | The serialized page is too big. |
@@ -33,13 +33,15 @@ The validator checks module names, nesting, URL schemes, that `innerContent` is 
 
 - **A bare value where a breakpoint object belongs** (`"innerContent": "<p>Hi</p>"` instead of `{"desktop":{"value":"<p>Hi</p>"}}`) is now **rejected** (it used to make Divi fail when the page was displayed). Always wrap values: `.desktop.value`. After creating a page, `nexoforge-get-content` and re-read every attr you wrote.
 - **A wrong attribute path** (a typo, or a Divi 4 name such as `text_orientation`, `background_color`, `admin_label`) is silently ignored: the page saves and renders without that setting. Use the paths in `modules` / `tree-format` or `get-module-schema`.
-- **A `null` value** inside attrs is now **rejected**; omit the key instead.
+- **A `null` value** inside attrs is **rejected**; omit the key instead. Exception: `localAttrs` of a `divi/global-layout` (a reusable component placed on a page in the Visual Builder) may hold the `null`s Divi itself wrote; send that node back unchanged.
 - **A global color id the site does not have** (`gcid-brand-blue`) does not resolve to a real color. Use ids from `get-design-system`.
 - **A bare global color id** (`"color": "gcid-heading-color"`) is not a color: Divi would print `color:gcid-heading-color`, which browsers ignore. Always write the variable syntax `$variable({"type":"color","value":{"name":"gcid-heading-color","settings":{}}})$`. NexoForge rewrites a bare id under a key ending in `color` for you, but nowhere else.
 
 ## Content that is not in the tree is replaced
 
-`update-content` with a `tree` replaces the whole content. HTML outside the Divi blocks is reported by `get-content` as `legacy_html` (plus `warnings`), also on pages with `is_divi5: true`; it is **not** in the `tree` and is lost on update unless you carry it into a `divi/text` module. Check `legacy_html` before every update.
+`update-content` with a `tree` replaces the whole content. HTML outside the Divi blocks is reported by `get-content` as `legacy_html` (plus `warnings`), also on pages with `is_divi5: true`; it is **not** in the `tree` and is lost on update unless you carry it into a `divi/text` module. Blocks that are not Divi modules (`core/paragraph`, `core/group`, `core/image`…) are treated the same way: `get-content` returns their complete original markup in `legacy_html` and names them in a warning, they are never in the `tree`, and `update-content` never keeps them. Check `legacy_html` and `warnings` before every update.
+
+`create-content` and `update-content` may return `warnings`: PHP warnings raised by other plugins while the page was checked. The page **was saved**; mention them to the person, they do not need a retry.
 
 ## HTML is sanitized
 
@@ -52,7 +54,7 @@ HTML in text values (`content.innerContent`, answers, quotes…) is filtered lik
 ## Divi 4 habits that do not apply
 
 - No shortcodes (`[et_pb_section]`), no `<!-- wp:divi/... -->` block comments: send the tree only; NexoForge writes the markup.
-- No `builderVersion` in attrs (it is added for you).
+- No `builderVersion` in attrs for new nodes (it is added for you). `get-content` shows it only on blocks saved by an older Divi; leave it as it is so Divi can still migrate them.
 - No `_builder_version`, `fb_built`, `admin_label` attrs. The admin label is `module.meta.adminLabel.desktop.value`.
 - Do not put a page title inside the tree: the page title is the `title` argument (use a `divi/heading` with `h1` only if the design shows it again).
 
