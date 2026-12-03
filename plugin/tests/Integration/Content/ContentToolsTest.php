@@ -705,13 +705,211 @@ final class ContentToolsTest extends WP_UnitTestCase {
 		return $tree[0]['children'][0]['children'][0]['children'][0]['attrs']['button']['innerContent']['desktop']['value']['linkUrl'];
 	}
 
-	/** @group divi */
-	public function test_dangerous_url_protocols_are_neutralised(): void {
-		foreach ( array( "java\tscript:alert(1)", 'javascript&#58;alert(1)', "jav&#x09;ascript&colon;alert(1)", 'data:text/html;base64,PHNjcmlwdD4=' ) as $url ) {
-			$saved = $this->saved_link( $url );
-			$this->assertDoesNotMatchRegularExpression( '/script\s*(:|&)|^data:|&#|&colon;/i', $saved, $url );
-			$this->assertStringNotContainsString( ':alert', $saved, $url );
+	/** @return list<array<string,string>> */
+	private static function unsafe_values(): array {
+		return array(
+			array( 'linkUrl', 'javascript:alert(1)' ),
+			array( 'linkUrl', "java\tscript:alert(1)" ),
+			array( 'linkUrl', 'javascript&#58;alert(1)' ),
+			array( 'linkUrl', 'jav&#x09;ascript&colon;alert(1)' ),
+			array( 'linkUrl', 'javascript&#0000000000058;alert(1)' ),
+			array( 'linkUrl', 'javascript&#58alert(1)' ),
+			array( 'linkUrl', str_repeat( 'javascript:', 11 ) . 'alert(1)' ),
+			array( 'linkUrl', 'data:text/html;base64,PHNjcmlwdD4=' ),
+			array( 'linkUrl', 'data:algo' ),
+			array( 'linkUrl', 'file:///etc/passwd' ),
+			array( 'srcset', 'https://a.test/a.jpg 1x, java&#9;script:alert(1) 2x' ),
+			array( 'title', "java\tscript:alert(1)" ),
+			array( 'title', 'jav&#x09;ascript&colon;alert(1)' ),
+			array( 'title', 'vbscript:x' ),
+			array( 'title', 'data:text/html,hola' ),
+			array( 'title', 'file:///etc/passwd' ),
+		);
+	}
+
+	/** @param array<string,mixed> $attrs */
+	private function text_tree_with( array $attrs ): array {
+		return array( array( 'name' => 'divi/section', 'children' => array( array( 'name' => 'divi/row', 'children' => array( array( 'name' => 'divi/column', 'children' => array(
+			array( 'name' => 'divi/text', 'attrs' => $attrs ),
+		) ) ) ) ) ) );
+	}
+
+	/** S11.1: the detection API reports path and scheme, never the value; kses markup stays silent. */
+	public function test_unsafe_urls_reports_path_and_scheme_without_the_value(): void {
+		$tree = array( array( 'name' => 'divi/section', 'attrs' => array( 'a' => array( 'b' => array( 'ok', "java\tscript:SECRETVALUE" ) ), 'c' => '<script>x()</script><p>hi</p>' ), 'children' => array(
+			array( 'name' => 'divi/button', 'attrs' => array( 'linkUrl' => 'https://ok.test', 'srcset' => 'data:text/html,SECRETVALUE 1x' ) ),
+		) ) );
+
+		$found = \NexoForge\Content\TreeSerializer::unsafe_urls( $tree );
+
+		$this->assertSame(
+			array(
+				array( 'path' => 'tree[0].attrs.a.b.1', 'scheme' => 'javascript' ),
+				array( 'path' => 'tree[0].children[0].attrs.srcset', 'scheme' => 'data' ),
+			),
+			$found
+		);
+		$this->assertStringNotContainsString( 'SECRETVALUE', (string) wp_json_encode( $found ) );
+	}
+
+	/** Filter and rejection share one detection: unsafe_urls() flags a value exactly when sanitize() changes it. */
+	public function test_unsafe_urls_and_sanitize_agree_on_every_value(): void {
+		$values = array_merge(
+			array_column( self::unsafe_values(), 1 ),
+			array( 'https://a.test', '/x?y=1:2', 'mailto:a@b.c', 'Nota: importante', 'data:algo', 'Data:2024', 'data: algo', 'data:texto sin coma', 'Oferta:50%', '#a:b' )
+		);
+		foreach ( array( 'linkUrl', 'srcset', 'backgroundImage', 'title', 'content', 'whatever' ) as $key ) {
+			foreach ( $values as $value ) {
+				$tree    = array( array( 'name' => 'divi/text', 'attrs' => array( $key => $value ) ) );
+				$changed = \NexoForge\Content\TreeSerializer::sanitize( $tree, false )[0]['attrs'][ $key ] !== $value;
+				$this->assertSame( $changed, array() !== \NexoForge\Content\TreeSerializer::unsafe_urls( $tree ), "$key $value" );
+			}
 		}
+	}
+
+	/** S11.2 */
+	public function test_text_starting_with_data_is_untouched_and_real_data_urls_are_dangerous_under_other_keys(): void {
+		$texts = array( 'data:algo', 'Data:2024', 'data: algo', 'data:texto sin coma', 'DATA:', 'data:a,b', 'data:text/html texto, con coma' );
+		foreach ( array( 'whatever', 'title', 'content' ) as $key ) {
+			foreach ( $texts as $text ) {
+				$tree = array( array( 'name' => 'divi/text', 'attrs' => array( $key => $text ) ) );
+				$this->assertSame( $text, \NexoForge\Content\TreeSerializer::sanitize( $tree, false )[0]['attrs'][ $key ], "$key $text" );
+				$this->assertSame( array(), \NexoForge\Content\TreeSerializer::unsafe_urls( $tree ), "$key $text" );
+			}
+		}
+		$urls = array(
+			'data:text/html,hola',
+			'data:text/html;charset=utf-8,hola',
+			'data:image/svg+xml;base64,PHN2Zz4=',
+			'data:,hola',
+			'data:;base64,AAAA',
+			"da\tta:text/html,x",
+			'data&colon;text/html,x',
+			'data&#58;text/html,x',
+			"data:\ttext/html,x",
+			'data:text/ht&#109;l,x',
+			'data:text' . str_repeat( "\t", 400 ) . '/html,x',
+			'DATA:TEXT/HTML,x',
+			'javascript:data:algo',
+		);
+		foreach ( array( 'whatever', 'title' ) as $key ) {
+			foreach ( $urls as $url ) {
+				$tree = array( array( 'name' => 'divi/text', 'attrs' => array( $key => $url ) ) );
+				$this->assertNotSame( $url, \NexoForge\Content\TreeSerializer::sanitize( $tree, false )[0]['attrs'][ $key ], "$key $url" );
+				$this->assertCount( 1, \NexoForge\Content\TreeSerializer::unsafe_urls( $tree ), "$key $url" );
+			}
+		}
+	}
+
+	public function test_data_prefix_scan_is_linear_for_a_megabyte(): void {
+		foreach ( array( 'data:' . str_repeat( "\t", 1000000 ) . 'algo', 'data:' . str_repeat( 'a', 1000000 ), 'data:text/html' . str_repeat( ';a', 400000 ) ) as $value ) {
+			$start = microtime( true );
+			$out   = \NexoForge\Content\TreeSerializer::sanitize( array( array( 'name' => 'divi/text', 'attrs' => array( 'whatever' => $value ) ) ), false );
+			$this->assertLessThan( 10.0, microtime( true ) - $start );
+			$this->assertSame( $value, $out[0]['attrs']['whatever'] );
+		}
+	}
+
+	/** Under URL keys data: stays refused (S10.2), also when it looks like text. */
+	public function test_data_stays_refused_under_url_keys(): void {
+		foreach ( array( 'linkUrl', 'src', 'srcset', 'backgroundImage' ) as $key ) {
+			foreach ( array( 'data:algo', 'data:text/html,x', 'Data:2024' ) as $value ) {
+				$tree = array( array( 'name' => 'divi/text', 'attrs' => array( $key => $value ) ) );
+				$this->assertSame( array( array( 'path' => "tree[0].attrs.$key", 'scheme' => 'data' ) ), \NexoForge\Content\TreeSerializer::unsafe_urls( $tree ), "$key $value" );
+			}
+		}
+	}
+
+	/** S11.1 @group divi */
+	public function test_update_refuses_unsafe_values_names_each_one_and_changes_nothing(): void {
+		$id    = $this->create()['id'];
+		$saved = get_post( $id )->post_content;
+		foreach ( self::unsafe_values() as list( $key, $value ) ) {
+			$tree  = $this->text_tree_with( array( $key => $value, 'other' => array( $key => array( 'ok', $value ) ) ) );
+			$error = $this->tool_failure( 'nexoforge-update-content', array( 'id' => $id, 'title' => 'Changed', 'tree' => $tree ) );
+
+			$this->assertStringContainsString( "tree[0].children[0].children[0].children[0].attrs.$key: ", $error, "$key $value" );
+			$this->assertStringContainsString( 'tree[0].children[0].children[0].children[0].attrs.other.' . $key . '.1: ', $error, "$key $value" );
+			$this->assertMatchesRegularExpression( '/attrs\.' . $key . ': [a-z\-]+: is not allowed/', $error, "$key $value" );
+			$this->assertStringContainsString( 'Nothing was saved', $error );
+			$this->assertStringNotContainsString( 'alert(1)', $error );
+			$this->assertStringNotContainsString( 'etc/passwd', $error );
+			$this->assertSame( $saved, get_post( $id )->post_content, "$key $value" );
+			$this->assertSame( 'Hero', get_the_title( $id ) );
+			$this->assertSame( 0, $this->snapshots( $id ), "$key $value" );
+		}
+	}
+
+	/** S11.1 @group divi */
+	public function test_reason_names_the_scheme_and_every_offending_value_is_listed_once(): void {
+		$tree  = $this->text_tree_with( array( 'linkUrl' => "java\tscript:alert(1)", 'title' => 'file:///etc/passwd', 'label' => 'Nota: bien' ) );
+		$error = $this->tool_failure( 'nexoforge-create-content', array( 'type' => 'page', 'title' => 'x', 'status' => 'draft', 'tree' => $tree ) );
+
+		$this->assertStringContainsString( '2 values', $error );
+		$this->assertStringContainsString( 'attrs.linkUrl: javascript: is not allowed', $error );
+		$this->assertStringContainsString( 'attrs.title: file: is not allowed', $error );
+		$this->assertStringNotContainsString( 'attrs.label', $error );
+	}
+
+	/** S11.1 @group divi */
+	public function test_create_refuses_unsafe_values_with_a_validation_error_and_stores_nothing(): void {
+		wp_set_current_user( $this->ai_id );
+		$this->assertFalse( user_can( $this->ai_id, 'unfiltered_html' ) );
+		$count = wp_count_posts( 'page' )->draft;
+		foreach ( self::unsafe_values() as list( $key, $value ) ) {
+			$result = ( new \NexoForge\Content\Abilities() )->create_content( array( 'type' => 'page', 'title' => 'x', 'status' => 'draft', 'tree' => $this->text_tree_with( array( $key => $value ) ) ) );
+
+			$this->assertWPError( $result, "$key $value" );
+			$this->assertSame( 'nexoforge_unsafe_url', $result->get_error_code(), "$key $value" );
+		}
+		$this->assertSame( $count, wp_count_posts( 'page' )->draft );
+
+		$via_tool = $this->tool_failure( 'nexoforge-create-content', array( 'type' => 'page', 'title' => 'x', 'status' => 'draft', 'tree' => $this->text_tree_with( array( 'linkUrl' => 'javascript:alert(1)' ) ) ) );
+		$this->assertStringContainsString( 'javascript: is not allowed', $via_tool );
+		$this->assertSame( $count, wp_count_posts( 'page' )->draft );
+	}
+
+	/** S11.1: kses of markup stays silent; safe URLs and text with colons still save. @group divi */
+	public function test_markup_is_still_cleaned_silently_and_safe_values_save(): void {
+		$tree = $this->text_tree_with( array(
+			'content'  => array( 'innerContent' => array( 'desktop' => array( 'value' => '<p onclick="x()">Hola</p><script>alert(1)</script>' ) ) ),
+			'linkUrl'  => 'https://example.com/?a=1',
+			'subtitle' => 'Nota: 10:30',
+		) );
+		$id   = $this->create( array( 'tree' => $tree ) )['id'];
+
+		$text = $this->tool_ok( 'nexoforge-get-content', array( 'id' => $id ) )['tree'][0]['children'][0]['children'][0]['children'][0]['attrs'];
+		$this->assertSame( '<p>Hola</p>alert(1)', $text['content']['innerContent']['desktop']['value'] );
+		$this->assertSame( 'Nota: 10:30', $text['subtitle'] );
+	}
+
+	/** S11.2 through the tools. @group divi */
+	public function test_text_starting_with_data_is_saved_unchanged(): void {
+		$texts = array( 'data:algo', 'Data:2024', 'data: algo', 'data:texto sin coma' );
+		$id    = $this->create()['id'];
+		$this->tool_ok( 'nexoforge-update-content', array( 'id' => $id, 'tree' => $this->text_tree_with( array( 'subtitle' => $texts[0], 'extra' => array_slice( $texts, 1 ) ) ) ) );
+
+		$attrs = $this->tool_ok( 'nexoforge-get-content', array( 'id' => $id ) )['tree'][0]['children'][0]['children'][0]['children'][0]['attrs'];
+		$this->assertSame( $texts[0], $attrs['subtitle'] );
+		$this->assertSame( array_slice( $texts, 1 ), $attrs['extra'] );
+	}
+
+	/** Users with unfiltered_html keep today's behaviour: the protocol filter does not run for them. @group divi */
+	public function test_users_with_unfiltered_html_are_not_filtered(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$this->assertTrue( current_user_can( 'unfiltered_html' ) );
+		$value  = "java\tscript:alert(1)";
+		$result = ( new \NexoForge\Content\Abilities() )->create_content( array( 'type' => 'page', 'title' => 'x', 'status' => 'draft', 'tree' => $this->text_tree_with( array( 'linkUrl' => $value, 'subtitle' => 'data:text/html,x' ) ) ) );
+
+		$this->assertIsArray( $result );
+		$this->assertStringContainsString( 'data:text/html,x', get_post( $result['id'] )->post_content );
+		$this->assertStringContainsString( 'java\\tscript:alert(1)', get_post( $result['id'] )->post_content ); // JSON-escaped tab, untouched.
+
+		// Today's validator rule for a plain leading script scheme still applies to everyone.
+		$plain = ( new \NexoForge\Content\Abilities() )->create_content( array( 'type' => 'page', 'title' => 'x', 'status' => 'draft', 'tree' => $this->text_tree_with( array( 'linkUrl' => 'javascript:alert(1)' ) ) ) );
+		$this->assertWPError( $plain );
+		$this->assertSame( 'nexoforge_invalid_tree', $plain->get_error_code() );
+		$this->assertStringContainsString( 'unsafe URL scheme', $plain->get_error_message() );
 	}
 
 	/** @group divi */

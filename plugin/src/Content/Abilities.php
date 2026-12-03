@@ -82,7 +82,7 @@ final class Abilities {
 		$this->add(
 			'create-content',
 			__( 'Create content', 'nexoforge' ),
-			__( 'Creates a page, post or Divi project from a content tree and saves it as valid Divi 5 content. Use status "draft" unless the user asked to publish. If PHP warnings from other plugins appeared while checking the page, the result lists them in warnings (the page is saved anyway).', 'nexoforge' ),
+			__( 'Creates a page, post or Divi project from a content tree and saves it as valid Divi 5 content. Use status "draft" unless the user asked to publish. If PHP warnings from other plugins appeared while checking the page, the result lists them in warnings (the page is saved anyway). A link or other value with a protocol that is not allowed (javascript:, data:, file:… under URL attributes only http, https, mailto, tel, relative paths and anchors) is refused with an error that lists each path; nothing is saved.', 'nexoforge' ),
 			array(
 				'type'                 => 'object',
 				'properties'           => array(
@@ -101,7 +101,7 @@ final class Abilities {
 		$this->add(
 			'update-content',
 			__( 'Update content', 'nexoforge' ),
-			__( 'Changes the title, status and/or content tree of a page, post or project. The previous version is saved as a snapshot first, so it can be restored with rollback. A tree replaces the whole content: call get-content first and send the modified tree. Existing non-Divi content (classic editor or Gutenberg) is replaced, not merged: rebuild it in the tree (get-content shows it in legacy_html) and the page is converted to Divi 5. Update replaces the whole content and never keeps non-Divi blocks (core/paragraph, core/group…) or loose HTML: any legacy_html that should stay on the page must be carried into a text module of the tree, or it is lost (it remains recoverable from the snapshot). If PHP warnings from other plugins appeared while checking the page, the result lists them in warnings (the page is saved anyway).', 'nexoforge' ),
+			__( 'Changes the title, status and/or content tree of a page, post or project. The previous version is saved as a snapshot first, so it can be restored with rollback. A tree replaces the whole content: call get-content first and send the modified tree. Existing non-Divi content (classic editor or Gutenberg) is replaced, not merged: rebuild it in the tree (get-content shows it in legacy_html) and the page is converted to Divi 5. Update replaces the whole content and never keeps non-Divi blocks (core/paragraph, core/group…) or loose HTML: any legacy_html that should stay on the page must be carried into a text module of the tree, or it is lost (it remains recoverable from the snapshot). If PHP warnings from other plugins appeared while checking the page, the result lists them in warnings (the page is saved anyway). A link or other value with a protocol that is not allowed (javascript:, data:, file:… under URL attributes only http, https, mailto, tel, relative paths and anchors) is refused with an error that lists each path; nothing is saved and no snapshot is taken.', 'nexoforge' ),
 			array(
 				'type'                 => 'object',
 				'properties'           => array(
@@ -447,7 +447,9 @@ final class Abilities {
 		if ( is_wp_error( $validator ) ) {
 			return $validator;
 		}
-		$errors = $validator->validate( $tree, TreeSerializer::layout_references( $stored_content ) );
+		// Without unfiltered_html, unsafe URLs are all reported by unsafe_urls() below (same filter as sanitize()).
+		$filtered = ! current_user_can( 'unfiltered_html' );
+		$errors   = $validator->validate( $tree, TreeSerializer::layout_references( $stored_content ), ! $filtered );
 		if ( array() !== $errors ) {
 			return new WP_Error(
 				'nexoforge_invalid_tree',
@@ -459,9 +461,18 @@ final class Abilities {
 			);
 		}
 
+		// A value the URL protocol filter would change is refused, not silently corrected. Nothing has
+		// been stored or snapshotted yet (callers save only after markup() succeeds).
+		if ( $filtered ) {
+			$unsafe = TreeSerializer::unsafe_urls( (array) $tree );
+			if ( array() !== $unsafe ) {
+				return $this->unsafe_urls_error( $unsafe );
+			}
+		}
+
 		// Block attributes are JSON-escaped, so WordPress's own kses never sees the HTML inside
 		// them; strip it here the way kses would for a user without unfiltered_html.
-		$tree   = TreeSerializer::sanitize( TreeSerializer::global_colors( (array) $tree ), current_user_can( 'unfiltered_html' ) );
+		$tree   = TreeSerializer::sanitize( TreeSerializer::global_colors( (array) $tree ), ! $filtered );
 		// A client-supplied builderVersion survives only when the page being updated already stores it.
 		$markup = TreeSerializer::serialize( $tree, $gateway->version(), TreeSerializer::builder_versions( $stored_content ) );
 		if ( strlen( $markup ) > TreeValidator::MAX_BYTES ) {
@@ -475,6 +486,30 @@ final class Abilities {
 		// Warnings from other plugins' code are not a reason to refuse the save: pass them on.
 		$this->render_warnings = $trial->warnings();
 		return $markup;
+	}
+
+	/**
+	 * @param list<array{path:string,scheme:string}> $unsafe
+	 */
+	private function unsafe_urls_error( array $unsafe ): WP_Error {
+		$lines = array();
+		foreach ( array_slice( $unsafe, 0, 50 ) as $item ) {
+			/* translators: %s: URL scheme such as javascript. */
+			$lines[] = $item['path'] . ': ' . sprintf( __( '%s: is not allowed', 'nexoforge' ), $item['scheme'] );
+		}
+		if ( count( $unsafe ) > 50 ) {
+			/* translators: %d: number of values not listed. */
+			$lines[] = sprintf( __( '…and %d more', 'nexoforge' ), count( $unsafe ) - 50 );
+		}
+		return new WP_Error(
+			'nexoforge_unsafe_url',
+			sprintf(
+				/* translators: %d: number of values. */
+				_n( 'Nothing was saved: %d value has a protocol that is not allowed.', 'Nothing was saved: %d values have a protocol that is not allowed.', count( $unsafe ), 'nexoforge' ),
+				count( $unsafe )
+			) . ' ' . __( 'Under URL attributes (url, linkUrl, src, srcset, href, background image/video…) use http, https, mailto, tel, a /relative/path, #anchor or ?query; in other text values never start a value with javascript:, vbscript:, file:, blob:, filesystem:, view-source: or a data: URL.', 'nexoforge' )
+			. "\n- " . implode( "\n- ", $lines )
+		);
 	}
 
 	/**

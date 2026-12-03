@@ -41,6 +41,9 @@ final class TreeValidator {
 
 	private int $nodes = 0;
 
+	/** Reject a leading javascript:/vbscript: value (off when TreeSerializer::unsafe_urls() reports every unsafe URL instead). */
+	private bool $check_schemes = true;
+
 	/** @var list<string> Layout IDs the post being updated already references (kept as stored). */
 	private array $stored_layouts = array();
 
@@ -73,9 +76,11 @@ final class TreeValidator {
 	 * @param mixed $tree
 	 * @param list<string> $stored_layouts globalModule IDs already in the post's stored content (update only):
 	 *                                     those references round-trip even when the layout is gone or unreadable.
+	 * @param bool $check_schemes false: leave script URLs to TreeSerializer::unsafe_urls() (create/update-content do, for users without unfiltered_html).
 	 * @return list<string> One message per problem (empty when valid).
 	 */
-	public function validate( $tree, array $stored_layouts = array() ): array {
+	public function validate( $tree, array $stored_layouts = array(), bool $check_schemes = true ): array {
+		$this->check_schemes  = $check_schemes;
 		$this->errors         = array();
 		$this->nodes          = 0;
 		$this->stored_layouts = $stored_layouts;
@@ -297,7 +302,7 @@ final class TreeValidator {
 				$this->errors[] = "{$path}.{$key}: " . __( 'innerContent must be an object keyed by breakpoint, e.g. {"desktop":{"value":…}}', 'nexoforge' );
 			} elseif ( is_array( $value ) ) {
 				$this->check_values( $value, "{$path}.{$key}", $snapshot || ( $component && 'localAttrs' === $key ) );
-			} elseif ( is_string( $value ) && preg_match( '/^[\s\x00-\x20]*(javascript|vbscript)\s*:/i', $value ) ) {
+			} elseif ( $this->check_schemes && is_string( $value ) && preg_match( '/^[\s\x00-\x20]*(javascript|vbscript)\s*:/i', $value ) ) {
 				$this->errors[] = "{$path}.{$key}: " . __( 'unsafe URL scheme', 'nexoforge' );
 			}
 		}

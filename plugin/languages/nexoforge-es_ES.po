@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: \n"
 "Last-Translator: \n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-03T15:30:08+00:00\n"
+"PO-Revision-Date: 2026-12-03T16:00:34+00:00\n"
 "POT-Creation-Date: 2026-12-03T01:51:12+00:00\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Project-Id-Version: NexoForge 0.1.0\n"
@@ -518,8 +518,8 @@ msgid "Create content"
 msgstr "Crear contenido"
 
 #: src/Content/Abilities.php:85
-msgid "Creates a page, post or Divi project from a content tree and saves it as valid Divi 5 content. Use status \"draft\" unless the user asked to publish. If PHP warnings from other plugins appeared while checking the page, the result lists them in warnings (the page is saved anyway)."
-msgstr "Crea una página, entrada o proyecto de Divi a partir de un árbol de contenido y lo guarda como contenido válido de Divi 5. Usa el estado \"draft\" salvo que la persona usuaria haya pedido publicar. Si otros plugins lanzaron avisos de PHP mientras se comprobaba la página, el resultado los lista en warnings (la página se guarda igualmente)."
+msgid "Creates a page, post or Divi project from a content tree and saves it as valid Divi 5 content. Use status \"draft\" unless the user asked to publish. If PHP warnings from other plugins appeared while checking the page, the result lists them in warnings (the page is saved anyway). A link or other value with a protocol that is not allowed (javascript:, data:, file:… under URL attributes only http, https, mailto, tel, relative paths and anchors) is refused with an error that lists each path; nothing is saved."
+msgstr "Crea una página, entrada o proyecto de Divi a partir de un árbol de contenido y lo guarda como contenido válido de Divi 5. Usa el estado \"draft\" salvo que la persona usuaria haya pedido publicar. Si otros plugins lanzaron avisos de PHP mientras se comprobaba la página, el resultado los lista en warnings (la página se guarda igualmente). Un enlace u otro valor con un protocolo no permitido (javascript:, data:, file:… en atributos de URL solo http, https, mailto, tel, rutas relativas y anclas) se rechaza con un error que lista cada ruta; no se guarda nada."
 
 #: src/Content/Abilities.php:90
 msgid "Title."
@@ -530,8 +530,8 @@ msgid "Update content"
 msgstr "Actualizar contenido"
 
 #: src/Content/Abilities.php:104
-msgid "Changes the title, status and/or content tree of a page, post or project. The previous version is saved as a snapshot first, so it can be restored with rollback. A tree replaces the whole content: call get-content first and send the modified tree. Existing non-Divi content (classic editor or Gutenberg) is replaced, not merged: rebuild it in the tree (get-content shows it in legacy_html) and the page is converted to Divi 5. Update replaces the whole content and never keeps non-Divi blocks (core/paragraph, core/group…) or loose HTML: any legacy_html that should stay on the page must be carried into a text module of the tree, or it is lost (it remains recoverable from the snapshot). If PHP warnings from other plugins appeared while checking the page, the result lists them in warnings (the page is saved anyway)."
-msgstr "Cambia el título, el estado y/o el árbol de contenido de una página, entrada o proyecto. Antes se guarda la versión anterior como instantánea, así que se puede restaurar con rollback. Un árbol reemplaza todo el contenido: llama primero a get-content y envía el árbol modificado. El contenido existente que no es de Divi (editor clásico o Gutenberg) se reemplaza, no se combina: reconstrúyelo en el árbol (get-content lo muestra en legacy_html) y la página se convierte a Divi 5. La actualización reemplaza todo el contenido y nunca conserva bloques que no son de Divi (core/paragraph, core/group…) ni HTML suelto: todo legacy_html que deba conservarse en la página tiene que pasarse a un módulo de texto del árbol, o se pierde (sigue recuperable desde la instantánea). Si otros plugins lanzaron avisos de PHP mientras se comprobaba la página, el resultado los lista en warnings (la página se guarda igualmente)."
+msgid "Changes the title, status and/or content tree of a page, post or project. The previous version is saved as a snapshot first, so it can be restored with rollback. A tree replaces the whole content: call get-content first and send the modified tree. Existing non-Divi content (classic editor or Gutenberg) is replaced, not merged: rebuild it in the tree (get-content shows it in legacy_html) and the page is converted to Divi 5. Update replaces the whole content and never keeps non-Divi blocks (core/paragraph, core/group…) or loose HTML: any legacy_html that should stay on the page must be carried into a text module of the tree, or it is lost (it remains recoverable from the snapshot). If PHP warnings from other plugins appeared while checking the page, the result lists them in warnings (the page is saved anyway). A link or other value with a protocol that is not allowed (javascript:, data:, file:… under URL attributes only http, https, mailto, tel, relative paths and anchors) is refused with an error that lists each path; nothing is saved and no snapshot is taken."
+msgstr "Cambia el título, el estado y/o el árbol de contenido de una página, entrada o proyecto. Antes se guarda la versión anterior como instantánea, así que se puede restaurar con rollback. Un árbol reemplaza todo el contenido: llama primero a get-content y envía el árbol modificado. El contenido existente que no es de Divi (editor clásico o Gutenberg) se reemplaza, no se combina: reconstrúyelo en el árbol (get-content lo muestra en legacy_html) y la página se convierte a Divi 5. La actualización reemplaza todo el contenido y nunca conserva bloques que no son de Divi (core/paragraph, core/group…) ni HTML suelto: todo legacy_html que deba conservarse en la página tiene que pasarse a un módulo de texto del árbol, o se pierde (sigue recuperable desde la instantánea). Si otros plugins lanzaron avisos de PHP mientras se comprobaba la página, el resultado los lista en warnings (la página se guarda igualmente). Un enlace u otro valor con un protocolo no permitido (javascript:, data:, file:… en atributos de URL solo http, https, mailto, tel, rutas relativas y anclas) se rechaza con un error que lista cada ruta; no se guarda nada y no se toma ninguna instantánea."
 
 #: src/Content/Abilities.php:109
 msgid "New title."
@@ -566,7 +566,7 @@ msgid "Alternative text."
 msgstr "Texto alternativo."
 
 #: src/Content/Abilities.php:149
-#: src/Content/MediaUploader.php:32
+#: src/Content/MediaUploader.php:34
 msgid "You are not allowed to upload files."
 msgstr "No tienes permiso para subir archivos."
 
@@ -619,36 +619,60 @@ msgid "Publishing is not allowed for the AI user on this site: it can only save 
 msgstr "Publicar no está permitido para el usuario de IA en este sitio: solo puede guardar borradores. Usa el estado \"draft\"."
 
 #. translators: %d: number of problems.
-#: src/Content/Abilities.php:456
+#: src/Content/Abilities.php:458
 #, php-format
 msgid "The content tree has %d problem:"
 msgid_plural "The content tree has %d problems:"
 msgstr[0] "El árbol de contenido tiene %d problema:"
 msgstr[1] "El árbol de contenido tiene %d problemas:"
 
-#: src/Content/Abilities.php:468
+#: src/Content/Abilities.php:479
 msgid "The content is larger than 2 MB. Split it into several pages."
 msgstr "El contenido supera los 2 MB. Divídelo en varias páginas."
 
-#: src/Content/MediaUploader.php:36
+#. translators: %s: URL scheme such as javascript.
+#: src/Content/Abilities.php:498
+#, php-format
+msgid "%s: is not allowed"
+msgstr "%s: no está permitido"
+
+#. translators: %d: number of values not listed.
+#: src/Content/Abilities.php:502
+#, php-format
+msgid "…and %d more"
+msgstr "…y %d más"
+
+#. translators: %d: number of values.
+#: src/Content/Abilities.php:508
+#, php-format
+msgid "Nothing was saved: %d value has a protocol that is not allowed."
+msgid_plural "Nothing was saved: %d values have a protocol that is not allowed."
+msgstr[0] "No se guardó nada: %d valor tiene un protocolo no permitido."
+msgstr[1] "No se guardó nada: %d valores tienen un protocolo no permitido."
+
+#: src/Content/Abilities.php:510
+msgid "Under URL attributes (url, linkUrl, src, srcset, href, background image/video…) use http, https, mailto, tel, a /relative/path, #anchor or ?query; in other text values never start a value with javascript:, vbscript:, file:, blob:, filesystem:, view-source: or a data: URL."
+msgstr "En los atributos de URL (url, linkUrl, src, srcset, href, imagen/vídeo de fondo…) usa http, https, mailto, tel, una /ruta/relativa, #ancla o ?consulta; en otros valores de texto nunca empieces un valor con javascript:, vbscript:, file:, blob:, filesystem:, view-source: ni una URL data:."
+
+#: src/Content/MediaUploader.php:38
 msgid "Only http and https URLs are allowed."
 msgstr "Solo se permiten URLs http y https."
 
-#: src/Content/MediaUploader.php:48
+#: src/Content/MediaUploader.php:50
 msgid "That URL belongs to this site and is not a media library item you can use, so it is not downloaded. Use an existing media item (its media library URL) instead."
 msgstr "Esa URL pertenece a este sitio y no es un elemento de la biblioteca de medios que puedas usar, así que no se descarga. Usa en su lugar un elemento de medios existente (su URL de la biblioteca de medios)."
 
 #. translators: %s: error message.
-#: src/Content/MediaUploader.php:68
+#: src/Content/MediaUploader.php:70
 #, php-format
 msgid "The image could not be downloaded: %s"
 msgstr "No se pudo descargar la imagen: %s"
 
-#: src/Content/MediaUploader.php:73
+#: src/Content/MediaUploader.php:75
 msgid "The image is larger than 10 MB."
 msgstr "La imagen pesa más de 10 MB."
 
-#: src/Content/MediaUploader.php:80
+#: src/Content/MediaUploader.php:82
 msgid "The file is not a supported image (JPEG, PNG, GIF, WebP or AVIF)."
 msgstr "El archivo no es una imagen compatible (JPEG, PNG, GIF, WebP o AVIF)."
 
@@ -682,85 +706,85 @@ msgstr "No tienes permiso para editar el contenido %d."
 msgid "You are not allowed to delete content %d."
 msgstr "No tienes permiso para eliminar el contenido %d."
 
-#: src/Content/TreeValidator.php:84
+#: src/Content/TreeValidator.php:89
 msgid "tree: add at least one top-level divi/section"
 msgstr "tree: añade al menos un divi/section de primer nivel"
 
 #. translators: %d: maximum number of nodes.
-#: src/Content/TreeValidator.php:96
+#: src/Content/TreeValidator.php:101
 #, php-format
 msgid "tree: too many nodes (the limit is %d)"
 msgstr "tree: demasiados nodos (el límite es %d)"
 
-#: src/Content/TreeValidator.php:111
+#: src/Content/TreeValidator.php:116
 msgid "node must be an object with name, attrs and children"
 msgstr "el nodo debe ser un objeto con name, attrs y children"
 
 #. translators: %s: key name.
-#: src/Content/TreeValidator.php:116
+#: src/Content/TreeValidator.php:121
 #, php-format
 msgid "unexpected key \"%s\" (allowed: name, attrs, children)"
 msgstr "clave inesperada \"%s\" (permitidas: name, attrs, children)"
 
-#: src/Content/TreeValidator.php:122
+#: src/Content/TreeValidator.php:127
 msgid "missing node name"
 msgstr "falta el nombre del nodo"
 
 #. translators: %s: module name such as divi/foo.
-#: src/Content/TreeValidator.php:126
+#: src/Content/TreeValidator.php:131
 #, php-format
 msgid "unknown module %s"
 msgstr "módulo desconocido %s"
 
-#: src/Content/TreeValidator.php:138
+#: src/Content/TreeValidator.php:143
 msgid "attrs must be an object"
 msgstr "attrs debe ser un objeto"
 
-#: src/Content/TreeValidator.php:148
+#: src/Content/TreeValidator.php:153
 msgid "children must be a list of nodes"
 msgstr "children debe ser una lista de nodos"
 
 #. translators: %d: maximum depth.
-#: src/Content/TreeValidator.php:153
+#: src/Content/TreeValidator.php:158
 #, php-format
 msgid "nested too deeply (the limit is %d levels)"
 msgstr "anidado en exceso (el límite es de %d niveles)"
 
-#: src/Content/TreeValidator.php:193
+#: src/Content/TreeValidator.php:198
 msgid "globalModule must be the ID of an existing Divi Library layout you can read"
 msgstr "globalModule debe ser el ID de un diseño existente de la Biblioteca de Divi que puedas leer"
 
-#: src/Content/TreeValidator.php:196
+#: src/Content/TreeValidator.php:201
 msgid "a divi/global-layout with children needs attrs.blockName naming the Divi module it stands for"
 msgstr "un divi/global-layout con hijos necesita attrs.blockName con el nombre del módulo de Divi al que representa"
 
 #. translators: %s: module name.
-#: src/Content/TreeValidator.php:221
+#: src/Content/TreeValidator.php:226
 #, php-format
 msgid "%s cannot be at the top level (use divi/section)"
 msgstr "%s no puede estar en el primer nivel (usa divi/section)"
 
 #. translators: 1: module name, 2: parent module name.
-#: src/Content/TreeValidator.php:234
+#: src/Content/TreeValidator.php:239
 #, php-format
 msgid "%1$s cannot be inside %2$s (%2$s takes no child modules)"
 msgstr "%1$s no puede estar dentro de %2$s (%2$s no admite módulos hijos)"
 
 #. translators: 1: module name, 2: parent module name, 3: allowed module names.
-#: src/Content/TreeValidator.php:238
+#: src/Content/TreeValidator.php:243
 #, php-format
 msgid "%1$s cannot be inside %2$s (allowed: %3$s)"
 msgstr "%1$s no puede estar dentro de %2$s (permitidos: %3$s)"
 
-#: src/Content/TreeValidator.php:295
+#: src/Content/TreeValidator.php:300
 msgid "null is not allowed (omit the key)"
 msgstr "null no está permitido (omite la clave)"
 
-#: src/Content/TreeValidator.php:297
+#: src/Content/TreeValidator.php:302
 msgid "innerContent must be an object keyed by breakpoint, e.g. {\"desktop\":{\"value\":…}}"
 msgstr "innerContent debe ser un objeto por punto de ruptura, p. ej. {\"desktop\":{\"value\":…}}"
 
-#: src/Content/TreeValidator.php:301
+#: src/Content/TreeValidator.php:306
 msgid "unsafe URL scheme"
 msgstr "esquema de URL no seguro"
 

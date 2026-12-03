@@ -225,13 +225,82 @@ final class TreeSerializer {
 			if ( is_array( $value ) ) {
 				$values[ $key ] = self::sanitize_values( $value, $name );
 			} elseif ( is_string( $value ) ) {
-				if ( str_contains( $value, '<' ) ) {
-					$value = wp_kses_post( $value );
-				}
-				$values[ $key ] = self::sanitize_url( $value, $name );
+				$refused        = '';
+				$values[ $key ] = self::filter_value( $value, $name, $refused );
 			}
 		}
 		return $values;
+	}
+
+	/**
+	 * The one filter every string attr value goes through: kses for markup, then the URL protocol
+	 * filter. $refused receives the first refused scheme ('' when the protocol filter left the
+	 * value alone), so sanitize() and unsafe_urls() cannot disagree.
+	 */
+	private static function filter_value( string $value, string $key, string &$refused ): string {
+		$refused = '';
+		if ( str_contains( $value, '<' ) ) {
+			$value = wp_kses_post( $value );
+		}
+		return self::sanitize_url( $value, $key, $refused );
+	}
+
+	/**
+	 * Every string attr value that the URL protocol filter of sanitize() would change (a refused
+	 * scheme under URL keys, a dangerous one under other keys), as {path, scheme}. The path reads
+	 * like the validator's ("tree[0].children[1].attrs.button.linkUrl", list items as ".0"); the value is never
+	 * returned. kses changes to markup are not reported: they stay silent.
+	 *
+	 * @param array<mixed> $tree
+	 * @return list<array{path:string,scheme:string}>
+	 */
+	public static function unsafe_urls( array $tree ): array {
+		$found = array();
+		foreach ( self::as_list( $tree ) as $i => $node ) {
+			self::collect_unsafe_node( $node, "tree[{$i}]", $found );
+		}
+		return $found;
+	}
+
+	/**
+	 * @param mixed                                   $node
+	 * @param list<array{path:string,scheme:string}> $found
+	 */
+	private static function collect_unsafe_node( $node, string $path, array &$found ): void {
+		if ( ! is_array( $node ) ) {
+			return;
+		}
+		if ( isset( $node['attrs'] ) && is_array( $node['attrs'] ) ) {
+			self::collect_unsafe_values( $node['attrs'], "{$path}.attrs", '', $found );
+		}
+		if ( isset( $node['children'] ) && is_array( $node['children'] ) ) {
+			foreach ( $node['children'] as $i => $child ) {
+				self::collect_unsafe_node( $child, "{$path}.children[{$i}]", $found );
+			}
+		}
+	}
+
+	/**
+	 * @param array<mixed>                            $values
+	 * @param list<array{path:string,scheme:string}> $found
+	 */
+	private static function collect_unsafe_values( array $values, string $path, string $parent_key, array &$found ): void {
+		foreach ( $values as $key => $value ) {
+			$name = is_int( $key ) ? $parent_key : (string) $key;
+			$at   = "{$path}.{$key}";
+			if ( is_array( $value ) ) {
+				self::collect_unsafe_values( $value, $at, $name, $found );
+			} elseif ( is_string( $value ) ) {
+				$refused = '';
+				self::filter_value( $value, $name, $refused );
+				if ( '' !== $refused ) {
+					$found[] = array(
+						'path'   => $at,
+						'scheme' => strlen( $refused ) > 30 ? substr( $refused, 0, 30 ) . '…' : $refused,
+					);
+				}
+			}
+		}
 	}
 
 	/**
@@ -280,9 +349,10 @@ final class TreeSerializer {
 	 * query-only values); under any other key only a value that is entirely "scheme:rest"
 	 * without spaces with a DANGEROUS_SCHEMES scheme (after removing tabs, newlines and entity
 	 * encoded colons) is touched, so text with colons ("Oferta:50%", "Nota: importante") stays
-	 * byte-identical. A refused protocol is removed, leaving the rest of the value.
+	 * byte-identical; "data:" counts there only when a real data URL follows (see data_url_follows()).
+	 * A refused protocol is removed, leaving the rest of the value; $refused receives the first one.
 	 */
-	private static function sanitize_url( string $value, string $key ): string {
+	private static function sanitize_url( string $value, string $key, string &$refused ): string {
 		if ( ! preg_match( '/:|&#|&colon;/i', $value ) ) {
 			return $value;
 		}
@@ -291,22 +361,84 @@ final class TreeSerializer {
 			// "url 1x, url 2x": every candidate is a URL.
 			$candidates = explode( ',', $value );
 			foreach ( $candidates as $i => $candidate ) {
-				$candidates[ $i ] = self::strip_schemes( $candidate, true );
+				$candidates[ $i ] = self::strip_schemes( $candidate, true, $refused );
 			}
 			return implode( ',', $candidates );
 		}
 		if ( preg_match( '/^\s*([a-z][a-z0-9+.\-]*):/i', $value, $m ) && in_array( strtolower( $m[1] ), wp_allowed_protocols(), true ) ) {
 			return $value;
 		}
-		return self::strip_schemes( $value, $url_key );
+		return self::strip_schemes( $value, $url_key, $refused );
+	}
+
+	/**
+	 * Reads the character at $i the way a browser would: a numeric reference (any number of
+	 * leading zeros, ";" optional) or a short named entity is decoded and $i moved to its last
+	 * byte. Null when the entity cannot be decoded to one ASCII character. Each byte is consumed
+	 * once, so a scan built on it is linear.
+	 */
+	private static function decode_step( string $body, int &$i ): ?string {
+		$step = $body[ $i ];
+		if ( '&' !== $step ) {
+			return $step;
+		}
+		if ( preg_match( '/\G&#(?:[xX]0*([0-9a-fA-F]{1,6})|0*([0-9]{1,7}));?/', $body, $num, 0, $i ) ) {
+			$code = '' !== $num[1] ? hexdec( $num[1] ) : (int) $num[2];
+			if ( $code < 1 || $code > 127 ) {
+				return null;
+			}
+			$i += strlen( $num[0] ) - 1;
+			return chr( (int) $code );
+		}
+		$end = strpos( $body, ';', $i );
+		if ( false === $end || $end - $i > 12 ) {
+			return null;
+		}
+		$entity = substr( $body, $i, $end - $i + 1 );
+		$step   = wp_kses_decode_entities( $entity );
+		if ( $step === $entity ) {
+			$step = html_entity_decode( $entity, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		}
+		if ( $step === $entity || 1 !== strlen( $step ) ) {
+			return null;
+		}
+		$i = $end;
+		return $step;
+	}
+
+	/**
+	 * Whether what follows "data:" (from byte $from of $body) is a real data URL: an optional
+	 * MIME type/subtype, optional ";parameters" and a comma ("text/html,…", "image/svg+xml;base64,…",
+	 * ";base64,…", ",…"). Read with the same obfuscation rules as the scheme (tabs, newlines, NULs
+	 * skipped; entities decoded); a plain space ends the scan, so "data:algo", "data: algo" and
+	 * "data:texto sin coma" are text.
+	 */
+	private static function data_url_follows( string $body, int $from ): bool {
+		$length = strlen( $body );
+		$head   = '';
+		for ( $i = $from; $i < $length; $i++ ) {
+			$step = self::decode_step( $body, $i );
+			if ( null === $step || ' ' === $step ) {
+				return false;
+			}
+			if ( "\t" === $step || "\r" === $step || "\n" === $step || "\0" === $step ) {
+				continue;
+			}
+			$head .= $step;
+			if ( ',' === $step ) {
+				return 1 === preg_match( '/^(?:[a-z0-9][a-z0-9!#$&^_.+\-]*\/[a-z0-9][a-z0-9!#$&^_.+\-]*)?(?:;[^,;\s]*)*,$/i', $head );
+			}
+		}
+		return false;
 	}
 
 	/**
 	 * Removes leading schemes that are not allowed, repeatedly ("javascript:javascript:x").
 	 *
-	 * @param bool $allow_list True: keep only wp_allowed_protocols(). False: remove only DANGEROUS_SCHEMES, and only when the colon is not followed by a plain space ("File: informe.pdf" is text; a tab, newline or NUL after the colon is still a scheme).
+	 * @param string $refused Set to the first scheme that was removed (untouched when none was).
+	 * @param bool   $allow_list True: keep only wp_allowed_protocols(). False: remove only DANGEROUS_SCHEMES, and only when the colon is not followed by a plain space ("File: informe.pdf" is text; a tab, newline or NUL after the colon is still a scheme).
 	 */
-	private static function strip_schemes( string $value, bool $allow_list ): string {
+	private static function strip_schemes( string $value, bool $allow_list, string &$refused ): string {
 		for ( $round = 0; $round < 10; $round++ ) {
 			preg_match( '/^\s*/', $value, $ws );
 			$leading = $ws[0];
@@ -321,30 +453,9 @@ final class TreeSerializer {
 			$length = strlen( $body );
 			$name   = '';
 			for ( $i = 0; $i < $length; $i++ ) {
-				$step = $body[ $i ];
-				if ( '&' === $step && preg_match( '/\G&#(?:[xX]0*([0-9a-fA-F]{1,6})|0*([0-9]{1,7}));?/', $body, $num, 0, $i ) ) {
-					// Numeric references as browsers read them: any number of leading zeros, ";"
-					// optional ("&#0000058;", "&#58", "&#x00003A"). Each is consumed once: linear.
-					$code = '' !== $num[1] ? hexdec( $num[1] ) : (int) $num[2];
-					if ( $code < 1 || $code > 127 ) {
-						break;
-					}
-					$step = chr( (int) $code );
-					$i   += strlen( $num[0] ) - 1;
-				} elseif ( '&' === $step ) {
-					$end = strpos( $body, ';', $i );
-					if ( false === $end || $end - $i > 12 ) {
-						break;
-					}
-					$entity = substr( $body, $i, $end - $i + 1 );
-					$step   = wp_kses_decode_entities( $entity );
-					if ( $step === $entity ) {
-						$step = html_entity_decode( $entity, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
-					}
-					if ( $step === $entity || 1 !== strlen( $step ) ) {
-						break;
-					}
-					$i = $end;
+				$step = self::decode_step( $body, $i );
+				if ( null === $step ) {
+					break;
 				}
 				if ( "\t" === $step || "\r" === $step || "\n" === $step || "\0" === $step || ' ' === $step ) {
 					continue;
@@ -365,8 +476,11 @@ final class TreeSerializer {
 				return $value;
 			}
 			$rest = substr( $body, $cut );
-			if ( $allow_list ? in_array( $scheme, wp_allowed_protocols(), true ) : ( ! in_array( $scheme, self::DANGEROUS_SCHEMES, true ) || '' === $rest || ' ' === $rest[0] ) ) {
+			if ( $allow_list ? in_array( $scheme, wp_allowed_protocols(), true ) : ( ! in_array( $scheme, self::DANGEROUS_SCHEMES, true ) || '' === $rest || ' ' === $rest[0] || ( 'data' === $scheme && ! self::data_url_follows( $body, $cut ) ) ) ) {
 				return $value;
+			}
+			if ( '' === $refused ) {
+				$refused = $scheme;
 			}
 			$value = $leading . $rest;
 		}
