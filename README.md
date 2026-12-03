@@ -25,6 +25,21 @@ In wp-admin open **NexoForge**:
 
 The key is sent as `Authorization: Bearer <key>` (or `X-NexoForge-Key: <key>`). Apps that only accept a URL can use `?key=<key>`, but that is **off by default** (setting *Allow the key in the URL*): URLs end up in server and proxy logs, so prefer headers. The **Activity** tab lists the latest snapshots taken before every AI change, with a *Restore* button.
 
+## OAuth discovery (sign in with WordPress)
+
+NexoForge publishes the standard discovery documents so AI apps can find the sign-in flow on their own. The connector key keeps working unchanged.
+
+| Document | URL |
+| --- | --- |
+| Protected resource metadata (RFC 9728) | `/.well-known/oauth-protected-resource/wp-json/nexoforge/mcp` (also `/.well-known/oauth-protected-resource`) |
+| Authorization server metadata (RFC 8414) | `/.well-known/oauth-authorization-server` (plus `/.well-known/oauth-authorization-server/<path>` if WordPress lives in a subdirectory) |
+
+Every `401` from the MCP endpoint carries `WWW-Authenticate: Bearer resource_metadata="<protected resource metadata URL>"` (plus `error="invalid_token"` when a credential was sent but is wrong). `403` (AI access off) is unchanged.
+
+Advertised endpoint URLs (owned by `plugin/src/OAuth/Endpoints.php`): authorize `/?nexoforge_oauth=authorize` (browser page), token / register / revoke at `/wp-json/nexoforge/oauth/token|register|revoke`.
+
+Requirements and limits: the `/.well-known/*` request must reach WordPress (the default `.htaccess` / nginx `try_files` of pretty permalinks does this). Without pretty permalinks the web server usually answers `/.well-known/*` itself with a 404, and the MCP URL (`/?rest_route=/nexoforge/mcp`) has no path, so the `401` points to the root-form document; enable pretty permalinks (or route `/.well-known/` to `index.php`) for OAuth discovery. If WordPress is installed in a subdirectory, `/.well-known/` must be routed from the host root to WordPress. No rewrite rules are used, so nothing needs flushing.
+
 ## Local development
 
 Requirements: Docker (OrbStack on macOS) and a Divi 5 theme zip.

@@ -8,6 +8,7 @@ use NexoForge\Admin\Screen;
 use NexoForge\Content\Abilities as ContentAbilities;
 use NexoForge\Divi\Abilities;
 use NexoForge\Mcp\Server;
+use NexoForge\OAuth\Metadata;
 use NexoForge\Skill\Abilities as SkillAbilities;
 use NexoForge\Snapshots\Snapshots;
 
@@ -41,6 +42,7 @@ final class Plugin {
 		( new Snapshots() )->register();
 		( new SkillAbilities() )->register();
 		( new Server() )->register();
+		( new Metadata() )->register();
 		( new Screen() )->register();
 		add_action( 'admin_notices', array( $this, 'render_environment_notice' ) );
 	}

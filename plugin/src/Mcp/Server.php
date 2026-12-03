@@ -2,6 +2,7 @@
 
 namespace NexoForge\Mcp;
 
+use NexoForge\OAuth\Endpoints;
 use WP\MCP\Core\McpAdapter;
 use WP\MCP\Infrastructure\ErrorHandling\ErrorLogMcpErrorHandler;
 use WP\MCP\Infrastructure\Observability\NullMcpObservabilityHandler;
@@ -28,6 +29,7 @@ final class Server {
 		add_action( 'wp_abilities_api_categories_init', array( $this, 'register_category' ) );
 		add_action( 'wp_abilities_api_init', array( new SiteInfoAbility(), 'register' ) );
 		add_action( 'mcp_adapter_init', array( $this, 'create_server' ) );
+		add_filter( 'rest_request_after_callbacks', array( $this, 'add_challenge' ), 10, 3 );
 
 		// instance() is idempotent: if the canonical MCP Adapter plugin (or another bundled
 		// copy) already created it, we reuse that instance and only add our server to it.
@@ -59,6 +61,34 @@ final class Server {
 
 	public function unmute_deprecations(): void {
 		remove_filter( 'deprecated_function_trigger_error', '__return_false' );
+	}
+
+	/**
+	 * RFC 9728 / MCP authorization: every 401 from the MCP endpoint points clients at the
+	 * protected resource metadata. 403 responses are left untouched.
+	 *
+	 * @param mixed                      $result  Response (or WP_Error).
+	 * @param mixed                      $handler Matched route handler.
+	 * @param \WP_REST_Request<array<string, mixed>> $request Request.
+	 * @return mixed
+	 */
+	public function add_challenge( $result, $handler, $request ) {
+		if ( '/' . self::NAMESPACE . '/' . self::ROUTE !== $request->get_route() ) {
+			return $result;
+		}
+		if ( is_wp_error( $result ) ) {
+			$result = rest_convert_error_to_response( $result );
+		}
+		if ( ! $result instanceof \WP_REST_Response || 401 !== $result->get_status() ) {
+			return $result;
+		}
+
+		$challenge = 'Bearer resource_metadata="' . Endpoints::prm_url() . '"';
+		if ( ( new Authenticator() )->has_credential( $request ) ) {
+			$challenge .= ', error="invalid_token"';
+		}
+		$result->header( 'WWW-Authenticate', $challenge );
+		return $result;
 	}
 
 	public function register_category(): void {

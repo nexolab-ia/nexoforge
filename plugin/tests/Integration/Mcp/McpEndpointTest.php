@@ -29,6 +29,36 @@ final class McpEndpointTest extends WP_UnitTestCase {
 		$this->assertSame( 0, get_current_user_id() );
 	}
 
+	public function test_401_without_credential_carries_resource_metadata_challenge(): void {
+		$response = $this->initialize();
+
+		$this->assertSame( 401, $response->get_status() );
+		$this->assertSame(
+			'Bearer resource_metadata="' . \NexoForge\OAuth\Endpoints::prm_url() . '"',
+			$response->get_headers()['WWW-Authenticate'] ?? null
+		);
+	}
+
+	public function test_401_with_invalid_credential_adds_invalid_token_error(): void {
+		( new ConnectorKey() )->generate();
+		$expected = 'Bearer resource_metadata="' . \NexoForge\OAuth\Endpoints::prm_url() . '", error="invalid_token"';
+
+		$this->assertSame( $expected, $this->initialize( $this->bearer( 'nope' ) )->get_headers()['WWW-Authenticate'] ?? null );
+		$this->assertSame( $expected, $this->initialize( array( 'X-NexoForge-Key' => 'nope' ) )->get_headers()['WWW-Authenticate'] ?? null );
+	}
+
+	public function test_403_has_no_challenge_and_valid_key_still_returns_200(): void {
+		$key = ( new ConnectorKey() )->generate();
+		$ok  = $this->initialize( $this->bearer( $key ) );
+		$this->assertSame( 200, $ok->get_status() );
+		$this->assertArrayNotHasKey( 'WWW-Authenticate', $ok->get_headers() );
+
+		update_option( AiUser::ACCESS_OPTION, '0' );
+		$off = $this->initialize( $this->bearer( $key ) );
+		$this->assertSame( 403, $off->get_status() );
+		$this->assertArrayNotHasKey( 'WWW-Authenticate', $off->get_headers() );
+	}
+
 	public function test_wrong_key_is_401(): void {
 		( new ConnectorKey() )->generate();
 
