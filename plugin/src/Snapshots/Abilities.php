@@ -122,7 +122,7 @@ final class Abilities {
 
 		$snapshots = new Snapshots();
 		// Keep the current state so the rollback itself can be undone.
-		$taken = $snapshots->take( $snapshot->post_parent, 'rollback' );
+		$taken = $snapshots->take( $snapshot->post_parent, 'rollback', $snapshot->ID );
 		if ( is_wp_error( $taken ) ) {
 			return $taken;
 		}

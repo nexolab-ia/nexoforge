@@ -171,6 +171,23 @@ final class SnapshotsTest extends WP_UnitTestCase {
 		$this->assertCount( 1, get_posts( array( 'post_type' => Snapshots::POST_TYPE, 'post_parent' => $id, 'post_status' => 'any', 'numberposts' => -1 ) ) );
 	}
 
+	public function test_rollback_to_the_oldest_retained_snapshot_keeps_it_and_restores_divi_meta(): void {
+		$id = $this->human_page();
+		for ( $i = 1; $i <= Snapshots::KEEP; $i++ ) {
+			$this->tool_ok( 'nexoforge-update-content', array( 'id' => $id, 'title' => 'AI ' . $i, 'tree' => self::tree() ) );
+		}
+		$list   = $this->snapshots( $id );
+		$oldest = $list[ Snapshots::KEEP - 1 ]['snapshot_id'];
+		$this->assertSame( 'reason-update', 'reason-' . $list[ Snapshots::KEEP - 1 ]['reason'] );
+
+		$this->tool_ok( 'nexoforge-rollback', array( 'snapshot_id' => $oldest ) );
+
+		$this->assertSame( self::HUMAN_CONTENT, get_post( $id )->post_content );
+		$this->assertSame( 'et_full_width_page', get_post_meta( $id, '_et_pb_page_layout', true ) );
+		$this->assertNotNull( get_post( $oldest ), 'The snapshot being restored must survive pruning.' );
+		$this->assertCount( Snapshots::KEEP, $this->snapshots( $id ) );
+	}
+
 	public function test_only_the_newest_20_snapshots_are_kept(): void {
 		$id = $this->human_page( 'draft' );
 

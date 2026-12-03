@@ -54,9 +54,10 @@ final class Snapshots {
 	/**
 	 * Stores a snapshot of the post as it is now (author: the acting user) and prunes old ones.
 	 *
+	 * @param int $protect_id Snapshot that pruning must keep (the one a rollback is about to restore).
 	 * @return int|WP_Error Snapshot ID.
 	 */
-	public function take( int $post_id, string $reason ) {
+	public function take( int $post_id, string $reason, int $protect_id = 0 ) {
 		$post = get_post( $post_id );
 		if ( ! $post ) {
 			return new WP_Error( 'nexoforge_snapshot_failed', __( 'The content to snapshot does not exist.', 'nexoforge' ) );
@@ -84,7 +85,7 @@ final class Snapshots {
 		update_post_meta( $id, self::STATUS_META, $post->post_status );
 		update_post_meta( $id, self::REASON_META, $reason );
 		update_post_meta( $id, self::ET_META, wp_slash( self::et_meta( $post->ID ) ) );
-		$this->prune( $post->ID );
+		$this->prune( $post->ID, $protect_id );
 		return (int) $id;
 	}
 
@@ -164,7 +165,7 @@ final class Snapshots {
 		}
 	}
 
-	private function prune( int $post_id ): void {
+	private function prune( int $post_id, int $protect_id = 0 ): void {
 		$old = get_posts(
 			array(
 				'post_type'        => self::POST_TYPE,
@@ -178,7 +179,10 @@ final class Snapshots {
 			)
 		);
 		// Newest first; everything past KEEP goes (WP_Query ignores offset when unpaged).
-		foreach ( array_slice( $old, self::KEEP ) as $id ) {
+		// The protected snapshot never counts and is never deleted.
+		$old = array_values( array_diff( array_map( 'intval', $old ), array( $protect_id ) ) );
+		$keep = $protect_id > 0 ? self::KEEP - 1 : self::KEEP;
+		foreach ( array_slice( $old, $keep ) as $id ) {
 			wp_delete_post( $id, true );
 		}
 	}
