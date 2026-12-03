@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: \n"
 "Last-Translator: \n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-03T12:43:56+00:00\n"
+"PO-Revision-Date: 2026-12-03T12:49:50+00:00\n"
 "POT-Creation-Date: 2026-12-03T01:51:12+00:00\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Project-Id-Version: NexoForge 0.1.0\n"
@@ -48,312 +48,419 @@ msgstr "Elige un usuario existente, distinto del usuario de IA, para recibir su 
 msgid "The AI user could not be deleted."
 msgstr "No se pudo eliminar el usuario de IA."
 
-#: src/Admin/Actions.php:52
+#: src/Admin/Actions.php:55
 msgid "New connector key generated. Copy it now: it is shown only once. The previous key no longer works."
 msgstr "Se generó una nueva clave del conector. Cópiala ahora: solo se muestra una vez. La clave anterior ya no funciona."
 
-#: src/Admin/Actions.php:59
+#: src/Admin/Actions.php:62
 msgid "Connector key revoked. No AI app can connect until you generate a new one."
 msgstr "Clave del conector revocada. Ninguna app de IA podrá conectarse hasta que generes una nueva."
 
-#: src/Admin/Actions.php:65
-#: src/Admin/Actions.php:80
-#: src/Admin/Actions.php:86
+#: src/Admin/Actions.php:68
+#: src/Admin/Actions.php:111
+#: src/Admin/Actions.php:117
 msgid "Setting saved."
 msgstr "Ajuste guardado."
 
-#: src/Admin/Actions.php:74
+#: src/Admin/Actions.php:84
+msgid "That app is no longer connected."
+msgstr "Esa aplicación ya no está conectada."
+
+#. translators: %s: name of the app, as given by the app itself.
+#: src/Admin/Actions.php:87
+#, php-format
+msgid "%s was disconnected. Its access is revoked."
+msgstr "%s se desconectó. Su acceso fue revocado."
+
+#: src/Admin/Actions.php:94
+msgid "No apps were connected."
+msgstr "No había aplicaciones conectadas."
+
+#: src/Admin/Actions.php:96
+msgid "All apps were disconnected. Their access is revoked."
+msgstr "Todas las aplicaciones se desconectaron. Su acceso fue revocado."
+
+#: src/Admin/Actions.php:105
 msgid "AI user ready."
 msgstr "Usuario de IA listo."
 
-#: src/Admin/Actions.php:95
+#: src/Admin/Actions.php:126
 msgid "AI user deleted. Its content now belongs to you."
 msgstr "Usuario de IA eliminado. Su contenido ahora es tuyo."
 
-#: src/Admin/Actions.php:105
+#: src/Admin/Actions.php:136
 msgid "That snapshot no longer exists."
 msgstr "Esa instantánea ya no existe."
 
-#: src/Admin/Actions.php:108
+#: src/Admin/Actions.php:139
 msgid "You are not allowed to edit this content."
 msgstr "No tienes permiso para editar este contenido."
 
-#: src/Admin/Actions.php:115
+#: src/Admin/Actions.php:146
 msgid "Snapshot restored. The previous state was saved as a new snapshot."
 msgstr "Instantánea restaurada. El estado anterior se guardó como una nueva instantánea."
 
-#: src/Admin/Actions.php:156
-#: src/Admin/Screen.php:64
+#: src/Admin/Actions.php:187
+#: src/Admin/Screen.php:65
 msgid "You are not allowed to do this."
 msgstr "No tienes permiso para hacer esto."
 
-#: src/Admin/Guides.php:30
+#: src/Admin/Guides.php:26
+msgid "Alternative without signing in, with the connector key:"
+msgstr "Alternativa sin iniciar sesión, con la clave del conector:"
+
+#: src/Admin/Guides.php:32
 msgid "Claude Code (CLI)"
 msgstr "Claude Code (CLI)"
 
-#: src/Admin/Guides.php:31
-msgid "Run this command in your terminal:"
-msgstr "Ejecuta este comando en tu terminal:"
+#: src/Admin/Guides.php:33
+msgid "Run this command in your terminal, then type /mcp in Claude Code, choose nexoforge and sign in with WordPress in the browser (OAuth):"
+msgstr "Ejecuta este comando en tu terminal, luego escribe /mcp en Claude Code, elige nexoforge e inicia sesión con WordPress en el navegador (OAuth):"
 
-#: src/Admin/Guides.php:39
+#: src/Admin/Guides.php:43
 msgid "Claude Desktop / claude.ai (custom connector)"
 msgstr "Claude Desktop / claude.ai (conector personalizado)"
 
-#: src/Admin/Guides.php:41
-msgid "Go to Settings → Connectors → Add custom connector and paste this URL (it contains your key, keep it private). Choose \"No sign in\" for authentication:"
-msgstr "Ve a Ajustes → Conectores → Añadir conector personalizado y pega esta URL (contiene tu clave, mantenla en privado). En autenticación elige «Sin inicio de sesión»:"
-
-#: src/Admin/Guides.php:42
-msgid "Go to Settings → Connectors → Add custom connector. Paste the URL below, choose \"No sign in\" and add a request header named X-NexoForge-Key with your key. If your plan has no request headers option, turn on \"Allow the key in the URL\" above (or wait for OAuth sign-in, which is coming) and use the URL with ?key= instead."
-msgstr "Ve a Ajustes → Conectores → Añadir conector personalizado. Pega la URL de abajo, elige «Sin inicio de sesión» y añade un encabezado de solicitud llamado X-NexoForge-Key con tu clave. Si tu plan no tiene la opción de encabezados de solicitud, activa «Permitir la clave en la URL» más arriba (o espera al inicio de sesión con OAuth, que llegará pronto) y usa la URL con ?key= en su lugar."
-
 #: src/Admin/Guides.php:44
-msgid "Custom connectors need request headers, the key in the URL, or OAuth. The key is also accepted as an Authorization: Bearer header."
-msgstr "Los conectores personalizados necesitan encabezados de solicitud, la clave en la URL u OAuth. La clave también se acepta como encabezado Authorization: Bearer."
+msgid "Go to Customize → Connectors, click + Add and choose Add custom connector. Enter a name, paste this URL and continue; Claude detects that the site uses OAuth. Keep \"Use Claude's published identity (Recommended)\" (or choose \"Register automatically\") and sign in with WordPress when asked:"
+msgstr "Ve a Customize → Connectors, haz clic en + Add y elige Add custom connector. Escribe un nombre, pega esta URL y continúa; Claude detecta que el sitio usa OAuth. Deja \"Use Claude's published identity (Recommended)\" (o elige \"Register automatically\") e inicia sesión con WordPress cuando te lo pida:"
 
-#: src/Admin/Guides.php:50
-msgid "ChatGPT (developer mode)"
-msgstr "ChatGPT (modo desarrollador)"
+#: src/Admin/Guides.php:48
+msgid "Nothing else to configure: the callback https://claude.ai/api/mcp/auth_callback is accepted automatically. Claude connects from Anthropic's servers, so the site must be reachable from the internet. Do not use request headers for the connector key: custom header names need Anthropic approval."
+msgstr "No hay nada más que configurar: el callback https://claude.ai/api/mcp/auth_callback se acepta automáticamente. Claude se conecta desde los servidores de Anthropic, así que el sitio debe ser accesible desde internet. No uses cabeceras de petición para la clave del conector: los nombres de cabecera personalizados necesitan la aprobación de Anthropic."
 
-#: src/Admin/Guides.php:51
-msgid "Template, not verified. In ChatGPT go to Settings → Apps → Create (developer mode) and enter the MCP endpoint. Because this connector uses a key and not OAuth, turn on \"Allow the key in the URL\" and use this URL, or wait for OAuth sign-in:"
-msgstr "Plantilla, sin verificar. En ChatGPT ve a Ajustes → Apps → Crear (modo desarrollador) e introduce el endpoint MCP. Como este conector usa una clave y no OAuth, activa «Permitir la clave en la URL» y usa esta URL, o espera al inicio de sesión con OAuth:"
+#: src/Admin/Guides.php:54
+msgid "ChatGPT (custom MCP server)"
+msgstr "ChatGPT (servidor MCP personalizado)"
 
-#: src/Admin/Guides.php:53
-msgid "The available authentication options in ChatGPT change often; check the current ChatGPT developer mode documentation."
-msgstr "Las opciones de autenticación de ChatGPT cambian con frecuencia; consulta la documentación actual del modo desarrollador de ChatGPT."
+#: src/Admin/Guides.php:55
+msgid "In ChatGPT open Plugins, click +, choose Add custom MCP server (older workspaces: Settings → Apps → Create). Enter a name, paste this public HTTPS URL as the MCP endpoint, choose OAuth as the authentication, complete the WordPress sign-in and scan the tools:"
+msgstr "En ChatGPT abre Plugins, haz clic en +, elige Add custom MCP server (espacios de trabajo antiguos: Settings → Apps → Create). Escribe un nombre, pega esta URL HTTPS pública como endpoint MCP, elige OAuth como autenticación, completa el inicio de sesión de WordPress y escanea las herramientas:"
+
+#: src/Admin/Guides.php:57
+msgid "If your plan only accepts a URL without OAuth, you can use the connector key in the URL (you enabled this above; the key will appear in server logs):"
+msgstr "Si tu plan solo acepta una URL sin OAuth, puedes usar la clave del conector en la URL (lo activaste arriba; la clave aparecerá en los registros del servidor):"
 
 #: src/Admin/Guides.php:59
+msgid "Custom MCP servers are available on some plans only, and ChatGPT changes the labels of this screen often; check the documentation if a step differs."
+msgstr "Los servidores MCP personalizados solo están disponibles en algunos planes y ChatGPT cambia a menudo los textos de esta pantalla; consulta la documentación si algún paso es distinto."
+
+#: src/Admin/Guides.php:65
 msgid "Codex (CLI)"
 msgstr "Codex (CLI)"
 
-#: src/Admin/Guides.php:60
-msgid "Add this to ~/.codex/config.toml:"
-msgstr "Añade esto a ~/.codex/config.toml:"
+#: src/Admin/Guides.php:66
+msgid "Add this to ~/.codex/config.toml, then run codex mcp login nexoforge and sign in with WordPress (OAuth):"
+msgstr "Añade esto a ~/.codex/config.toml, luego ejecuta codex mcp login nexoforge e inicia sesión con WordPress (OAuth):"
 
-#: src/Admin/Guides.php:68
+#: src/Admin/Guides.php:76
 msgid "Cursor / generic MCP client (JSON)"
 msgstr "Cursor / cliente MCP genérico (JSON)"
 
-#: src/Admin/Guides.php:69
-msgid "Add this to .cursor/mcp.json (or the MCP settings of your client):"
-msgstr "Añade esto a .cursor/mcp.json (o a los ajustes MCP de tu cliente):"
+#: src/Admin/Guides.php:77
+msgid "Add this to .cursor/mcp.json (or the MCP settings of your client) with the connector key:"
+msgstr "Añade esto a .cursor/mcp.json (o a los ajustes MCP de tu cliente) con la clave del conector:"
 
-#: src/Admin/Guides.php:86
+#: src/Admin/Guides.php:88
+msgid "If your client supports OAuth for remote servers, use the URL alone and sign in with WordPress when it asks:"
+msgstr "Si tu cliente admite OAuth para servidores remotos, usa solo la URL e inicia sesión con WordPress cuando te lo pida:"
+
+#: src/Admin/Guides.php:90
+msgid "Cursor documents OAuth with dynamic client registration for remote servers; the OAuth variant above was not tested with every client version."
+msgstr "Cursor documenta OAuth con registro dinámico de clientes para servidores remotos; la variante OAuth anterior no se probó con todas las versiones del cliente."
+
+#: src/Admin/Guides.php:96
 msgid "Gemini CLI"
 msgstr "Gemini CLI"
 
-#: src/Admin/Guides.php:87
-msgid "Add this to ~/.gemini/settings.json:"
-msgstr "Añade esto a ~/.gemini/settings.json:"
+#: src/Admin/Guides.php:97
+msgid "Add this to ~/.gemini/settings.json, then run /mcp auth nexoforge inside Gemini CLI and sign in with WordPress (OAuth):"
+msgstr "Añade esto a ~/.gemini/settings.json, luego ejecuta /mcp auth nexoforge dentro de Gemini CLI e inicia sesión con WordPress (OAuth):"
 
-#: src/Admin/Screen.php:34
 #: src/Admin/Screen.php:35
-#: src/Admin/Screen.php:71
+#: src/Admin/Screen.php:36
+#: src/Admin/Screen.php:72
 #: src/Mcp/Server.php:98
 msgid "NexoForge"
 msgstr "NexoForge"
 
-#: src/Admin/Screen.php:56
-#: src/Admin/Screen.php:135
+#: src/Admin/Screen.php:57
+#: src/Admin/Screen.php:136
 msgid "Connection"
 msgstr "Conexión"
 
-#: src/Admin/Screen.php:57
-#: src/Admin/Screen.php:203
+#: src/Admin/Screen.php:58
+#: src/Admin/Screen.php:264
 msgid "AI access"
 msgstr "Acceso de IA"
 
-#: src/Admin/Screen.php:58
-#: src/Admin/Screen.php:261
+#: src/Admin/Screen.php:59
+#: src/Admin/Screen.php:322
 msgid "Activity"
 msgstr "Actividad"
 
-#: src/Admin/Screen.php:137
+#: src/Admin/Screen.php:138
 msgid "Endpoint URL"
 msgstr "URL del endpoint"
 
-#: src/Admin/Screen.php:138
+#: src/Admin/Screen.php:139
 msgid "Connector key"
 msgstr "Clave del conector"
 
-#: src/Admin/Screen.php:140
+#: src/Admin/Screen.php:141
 msgid "The new key could not be displayed. Generate a new key to connect your AI app."
 msgstr "No se pudo mostrar la nueva clave. Genera una clave nueva para conectar tu app de IA."
 
-#: src/Admin/Screen.php:143
+#: src/Admin/Screen.php:144
 msgid "Copy your key now. It is shown only once."
 msgstr "Copia tu clave ahora. Solo se muestra una vez."
 
-#: src/Admin/Screen.php:146
+#: src/Admin/Screen.php:147
 msgid "Status: a key is configured."
 msgstr "Estado: hay una clave configurada."
 
-#: src/Admin/Screen.php:146
+#: src/Admin/Screen.php:147
 msgid "Status: no key configured."
 msgstr "Estado: no hay ninguna clave configurada."
 
-#: src/Admin/Screen.php:148
+#: src/Admin/Screen.php:149
 msgid "Regenerate key"
 msgstr "Regenerar clave"
 
-#: src/Admin/Screen.php:148
+#: src/Admin/Screen.php:149
 msgid "Generate key"
 msgstr "Generar clave"
 
-#: src/Admin/Screen.php:151
+#: src/Admin/Screen.php:152
 msgid "Regenerate the key? The current key stops working immediately."
 msgstr "¿Regenerar la clave? La clave actual dejará de funcionar de inmediato."
 
-#: src/Admin/Screen.php:159
+#: src/Admin/Screen.php:160
 msgid "Revoke the key? AI apps using it will stop working."
 msgstr "¿Revocar la clave? Las apps de IA que la usan dejarán de funcionar."
 
-#: src/Admin/Screen.php:160
+#: src/Admin/Screen.php:161
 msgid "Revoke key"
 msgstr "Revocar clave"
 
-#: src/Admin/Screen.php:166
+#: src/Admin/Screen.php:167
 msgid "Allow the key in the URL"
 msgstr "Permitir la clave en la URL"
 
-#: src/Admin/Screen.php:171
+#: src/Admin/Screen.php:172
 msgid "Accept ?key=… in the endpoint URL"
 msgstr "Aceptar ?key=… en la URL del endpoint"
 
-#: src/Admin/Screen.php:173
-#: src/Admin/Screen.php:226
-#: src/Admin/Screen.php:232
+#: src/Admin/Screen.php:174
+#: src/Admin/Screen.php:287
+#: src/Admin/Screen.php:293
 msgid "Save"
 msgstr "Guardar"
 
-#: src/Admin/Screen.php:174
+#: src/Admin/Screen.php:175
 msgid "Warning:"
 msgstr "Advertencia:"
 
-#: src/Admin/Screen.php:175
-msgid "URLs that contain the key end up in server and proxy logs and in browser history. Leave this off unless your AI app can only take a URL. OAuth sign-in (coming) is the safer option for cloud apps."
-msgstr "Las URL que contienen la clave acaban en los registros del servidor y de los proxies y en el historial del navegador. Déjalo desactivado salvo que tu app de IA solo admita una URL. El inicio de sesión con OAuth (próximamente) es la opción más segura para las apps en la nube."
+#: src/Admin/Screen.php:176
+msgid "URLs that contain the key end up in server and proxy logs and in browser history. Leave this off unless your AI app can only take a URL. Prefer OAuth (sign in with WordPress), which needs no key in the URL."
+msgstr "Las URL que contienen la clave acaban en los registros del servidor y del proxy y en el historial del navegador. Déjalo desactivado salvo que tu aplicación de IA solo pueda usar una URL. Prefiere OAuth (iniciar sesión con WordPress), que no necesita la clave en la URL."
 
-#: src/Admin/Screen.php:179
+#: src/Admin/Screen.php:182
 msgid "Connect an AI app"
 msgstr "Conectar una app de IA"
 
-#: src/Admin/Screen.php:181
+#: src/Admin/Screen.php:183
+msgid "Sign in with WordPress (OAuth) is the recommended way:"
+msgstr "Iniciar sesión con WordPress (OAuth) es la forma recomendada:"
+
+#: src/Admin/Screen.php:184
+msgid "paste the endpoint URL in your AI app and approve the connection with your administrator account. The connector key is the alternative for apps without OAuth."
+msgstr "pega la URL del endpoint en tu aplicación de IA y aprueba la conexión con tu cuenta de administrador. La clave del conector es la alternativa para aplicaciones sin OAuth."
+
+#: src/Admin/Screen.php:187
+msgid "Whichever way you connect, the AI acts as the limited AI user (never as you). It only works if that user exists and AI access is on; check it in the"
+msgstr "Te conectes como te conectes, la IA actúa como el usuario de IA limitado (nunca como tú). Solo funciona si ese usuario existe y el acceso de IA está activado; compruébalo en la"
+
+#: src/Admin/Screen.php:189
+msgid "AI access tab"
+msgstr "pestaña Acceso de IA"
+
+#: src/Admin/Screen.php:192
 msgid "The guides show a placeholder instead of your key. Generate a key to see them filled in once."
 msgstr "Las guías muestran un marcador en lugar de tu clave. Genera una clave para verlas completas una sola vez."
 
-#: src/Admin/Screen.php:186
+#: src/Admin/Screen.php:197
 msgid "template, not verified"
 msgstr "plantilla, sin verificar"
 
-#: src/Admin/Screen.php:192
+#: src/Admin/Screen.php:206
 msgid "Official documentation"
 msgstr "Documentación oficial"
 
-#: src/Admin/Screen.php:205
+#: src/Admin/Screen.php:214
+msgid "Connected apps"
+msgstr "Aplicaciones conectadas"
+
+#: src/Admin/Screen.php:216
+msgid "No apps are connected yet."
+msgstr "Todavía no hay aplicaciones conectadas."
+
+#: src/Admin/Screen.php:219
+msgid "Apps that signed in with WordPress (OAuth). Disconnecting revokes their access at once; the connector key is not affected."
+msgstr "Aplicaciones que iniciaron sesión con WordPress (OAuth). Al desconectarlas se revoca su acceso de inmediato; la clave del conector no se ve afectada."
+
+#: src/Admin/Screen.php:221
+msgid "App"
+msgstr "Aplicación"
+
+#: src/Admin/Screen.php:221
+msgid "Source"
+msgstr "Origen"
+
+#: src/Admin/Screen.php:221
+msgid "Approved by"
+msgstr "Aprobada por"
+
+#: src/Admin/Screen.php:221
+msgid "Connected since"
+msgstr "Conectada desde"
+
+#: src/Admin/Screen.php:221
+msgid "Last used"
+msgstr "Último uso"
+
+#: src/Admin/Screen.php:221
+#: src/Admin/Screen.php:330
+msgid "Actions"
+msgstr "Acciones"
+
+#: src/Admin/Screen.php:229
+msgid "(deleted user)"
+msgstr "(usuario eliminado)"
+
+#: src/Admin/Screen.php:232
+msgid "registered automatically"
+msgstr "registrada automáticamente"
+
+#: src/Admin/Screen.php:238
+msgid "Never"
+msgstr "Nunca"
+
+#: src/Admin/Screen.php:243
+msgid "Disconnect this app? It will have to sign in again."
+msgstr "¿Desconectar esta aplicación? Tendrá que iniciar sesión de nuevo."
+
+#: src/Admin/Screen.php:244
+msgid "Disconnect"
+msgstr "Desconectar"
+
+#: src/Admin/Screen.php:252
+msgid "Disconnect all apps? Every app will have to sign in again."
+msgstr "¿Desconectar todas las aplicaciones? Todas tendrán que iniciar sesión de nuevo."
+
+#: src/Admin/Screen.php:253
+msgid "Disconnect all apps"
+msgstr "Desconectar todas las aplicaciones"
+
+#: src/Admin/Screen.php:266
 msgid "AI user"
 msgstr "Usuario de IA"
 
 #. translators: %s: login of the AI user.
-#: src/Admin/Screen.php:208
+#: src/Admin/Screen.php:269
 #, php-format
 msgid "Status: user \"%s\" exists."
 msgstr "Estado: el usuario «%s» existe."
 
-#: src/Admin/Screen.php:212
+#: src/Admin/Screen.php:273
 msgid "Delete the AI user? Its content will be reassigned to you."
 msgstr "¿Eliminar el usuario de IA? Su contenido se te reasignará a ti."
 
-#: src/Admin/Screen.php:213
+#: src/Admin/Screen.php:274
 msgid "Delete AI user"
 msgstr "Eliminar usuario de IA"
 
-#: src/Admin/Screen.php:217
+#: src/Admin/Screen.php:278
 msgid "Status: there is no AI user yet."
 msgstr "Estado: todavía no hay usuario de IA."
 
-#: src/Admin/Screen.php:219
+#: src/Admin/Screen.php:280
 msgid "Create AI user"
 msgstr "Crear usuario de IA"
 
-#: src/Admin/Screen.php:223
+#: src/Admin/Screen.php:284
 msgid "AI access enabled"
 msgstr "Acceso de IA activado"
 
-#: src/Admin/Screen.php:225
+#: src/Admin/Screen.php:286
 msgid "The AI may connect and work on the site"
 msgstr "La IA puede conectarse y trabajar en el sitio"
 
-#: src/Admin/Screen.php:227
+#: src/Admin/Screen.php:288
 msgid "When off, the AI user has no permissions at all and every connection is refused."
 msgstr "Si está desactivado, el usuario de IA no tiene ningún permiso y se rechaza toda conexión."
 
-#: src/Admin/Screen.php:229
+#: src/Admin/Screen.php:290
 msgid "Require drafts"
 msgstr "Exigir borradores"
 
-#: src/Admin/Screen.php:231
+#: src/Admin/Screen.php:292
 msgid "The AI may only work on drafts"
 msgstr "La IA solo puede trabajar con borradores"
 
-#: src/Admin/Screen.php:233
+#: src/Admin/Screen.php:294
 msgid "When on, the AI cannot publish, and cannot edit or delete content that is already published. It can still create and change drafts."
 msgstr "Si está activado, la IA no puede publicar ni editar o eliminar contenido ya publicado. Sí puede crear y modificar borradores."
 
-#: src/Admin/Screen.php:242
+#: src/Admin/Screen.php:303
 msgid "Before an AI update"
 msgstr "Antes de un cambio de la IA"
 
-#: src/Admin/Screen.php:243
+#: src/Admin/Screen.php:304
 msgid "Before an AI deletion"
 msgstr "Antes de un borrado de la IA"
 
-#: src/Admin/Screen.php:244
+#: src/Admin/Screen.php:305
 msgid "Before a restore"
 msgstr "Antes de una restauración"
 
-#: src/Admin/Screen.php:262
+#: src/Admin/Screen.php:323
 msgid "The most recent snapshots saved before the AI changed your content. Restore one to go back; the current state is saved first."
 msgstr "Las instantáneas más recientes guardadas antes de que la IA cambiara tu contenido. Restaura una para volver atrás; antes se guarda el estado actual."
 
-#: src/Admin/Screen.php:264
+#: src/Admin/Screen.php:325
 msgid "No snapshots yet."
 msgstr "Todavía no hay instantáneas."
 
-#: src/Admin/Screen.php:269
+#: src/Admin/Screen.php:330
 msgid "Content"
 msgstr "Contenido"
 
-#: src/Admin/Screen.php:269
+#: src/Admin/Screen.php:330
 msgid "Reason"
 msgstr "Motivo"
 
-#: src/Admin/Screen.php:269
+#: src/Admin/Screen.php:330
 msgid "Author"
 msgstr "Autor"
 
-#: src/Admin/Screen.php:269
+#: src/Admin/Screen.php:330
 msgid "Date"
 msgstr "Fecha"
 
-#: src/Admin/Screen.php:269
-msgid "Actions"
-msgstr "Acciones"
-
-#: src/Admin/Screen.php:280
+#: src/Admin/Screen.php:341
 msgid "(no title)"
 msgstr "(sin título)"
 
-#: src/Admin/Screen.php:286
+#: src/Admin/Screen.php:347
 msgid "Pinned"
 msgstr "Fijada"
 
-#: src/Admin/Screen.php:295
+#: src/Admin/Screen.php:356
 msgid "Restore this snapshot?"
 msgstr "¿Restaurar esta instantánea?"
 
-#: src/Admin/Screen.php:296
+#: src/Admin/Screen.php:357
 msgid "Restore"
 msgstr "Restaurar"
 

@@ -93,9 +93,9 @@ final class AdminScreenTest extends WP_UnitTestCase {
 
 	public function test_non_admin_cannot_render_or_run_actions(): void {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
-		foreach ( array( 'generate_key', 'revoke_key', 'set_query_key', 'create_ai_user', 'set_ai_access', 'set_require_draft', 'delete_ai_user', 'restore_snapshot' ) as $name ) {
+		foreach ( array( 'generate_key', 'revoke_key', 'set_query_key', 'create_ai_user', 'set_ai_access', 'set_require_draft', 'delete_ai_user', 'restore_snapshot', 'disconnect_app', 'disconnect_all_apps' ) as $name ) {
 			try {
-				$this->act( $name, array( 'enabled' => '1', 'snapshot_id' => '1' ) );
+				$this->act( $name, array( 'enabled' => '1', 'snapshot_id' => '1', 'client_id' => 'x' ) );
 				$this->fail( $name . ' ran' );
 			} catch ( \WPDieException $e ) {
 				$this->assertNotSame( '', $e->getMessage(), $name );
@@ -129,9 +129,9 @@ final class AdminScreenTest extends WP_UnitTestCase {
 		$this->assertIsInt( $ai_user );
 		$key = ( new ConnectorKey() )->generate();
 
-		foreach ( array( 'generate_key', 'revoke_key', 'set_query_key', 'create_ai_user', 'set_ai_access', 'set_require_draft', 'delete_ai_user', 'restore_snapshot' ) as $name ) {
+		foreach ( array( 'generate_key', 'revoke_key', 'set_query_key', 'create_ai_user', 'set_ai_access', 'set_require_draft', 'delete_ai_user', 'restore_snapshot', 'disconnect_app', 'disconnect_all_apps' ) as $name ) {
 			try {
-				$this->act( $name, array( 'enabled' => '1', 'snapshot_id' => '1' ), null, 'bad' );
+				$this->act( $name, array( 'enabled' => '1', 'snapshot_id' => '1', 'client_id' => 'x' ), null, 'bad' );
 				$this->fail( $name . ' ran with a bad nonce' );
 			} catch ( \WPDieException $e ) {
 				$this->assertNotSame( '', $e->getMessage(), $name );
@@ -276,8 +276,55 @@ final class AdminScreenTest extends WP_UnitTestCase {
 		foreach ( array( 'claude mcp add --transport http', 'Claude Desktop / claude.ai', 'ChatGPT', 'mcp_servers.nexoforge', '&quot;mcpServers&quot;', '&quot;httpUrl&quot;', 'Gemini CLI', 'Cursor' ) as $needle ) {
 			$this->assertStringContainsString( $needle, $html );
 		}
-		$this->assertStringContainsString( 'template, not verified', $html );
 		$this->assertStringContainsString( '--header &quot;Authorization: Bearer &lt;YOUR_KEY&gt;&quot;', $html );
+	}
+
+	public function test_guides_use_oauth_and_never_say_coming(): void {
+		$endpoint = Screen::endpoint();
+		$guides   = array();
+		foreach ( \NexoForge\Admin\Guides::all( $endpoint, '', false ) as $guide ) {
+			$guides[ $guide['id'] ] = $guide;
+			$text                   = strtolower( $guide['intro'] . $guide['code'] . $guide['alt_intro'] . $guide['alt_code'] . $guide['note'] );
+			$this->assertStringNotContainsString( 'coming', $text, $guide['id'] );
+			$this->assertStringNotContainsString( 'wait for oauth', $text, $guide['id'] );
+		}
+		$this->assertSame( array( 'claude-code', 'claude-desktop', 'chatgpt', 'codex', 'cursor', 'gemini' ), array_keys( $guides ) );
+
+		$desktop = $guides['claude-desktop'];
+		$all     = $desktop['intro'] . $desktop['code'] . $desktop['note'];
+		$this->assertStringNotContainsString( 'X-NexoForge-Key', $all );
+		$this->assertStringNotContainsString( 'No sign in', $all );
+		$this->assertStringContainsString( 'Add custom connector', $desktop['intro'] );
+		$this->assertStringContainsString( 'OAuth', $all );
+		$this->assertSame( $endpoint, $desktop['code'] );
+		$this->assertStringContainsString( 'https://claude.ai/api/mcp/auth_callback', $all );
+		$this->assertTrue( $desktop['verified'] );
+
+		$this->assertSame( 'claude mcp add --transport http nexoforge ' . $endpoint, $guides['claude-code']['code'] );
+		$this->assertStringContainsString( '/mcp', $guides['claude-code']['intro'] . $guides['claude-code']['note'] );
+		$this->assertStringContainsString( '--header "Authorization: Bearer <YOUR_KEY>"', $guides['claude-code']['alt_code'] );
+		$this->assertStringContainsString( 'codex mcp login nexoforge', $guides['codex']['intro'] . $guides['codex']['note'] );
+		$this->assertStringContainsString( 'http_headers', $guides['codex']['alt_code'] );
+		$this->assertStringNotContainsString( 'http_headers', $guides['codex']['code'] );
+		$this->assertStringContainsString( 'OAuth', $guides['chatgpt']['intro'] );
+		$this->assertStringContainsString( '/mcp auth nexoforge', $guides['gemini']['intro'] . $guides['gemini']['note'] );
+		foreach ( $guides as $guide ) {
+			$this->assertStringStartsWith( 'https://', $guide['docs'] );
+		}
+	}
+
+	public function test_connection_tab_explains_the_ai_user_and_warns_to_prefer_oauth(): void {
+		$html = $this->render();
+		$this->assertStringContainsString( 'limited AI user', $html );
+		$this->assertStringContainsString( esc_url( Screen::tab_url( 'ai' ) ), $html );
+		$this->assertStringContainsString( 'Sign in with WordPress (OAuth)', $html );
+		$this->assertStringNotContainsString( '(coming)', $html );
+		$this->assertStringNotContainsString( 'X-NexoForge-Key', $this->guide_html( $html, 'Claude Desktop' ) );
+		$this->assertStringContainsString( 'Prefer OAuth', $html );
+	}
+
+	private function guide_html( string $html, string $title ): string {
+		return 1 === preg_match( '#<details class="nexoforge-guide"><summary>' . preg_quote( $title, '#' ) . '.*?</details>#s', $html, $m ) ? $m[0] : '';
 	}
 
 	public function test_ai_user_create_error_and_success_notice(): void {

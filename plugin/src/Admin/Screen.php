@@ -5,6 +5,7 @@ namespace NexoForge\Admin;
 use NexoForge\Access\AiUser;
 use NexoForge\Mcp\ConnectorKey;
 use NexoForge\Mcp\Server;
+use NexoForge\OAuth\ConnectedApps;
 use NexoForge\Snapshots\Snapshots;
 
 /**
@@ -172,11 +173,21 @@ final class Screen {
 		);
 		echo '<button type="submit" class="button">' . esc_html__( 'Save', 'nexoforge' ) . '</button>';
 		echo '<p class="description"><strong>' . esc_html__( 'Warning:', 'nexoforge' ) . '</strong> '
-			. esc_html__( 'URLs that contain the key end up in server and proxy logs and in browser history. Leave this off unless your AI app can only take a URL. OAuth sign-in (coming) is the safer option for cloud apps.', 'nexoforge' )
+			. esc_html__( 'URLs that contain the key end up in server and proxy logs and in browser history. Leave this off unless your AI app can only take a URL. Prefer OAuth (sign in with WordPress), which needs no key in the URL.', 'nexoforge' )
 			. '</p></form></td></tr>';
 		echo '</tbody></table>';
 
+		$this->render_connected_apps();
+
 		echo '<h2>' . esc_html__( 'Connect an AI app', 'nexoforge' ) . '</h2>';
+		echo '<p><strong>' . esc_html__( 'Sign in with WordPress (OAuth) is the recommended way:', 'nexoforge' ) . '</strong> '
+			. esc_html__( 'paste the endpoint URL in your AI app and approve the connection with your administrator account. The connector key is the alternative for apps without OAuth.', 'nexoforge' ) . '</p>';
+		printf(
+			'<p>%s <a href="%s">%s</a></p>',
+			esc_html__( 'Whichever way you connect, the AI acts as the limited AI user (never as you). It only works if that user exists and AI access is on; check it in the', 'nexoforge' ),
+			esc_url( self::tab_url( 'ai' ) ),
+			esc_html__( 'AI access tab', 'nexoforge' )
+		);
 		if ( '' === $new_key ) {
 			echo '<p>' . esc_html__( 'The guides show a placeholder instead of your key. Generate a key to see them filled in once.', 'nexoforge' ) . '</p>';
 		}
@@ -186,11 +197,61 @@ final class Screen {
 				echo ' <span class="nexoforge-template">(' . esc_html__( 'template, not verified', 'nexoforge' ) . ')</span>';
 			}
 			echo '</summary><p>' . esc_html( $guide['intro'] ) . '</p><pre class="nexoforge-code"><code>' . esc_html( $guide['code'] ) . '</code></pre>';
+			if ( '' !== $guide['alt_code'] ) {
+				echo '<p>' . esc_html( $guide['alt_intro'] ) . '</p><pre class="nexoforge-code"><code>' . esc_html( $guide['alt_code'] ) . '</code></pre>';
+			}
 			if ( '' !== $guide['note'] ) {
 				echo '<p class="description">' . esc_html( $guide['note'] ) . '</p>';
 			}
 			echo '<p class="description"><a href="' . esc_url( $guide['docs'] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Official documentation', 'nexoforge' ) . '</a></p></details>';
 		}
+	}
+
+	private function render_connected_apps(): void {
+		$apps = ( new ConnectedApps() )->all();
+		$date = static fn( int $time ): string => get_date_from_gmt( gmdate( 'Y-m-d H:i:s', $time ), get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) );
+
+		echo '<h2>' . esc_html__( 'Connected apps', 'nexoforge' ) . '</h2>';
+		if ( ! $apps ) {
+			echo '<p>' . esc_html__( 'No apps are connected yet.', 'nexoforge' ) . '</p>';
+			return;
+		}
+		echo '<p>' . esc_html__( 'Apps that signed in with WordPress (OAuth). Disconnecting revokes their access at once; the connector key is not affected.', 'nexoforge' ) . '</p>';
+		echo '<table class="widefat striped nexoforge-apps"><thead><tr>';
+		foreach ( array( __( 'App', 'nexoforge' ), __( 'Source', 'nexoforge' ), __( 'Approved by', 'nexoforge' ), __( 'Connected since', 'nexoforge' ), __( 'Last used', 'nexoforge' ), __( 'Actions', 'nexoforge' ) ) as $heading ) {
+			echo '<th scope="col">' . esc_html( $heading ) . '</th>';
+		}
+		echo '</tr></thead><tbody>';
+		foreach ( $apps as $app ) {
+			$names = array();
+			foreach ( $app['approvers'] as $user_id ) {
+				$user    = get_userdata( $user_id );
+				$names[] = $user ? $user->display_name : __( '(deleted user)', 'nexoforge' );
+			}
+			if ( 'dcr' === $app['source'] ) {
+				$source = __( 'registered automatically', 'nexoforge' );
+			} else {
+				$host   = wp_parse_url( $app['client_id'], PHP_URL_HOST );
+				$source = is_string( $host ) && '' !== $host ? $host : $app['source'];
+			}
+			echo '<tr><td>' . esc_html( $app['name'] ) . '</td><td>' . esc_html( $source ) . '</td><td>' . esc_html( implode( ', ', $names ) ) . '</td>';
+			echo '<td>' . esc_html( $date( $app['since'] ) ) . '</td><td>' . esc_html( null === $app['last_used'] ? __( 'Never', 'nexoforge' ) : $date( $app['last_used'] ) ) . '</td><td>';
+			$this->form_open( 'disconnect_app', $app['client_id'] );
+			echo '<input type="hidden" name="client_id" value="' . esc_attr( $app['client_id'] ) . '" />';
+			printf(
+				'<button type="submit" class="button"%s>%s</button></form>',
+				$this->confirm_attr( __( 'Disconnect this app? It will have to sign in again.', 'nexoforge' ) ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in confirm_attr().
+				esc_html__( 'Disconnect', 'nexoforge' )
+			);
+			echo '</td></tr>';
+		}
+		echo '</tbody></table>';
+		$this->form_open( 'disconnect_all_apps' );
+		printf(
+			'<p><button type="submit" class="button"%s>%s</button></p></form>',
+			$this->confirm_attr( __( 'Disconnect all apps? Every app will have to sign in again.', 'nexoforge' ) ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in confirm_attr().
+			esc_html__( 'Disconnect all apps', 'nexoforge' )
+		);
 	}
 
 	private function render_ai(): void {

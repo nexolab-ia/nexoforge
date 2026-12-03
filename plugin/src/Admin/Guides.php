@@ -16,58 +16,66 @@ final class Guides {
 	 * @param string $endpoint MCP endpoint URL.
 	 * @param string $key      The just-generated key, or '' to show a placeholder.
 	 * @param bool   $url_keys Whether `?key=` is enabled on this site.
-	 * @return list<array{id:string,title:string,intro:string,code:string,note:string,verified:bool,docs:string}>
+	 * @return list<array{id:string,title:string,intro:string,code:string,alt_intro:string,alt_code:string,note:string,verified:bool,docs:string}>
+	 *         `code` is the recommended way (OAuth where the client supports it); `alt_code` is the connector-key alternative.
 	 */
 	public static function all( string $endpoint, string $key, bool $url_keys ): array {
 		$key  = '' === $key ? self::PLACEHOLDER : $key;
 		$json = static fn( array $data ): string => (string) wp_json_encode( $data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES );
 
+		$key_alt      = __( 'Alternative without signing in, with the connector key:', 'nexoforge' );
 		$url_with_key = add_query_arg( 'key', $key, $endpoint );
 
 		return array(
 			array(
-				'id'       => 'claude-code',
-				'title'    => __( 'Claude Code (CLI)', 'nexoforge' ),
-				'intro'    => __( 'Run this command in your terminal:', 'nexoforge' ),
-				'code'     => 'claude mcp add --transport http nexoforge ' . $endpoint . ' --header "Authorization: Bearer ' . $key . '"',
-				'note'     => '',
-				'verified' => true,
-				'docs'     => 'https://code.claude.com/docs/en/mcp',
+				'id'        => 'claude-code',
+				'title'     => __( 'Claude Code (CLI)', 'nexoforge' ),
+				'intro'     => __( 'Run this command in your terminal, then type /mcp in Claude Code, choose nexoforge and sign in with WordPress in the browser (OAuth):', 'nexoforge' ),
+				'code'      => 'claude mcp add --transport http nexoforge ' . $endpoint,
+				'alt_intro' => $key_alt,
+				'alt_code'  => 'claude mcp add --transport http nexoforge ' . $endpoint . ' --header "Authorization: Bearer ' . $key . '"',
+				'note'      => '',
+				'verified'  => true,
+				'docs'      => 'https://code.claude.com/docs/en/mcp',
 			),
 			array(
-				'id'       => 'claude-desktop',
-				'title'    => __( 'Claude Desktop / claude.ai (custom connector)', 'nexoforge' ),
-				'intro'    => $url_keys
-					? __( 'Go to Settings → Connectors → Add custom connector and paste this URL (it contains your key, keep it private). Choose "No sign in" for authentication:', 'nexoforge' )
-					: __( 'Go to Settings → Connectors → Add custom connector. Paste the URL below, choose "No sign in" and add a request header named X-NexoForge-Key with your key. If your plan has no request headers option, turn on "Allow the key in the URL" above (or wait for OAuth sign-in, which is coming) and use the URL with ?key= instead.', 'nexoforge' ),
-				'code'     => $url_keys ? $url_with_key : $endpoint . "\nX-NexoForge-Key: " . $key,
-				'note'     => __( 'Custom connectors need request headers, the key in the URL, or OAuth. The key is also accepted as an Authorization: Bearer header.', 'nexoforge' ),
-				'verified' => true,
-				'docs'     => 'https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp',
+				'id'        => 'claude-desktop',
+				'title'     => __( 'Claude Desktop / claude.ai (custom connector)', 'nexoforge' ),
+				'intro'     => __( 'Go to Customize → Connectors, click + Add and choose Add custom connector. Enter a name, paste this URL and continue; Claude detects that the site uses OAuth. Keep "Use Claude\'s published identity (Recommended)" (or choose "Register automatically") and sign in with WordPress when asked:', 'nexoforge' ),
+				'code'      => $endpoint,
+				'alt_intro' => '',
+				'alt_code'  => '',
+				'note'      => __( 'Nothing else to configure: the callback https://claude.ai/api/mcp/auth_callback is accepted automatically. Claude connects from Anthropic\'s servers, so the site must be reachable from the internet. Do not use request headers for the connector key: custom header names need Anthropic approval.', 'nexoforge' ),
+				'verified'  => true,
+				'docs'      => 'https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp',
 			),
 			array(
-				'id'       => 'chatgpt',
-				'title'    => __( 'ChatGPT (developer mode)', 'nexoforge' ),
-				'intro'    => __( 'Template, not verified. In ChatGPT go to Settings → Apps → Create (developer mode) and enter the MCP endpoint. Because this connector uses a key and not OAuth, turn on "Allow the key in the URL" and use this URL, or wait for OAuth sign-in:', 'nexoforge' ),
-				'code'     => $url_with_key,
-				'note'     => __( 'The available authentication options in ChatGPT change often; check the current ChatGPT developer mode documentation.', 'nexoforge' ),
-				'verified' => false,
-				'docs'     => 'https://help.openai.com/en/articles/12584461-developer-mode-apps-and-full-mcp-connectors-in-chatgpt-beta',
+				'id'        => 'chatgpt',
+				'title'     => __( 'ChatGPT (custom MCP server)', 'nexoforge' ),
+				'intro'     => __( 'In ChatGPT open Plugins, click +, choose Add custom MCP server (older workspaces: Settings → Apps → Create). Enter a name, paste this public HTTPS URL as the MCP endpoint, choose OAuth as the authentication, complete the WordPress sign-in and scan the tools:', 'nexoforge' ),
+				'code'      => $endpoint,
+				'alt_intro' => $url_keys ? __( 'If your plan only accepts a URL without OAuth, you can use the connector key in the URL (you enabled this above; the key will appear in server logs):', 'nexoforge' ) : '',
+				'alt_code'  => $url_keys ? $url_with_key : '',
+				'note'      => __( 'Custom MCP servers are available on some plans only, and ChatGPT changes the labels of this screen often; check the documentation if a step differs.', 'nexoforge' ),
+				'verified'  => true,
+				'docs'      => 'https://help.openai.com/en/articles/12584461-developer-mode-apps-and-full-mcp-connectors-in-chatgpt-beta',
 			),
 			array(
-				'id'       => 'codex',
-				'title'    => __( 'Codex (CLI)', 'nexoforge' ),
-				'intro'    => __( 'Add this to ~/.codex/config.toml:', 'nexoforge' ),
-				'code'     => "[mcp_servers.nexoforge]\nurl = \"" . $endpoint . "\"\nhttp_headers = { \"Authorization\" = \"Bearer " . $key . '" }',
-				'note'     => '',
-				'verified' => true,
-				'docs'     => 'https://developers.openai.com/codex/mcp',
+				'id'        => 'codex',
+				'title'     => __( 'Codex (CLI)', 'nexoforge' ),
+				'intro'     => __( 'Add this to ~/.codex/config.toml, then run codex mcp login nexoforge and sign in with WordPress (OAuth):', 'nexoforge' ),
+				'code'      => "[mcp_servers.nexoforge]\nurl = \"" . $endpoint . '"',
+				'alt_intro' => $key_alt,
+				'alt_code'  => "[mcp_servers.nexoforge]\nurl = \"" . $endpoint . "\"\nhttp_headers = { \"Authorization\" = \"Bearer " . $key . '" }',
+				'note'      => '',
+				'verified'  => true,
+				'docs'      => 'https://developers.openai.com/codex/mcp',
 			),
 			array(
-				'id'       => 'cursor',
-				'title'    => __( 'Cursor / generic MCP client (JSON)', 'nexoforge' ),
-				'intro'    => __( 'Add this to .cursor/mcp.json (or the MCP settings of your client):', 'nexoforge' ),
-				'code'     => $json(
+				'id'        => 'cursor',
+				'title'     => __( 'Cursor / generic MCP client (JSON)', 'nexoforge' ),
+				'intro'     => __( 'Add this to .cursor/mcp.json (or the MCP settings of your client) with the connector key:', 'nexoforge' ),
+				'code'      => $json(
 					array(
 						'mcpServers' => array(
 							'nexoforge' => array(
@@ -77,15 +85,19 @@ final class Guides {
 						),
 					)
 				),
-				'note'     => '',
-				'verified' => true,
-				'docs'     => 'https://cursor.com/docs/context/mcp',
+				'alt_intro' => __( 'If your client supports OAuth for remote servers, use the URL alone and sign in with WordPress when it asks:', 'nexoforge' ),
+				'alt_code'  => $json( array( 'mcpServers' => array( 'nexoforge' => array( 'url' => $endpoint ) ) ) ),
+				'note'      => __( 'Cursor documents OAuth with dynamic client registration for remote servers; the OAuth variant above was not tested with every client version.', 'nexoforge' ),
+				'verified'  => true,
+				'docs'      => 'https://cursor.com/docs/context/mcp',
 			),
 			array(
-				'id'       => 'gemini',
-				'title'    => __( 'Gemini CLI', 'nexoforge' ),
-				'intro'    => __( 'Add this to ~/.gemini/settings.json:', 'nexoforge' ),
-				'code'     => $json(
+				'id'        => 'gemini',
+				'title'     => __( 'Gemini CLI', 'nexoforge' ),
+				'intro'     => __( 'Add this to ~/.gemini/settings.json, then run /mcp auth nexoforge inside Gemini CLI and sign in with WordPress (OAuth):', 'nexoforge' ),
+				'code'      => $json( array( 'mcpServers' => array( 'nexoforge' => array( 'httpUrl' => $endpoint ) ) ) ),
+				'alt_intro' => $key_alt,
+				'alt_code'  => $json(
 					array(
 						'mcpServers' => array(
 							'nexoforge' => array(
@@ -95,9 +107,9 @@ final class Guides {
 						),
 					)
 				),
-				'note'     => '',
-				'verified' => true,
-				'docs'     => 'https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md',
+				'note'      => '',
+				'verified'  => true,
+				'docs'      => 'https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md',
 			),
 		);
 	}

@@ -5,6 +5,7 @@ namespace NexoForge\Admin;
 use NexoForge\Access\AiUser;
 use NexoForge\Mcp\Authenticator;
 use NexoForge\Mcp\ConnectorKey;
+use NexoForge\OAuth\ConnectedApps;
 use NexoForge\Snapshots\Snapshots;
 
 /**
@@ -23,6 +24,8 @@ final class Actions {
 		'generate_key'     => 'connection',
 		'revoke_key'       => 'connection',
 		'set_query_key'    => 'connection',
+		'disconnect_app'   => 'connection',
+		'disconnect_all_apps' => 'connection',
 		'create_ai_user'   => 'ai',
 		'set_ai_access'    => 'ai',
 		'set_require_draft' => 'ai',
@@ -63,6 +66,34 @@ final class Actions {
 		$this->guard( 'set_query_key' );
 		update_option( self::QUERY_KEY_OPTION, $this->flag() );
 		$this->finish( 'set_query_key', 'success', __( 'Setting saved.', 'nexoforge' ) );
+	}
+
+	public function handle_disconnect_app(): void {
+		$id = isset( $_REQUEST['client_id'] ) ? wp_unslash( $_REQUEST['client_id'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- checked in guard(); only compared with stored ids and bound to a prepared query.
+		$id = is_string( $id ) ? $id : '';
+		$this->guard( 'disconnect_app', $id );
+
+		$apps = new ConnectedApps();
+		$name = '';
+		foreach ( $apps->all() as $app ) {
+			if ( $app['client_id'] === $id ) {
+				$name = $app['name'];
+			}
+		}
+		if ( ! $apps->disconnect( $id ) ) {
+			$this->finish( 'disconnect_app', 'error', __( 'That app is no longer connected.', 'nexoforge' ) );
+		}
+		/* translators: %s: name of the app, as given by the app itself. */
+		$this->finish( 'disconnect_app', 'success', sprintf( __( '%s was disconnected. Its access is revoked.', 'nexoforge' ), $name ) );
+	}
+
+	public function handle_disconnect_all_apps(): void {
+		$this->guard( 'disconnect_all_apps' );
+		$count = ( new ConnectedApps() )->disconnect_all();
+		if ( 0 === $count ) {
+			$this->finish( 'disconnect_all_apps', 'error', __( 'No apps were connected.', 'nexoforge' ) );
+		}
+		$this->finish( 'disconnect_all_apps', 'success', __( 'All apps were disconnected. Their access is revoked.', 'nexoforge' ) );
 	}
 
 	public function handle_create_ai_user(): void {
