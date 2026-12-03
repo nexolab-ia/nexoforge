@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-03T02:01:35+00:00\n"
+"POT-Creation-Date: 2026-12-03T02:05:59+00:00\n"
 "Project-Id-Version: NexoForge – AI connector for Divi 5 0.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nexoforge\n"
 "X-Domain: nexoforge\n"
@@ -49,6 +49,34 @@ msgstr ""
 msgid "The AI user could not be deleted."
 msgstr ""
 
-#: src/Plugin.php:56
+#: src/Mcp/Authenticator.php:24
+msgid "Missing or invalid connector key."
+msgstr ""
+
+#: src/Mcp/Authenticator.php:37
+msgid "AI access is disabled on this site."
+msgstr ""
+
+#: src/Mcp/Server.php:62
+msgid "NexoForge"
+msgstr ""
+
+#: src/Mcp/Server.php:63
+msgid "Abilities that let an AI assistant work on your Divi 5 site."
+msgstr ""
+
+#: src/Mcp/Server.php:74
+msgid "Build and manage Divi 5 pages with your AI assistant."
+msgstr ""
+
+#: src/Mcp/SiteInfoAbility.php:16
+msgid "Get site info"
+msgstr ""
+
+#: src/Mcp/SiteInfoAbility.php:17
+msgid "Returns basic information about the site: name, URL, WordPress, Divi and NexoForge versions, and the user the AI is acting as."
+msgstr ""
+
+#: src/Plugin.php:58
 msgid "NexoForge needs the Divi 5 theme (or a child theme of it) to be active."
 msgstr ""

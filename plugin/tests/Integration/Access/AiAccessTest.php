@@ -261,6 +261,42 @@ final class AiAccessTest extends WP_UnitTestCase {
 		$this->assertTrue( user_can( $id, 'delete_post', $draft ) );
 	}
 
+	public function test_divi_project_post_type_uses_post_capabilities(): void {
+		$id   = $this->ai_user_id();
+		$type = get_post_type_object( 'project' );
+
+		$this->assertNotNull( $type, 'Divi registers the project post type.' );
+		$this->assertSame( 'edit_posts', $type->cap->edit_posts );
+		$this->assertSame( 'edit_others_posts', $type->cap->edit_others_posts );
+		$this->assertSame( 'publish_posts', $type->cap->publish_posts );
+		$this->assertTrue( user_can( $id, 'edit_posts' ) );
+
+		$project = self::factory()->post->create( array( 'post_type' => 'project', 'post_status' => 'draft' ) );
+		$this->assertTrue( user_can( $id, 'edit_post', $project ) );
+		$this->assertTrue( user_can( $id, 'delete_post', $project ) );
+	}
+
+	/**
+	 * @dataProvider forbidden_caps
+	 */
+	public function test_per_user_granted_dangerous_cap_stays_false( string $cap ): void {
+		$id = $this->ai_user_id();
+		get_userdata( $id )->add_cap( $cap );
+		clean_user_cache( $id );
+
+		$this->assertFalse( user_can( $id, $cap ) );
+		$this->assertTrue( user_can( $id, 'edit_pages' ) );
+	}
+
+	public static function forbidden_caps(): array {
+		return array(
+			'manage_options'  => array( 'manage_options' ),
+			'unfiltered_html' => array( 'unfiltered_html' ),
+			'edit_users'      => array( 'edit_users' ),
+			'activate_plugins' => array( 'activate_plugins' ),
+		);
+	}
+
 	/**
 	 * @dataProvider human_roles
 	 */

@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: \n"
 "Last-Translator: \n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-03T02:01:37+00:00\n"
+"PO-Revision-Date: 2026-12-03T02:06:00+00:00\n"
 "POT-Creation-Date: 2026-12-03T01:51:12+00:00\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Project-Id-Version: NexoForge 0.1.0\n"
@@ -48,6 +48,34 @@ msgstr "Elige un usuario existente, distinto del usuario de IA, para recibir su 
 msgid "The AI user could not be deleted."
 msgstr "No se pudo eliminar el usuario de IA."
 
-#: src/Plugin.php:56
+#: src/Mcp/Authenticator.php:24
+msgid "Missing or invalid connector key."
+msgstr "Falta la clave del conector o no es válida."
+
+#: src/Mcp/Authenticator.php:37
+msgid "AI access is disabled on this site."
+msgstr "El acceso de la IA está desactivado en este sitio."
+
+#: src/Mcp/Server.php:62
+msgid "NexoForge"
+msgstr "NexoForge"
+
+#: src/Mcp/Server.php:63
+msgid "Abilities that let an AI assistant work on your Divi 5 site."
+msgstr "Habilidades que permiten a un asistente de IA trabajar en tu sitio Divi 5."
+
+#: src/Mcp/Server.php:74
+msgid "Build and manage Divi 5 pages with your AI assistant."
+msgstr "Crea y gestiona páginas de Divi 5 con tu asistente de IA."
+
+#: src/Mcp/SiteInfoAbility.php:16
+msgid "Get site info"
+msgstr "Obtener información del sitio"
+
+#: src/Mcp/SiteInfoAbility.php:17
+msgid "Returns basic information about the site: name, URL, WordPress, Divi and NexoForge versions, and the user the AI is acting as."
+msgstr "Devuelve información básica del sitio: nombre, URL, versiones de WordPress, Divi y NexoForge, y el usuario con el que actúa la IA."
+
+#: src/Plugin.php:58
 msgid "NexoForge needs the Divi 5 theme (or a child theme of it) to be active."
 msgstr "NexoForge necesita que el tema Divi 5 (o un tema hijo de Divi 5) esté activo."
