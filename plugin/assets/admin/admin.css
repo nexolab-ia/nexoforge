@@ -1,0 +1,30 @@
+.nexoforge-wrap pre.nexoforge-code {
+	background: #f6f7f7;
+	border: 1px solid #c3c4c7;
+	padding: 10px 12px;
+	overflow-x: auto;
+	white-space: pre-wrap;
+	word-break: break-all;
+	max-width: 900px;
+}
+.nexoforge-wrap .nexoforge-key {
+	font-size: 14px;
+	user-select: all;
+}
+.nexoforge-wrap .nexoforge-badge {
+	background: #dba617;
+	color: #fff;
+	border-radius: 3px;
+	padding: 1px 6px;
+	font-size: 11px;
+}
+.nexoforge-wrap .nexoforge-template {
+	color: #996800;
+}
+.nexoforge-wrap details.nexoforge-guide {
+	margin: 0 0 12px;
+}
+.nexoforge-wrap details.nexoforge-guide summary {
+	cursor: pointer;
+	font-weight: 600;
+}
