@@ -809,6 +809,79 @@ final class ContentToolsTest extends WP_UnitTestCase {
 		}
 	}
 
+	/** S13.1: whitespace between "data:" and the media type: only dangerous media types make it a data URL. */
+	public function test_prose_with_whitespace_after_data_is_untouched_but_dangerous_media_types_are_refused(): void {
+		$texts = array(
+			'Data: input/output, summary',
+			'Data: n/a; pending, TBD',
+			'data: text/plain, hola',
+			'data:&#32;input/output, summary',
+			'data:&nbsp;input/output, summary',
+			"data:\tinput/output, summary",
+			"data:\n text/plain;charset=x, y",
+			'data: application/json, x',
+			'data: image/png;base64,x',
+			'data: application/xmlish, x',
+			'data: text/xml2, x',
+		);
+		$urls  = array(
+			'data: text/html ,<p>x',
+			"data:\ttext/html,x",
+			'data: image/svg+xml;base64,x',
+			'data: application/atom+xml,x',
+			'data: TEXT/HTML,x',
+			'data: application/xhtml+xml,x',
+			'data: text/xml,x',
+			'data: application/xml,x',
+			'data: text/javascript,x',
+			'data: application/javascript,x',
+			'data: text/ecmascript,x',
+			'data: application/ecmascript,x',
+			'data:&#32;text/html,x',
+			'data:&#9;text/html,x',
+			'data:&Tab;text/html,x',
+			"data:\n\n  text/html;charset=utf-8,x",
+			'data: ,x',
+			'data:text/plain,x',
+			'data:,x',
+			'data:;base64,x',
+		);
+		foreach ( array( 'whatever', 'title' ) as $key ) {
+			foreach ( $texts as $text ) {
+				$tree = array( array( 'name' => 'divi/text', 'attrs' => array( $key => $text ) ) );
+				$this->assertSame( $text, \NexoForge\Content\TreeSerializer::sanitize( $tree, false )[0]['attrs'][ $key ], "$key $text" );
+				$this->assertSame( array(), \NexoForge\Content\TreeSerializer::unsafe_urls( $tree ), "$key $text" );
+			}
+			foreach ( $urls as $url ) {
+				$tree = array( array( 'name' => 'divi/text', 'attrs' => array( $key => $url ) ) );
+				$this->assertCount( 1, \NexoForge\Content\TreeSerializer::unsafe_urls( $tree ), "$key $url" );
+				$this->assertNotSame( $url, \NexoForge\Content\TreeSerializer::sanitize( $tree, false )[0]['attrs'][ $key ], "$key $url" );
+			}
+		}
+		foreach ( array( 'linkUrl', 'src' ) as $key ) {
+			foreach ( array( 'Data: input/output, summary', 'data: text/plain, hola' ) as $value ) {
+				$tree = array( array( 'name' => 'divi/text', 'attrs' => array( $key => $value ) ) );
+				$this->assertCount( 1, \NexoForge\Content\TreeSerializer::unsafe_urls( $tree ), "$key $value" );
+			}
+		}
+	}
+
+	public function test_data_prefix_with_whitespace_scan_is_linear_for_a_megabyte(): void {
+		$values = array(
+			'data: ' . str_repeat( 'input/output, ', 70000 ),
+			'data:' . str_repeat( ' ', 1000000 ) . 'text/plain, x',
+			'data:' . str_repeat( '&#32;', 200000 ) . 'text/plain, x',
+			'data: text/plain' . str_repeat( ';a=b', 250000 ),
+			'data: ' . str_repeat( 'a/b ', 250000 ),
+		);
+		foreach ( $values as $value ) {
+			$start = microtime( true );
+			$out   = \NexoForge\Content\TreeSerializer::sanitize( array( array( 'name' => 'divi/text', 'attrs' => array( 'whatever' => $value ) ) ), false );
+			$this->assertLessThan( 10.0, microtime( true ) - $start );
+			$this->assertSame( $value, $out[0]['attrs']['whatever'] );
+		}
+	}
+
 	public function test_data_prefix_scan_is_linear_for_a_megabyte(): void {
 		foreach ( array( 'data:' . str_repeat( "\t", 1000000 ) . 'algo', 'data:' . str_repeat( 'a', 1000000 ), 'data:text/html' . str_repeat( ';a', 400000 ), 'data:' . str_repeat( ' ', 1000000 ) . 'algo', 'data:' . str_repeat( '&', 1000000 ), 'data:text/html;a=' . str_repeat( '&amp', 250000 ), 'data:' . str_repeat( 'a b ', 250000 ) ) as $value ) {
 			$start = microtime( true );
