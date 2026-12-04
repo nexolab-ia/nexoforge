@@ -524,8 +524,13 @@ final class NotificationTest extends WP_UnitTestCase {
 		$body    = tests_retrieve_phpmailer_instance()->mock_sent[0]['body'];
 		$proposed = strpos( $body, 'The AI proposed: "' );
 		$this->assertNotFalse( $proposed );
-		$this->assertLessThan( $proposed, (int) strpos( $body, ProposalsScreen::review_url( $id ) ) );
-		$this->assertLessThan( $proposed, (int) strpos( $body, \NexoForge\Proposals\Preview::open_url( $id ) ?? '' ) );
+		$preview = \NexoForge\Proposals\Preview::open_url( $id );
+		$this->assertNotNull( $preview );
+		foreach ( array( ProposalsScreen::review_url( $id ), $preview ) as $link ) {
+			$at = strpos( $body, $link );
+			$this->assertNotFalse( $at, 'the link is in the mail' );
+			$this->assertLessThan( $proposed, $at );
+		}
 		$this->assertLessThan( (int) strpos( $body, 'The AI wrote: "' ), $proposed );
 		$this->assertSame( 0, substr_count( substr( $body, 0, $proposed ), 'evil.example' ), 'nothing of the AI text before the attributed part' );
 	}
