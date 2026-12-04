@@ -1,0 +1,24 @@
+# NexoForge site clone / migration
+
+Let the AI rebuild a live web page as native Divi 5 modules, to modify it afterwards, as Novamira shows ("Claude turn an HTML website into real Divi modules").
+Branch: feat/site-clone (from docs/audit-close, on main e62ad98). Origin: L1.
+
+## Specs
+
+- S1 — Request: "Era que se pueda como... Clonar algún sitio Y se pueda... O sea, clonar en vivo algún sitio Para después uno modificarlo usando ese como base Como lo hace, novamira. Analízame esa propuesta como se podría implementar. https://novamira.ai/"
+- S2 — Allowed uses: "Propio = copia total; ajeno = solo estructura (Recom.)" — "Tu sitio o el de un cliente se migra entero; uno ajeno se usa de referencia: la IA reescribe textos y no copia imágenes ni logos."
+- S3 — Approach: "Spike con A y decidir B con datos (Recomendado)" — "Guía de «clonar/migrar» + prueba con Claude en 3 sitios reales; después decidimos si hace falta la herramienta de captura."
+    - A = skill-only clone/migrate workflow (Claude captures the source with its own web/screenshot tools; builds with create-content; lands as a proposal; audit-content checks it).
+    - B = a plugin capture tool `inspect-url` (server-side SSRF-safe fetch returning a compact outline) — only if the spike shows it is needed.
+- S4 — Scope: "Una página por vez (Recomendado)" — "Clonar la página que indiques; varias páginas se hace repitiendo. Menús y header/footer quedan fuera."
+- S5 — Edition: "Me gustaría que sea una característica pro pero como yo soy desarrollador que la tenga habilitada como tal con una licencia especial en sí" — clone is a Pro feature; the developer gets it enabled through a special (developer) license. No Pro/licensing infrastructure exists yet (MVP S7: Pro is a separate add-on, later) — how Pro is gated is an open decision after the spike.
+
+## Tasks
+
+- T1 — S2, S3, S4 — inline/worker — Spike A: draft the clone/migrate workflow (skill text kept out of the shipped free skill until S5 is decided), run it with Claude on 3 real pages (an own static page, an Elementor/other-builder page, a JS-rendered page), measure visual fidelity, tokens/time, errors, audit findings; write docs/spike-site-clone.md with a recommendation on B. No production code. — pending
+- T2 — S5 — Decide Pro gating (separate add-on vs license key) and the developer license. — pending (after T1)
+- T3+ — defined after T1/T2. — pending
+
+## Log
+
+- L1 (2026-12-04) — Analysis (read-only): Novamira is an open-source MCP plugin giving the AI full WordPress access (PHP, WP-CLI, files, DB); its "clone" is the model converting an HTML site into native Divi modules (video 2026-08-12), not a dedicated tool. NexoForge already has native Divi writing (create-content + validator + trial render), module schemas and skill, upload-media (SSRF-safe), proposal mode (preview before applying) and audit-content; missing: source capture (client-dependent today), global design-system writes (Pro per MVP S7), a clone/migrate workflow. Options A (skill), B (inspect-url tool), C (deterministic HTML→Divi converter, not recommended). Legal: copying third-party text/images/design is copyright-sensitive → S2. Decisions S2–S5 verbatim.
