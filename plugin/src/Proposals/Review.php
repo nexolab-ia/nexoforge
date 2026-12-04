@@ -38,8 +38,8 @@ use WP_Post_Type;
  * blindly; it settles it from what the page shows (see resume()): a new page carries the proposal id as meta,
  * written in the same insert, and is found; an update, deletion or rollback whose result is on the target
  * (the proposed content or title, the trash, the snapshot's content) is finalized as approved without writing;
- * a target still as it was when the proposal was made was not written, so it goes back to `pending` and is
- * applied once. Anything else is refused: a person checks the page and rejects it. A clean failure of the
+ * a target still as it was when the proposal was made, with no snapshot taken since the attempt started, was
+ * not written, so it goes back to `pending` and is applied once. Anything else is refused: a person checks the page and rejects it. A clean failure of the
  * apply (the writer, the trash or the rollback returned an error, so nothing was written) puts it back to
  * `pending`, without the reviewer of the failed attempt.
  *
@@ -345,12 +345,33 @@ final class Review {
 		if ( self::was_applied( $proposal, $data, $target ) ) {
 			return $this->finish( $id, array( 'id' => $target->ID, 'note' => __( 'An earlier approval had already applied this change, so nothing was applied again; the proposal is now marked as approved.', 'nexoforge' ) ), $target, $reviewer );
 		}
-		if ( self::is_stale( $proposal ) ) {
+		if ( self::is_stale( $proposal ) || self::attempt_reached_write( $data, $target ) ) {
 			return self::applying();
 		}
-		// The target is as it was when the proposal was made, so the earlier approval wrote nothing.
+		// The target is as it was when the proposal was made and the attempt took no snapshot of it, so it wrote nothing.
 		$back = ( new Proposals() )->set_status( $id, Proposals::PENDING );
 		return is_wp_error( $back ) ? $back : $this->approve_locked( $id );
+	}
+
+	/**
+	 * True when the target has a snapshot taken since the attempt started (every write of an approval snapshots
+	 * first), or when the start is unknown. The target then looking untouched means someone undid the write
+	 * (put the content back, restored it from the trash), or the attempt is still running: neither may be
+	 * overridden by applying again. Same-second snapshots count, which errs on the refusing side.
+	 *
+	 * @param array<string,mixed> $data
+	 */
+	private static function attempt_reached_write( array $data, WP_Post $target ): bool {
+		$started = strtotime( (string) $data['reviewed_at'] );
+		if ( false === $started ) {
+			return true;
+		}
+		foreach ( ( new Snapshots() )->for_post( $target->ID ) as $snapshot ) {
+			if ( strtotime( $snapshot->post_date_gmt . ' UTC' ) >= $started ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**

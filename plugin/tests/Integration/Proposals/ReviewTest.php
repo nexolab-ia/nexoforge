@@ -622,6 +622,42 @@ final class ReviewTest extends WP_UnitTestCase {
 		$this->assertCount( 1, ( new Snapshots() )->for_post( $page->ID ) );
 		$data = ( new Proposals() )->data( $this->fresh( $id ) );
 		$this->assertSame( array( 'approved', $this->editor2 ), array( $data['status'], $data['reviewer'] ) );
+		$this->assertLockFree( $page->ID, 'the apply that followed the resume' );
+	}
+
+	public function test_a_stuck_update_whose_write_someone_undid_is_refused_not_applied_again(): void {
+		$page    = $this->page();
+		$id      = $this->update_for( $page );
+		$restore = $this->fail_meta( 'status', 'approved' );
+		$this->approve_as( $this->editor, $id );
+		$restore();
+		wp_update_post( wp_slash( array( 'ID' => $page->ID, 'post_content' => self::LIVE ) ) ); // an editor put the old content back
+
+		$result = $this->approve_as( $this->editor2, $id );
+
+		$this->assertWPError( $result, 'a snapshot taken after the attempt started shows it reached the write' );
+		$this->assertSame( 'nexoforge_proposal_applying', $result->get_error_code() );
+		$this->assertSame( self::LIVE, $this->fresh( $page->ID )->post_content, 'the correction stands' );
+		$this->assertCount( 1, ( new Snapshots() )->for_post( $page->ID ) );
+		$this->assertSame( 'applying', $this->status( $id ) );
+	}
+
+	public function test_a_stuck_deletion_whose_page_was_restored_from_the_trash_is_refused_not_trashed_again(): void {
+		$page    = $this->page();
+		$id      = $this->proposal( array( 'operation' => 'delete', 'target' => $page ) );
+		$restore = $this->fail_meta( 'status', 'approved' );
+		$this->approve_as( $this->editor, $id );
+		$restore();
+		wp_set_current_user( $this->admin );
+		wp_untrash_post( $page->ID );
+		$restored = $this->fresh( $page->ID )->post_status;
+
+		$result = $this->approve_as( $this->editor, $id );
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'nexoforge_proposal_applying', $result->get_error_code() );
+		$this->assertSame( $restored, $this->fresh( $page->ID )->post_status, 'not trashed again' );
+		$this->assertSame( 'applying', $this->status( $id ) );
 	}
 
 	public function test_an_update_stuck_applying_whose_page_changed_otherwise_is_refused_and_left_alone(): void {
@@ -699,11 +735,14 @@ final class ReviewTest extends WP_UnitTestCase {
 
 	public function test_the_page_a_proposal_created_is_found_whatever_its_type(): void {
 		register_post_type( 'nf_hidden', array( 'public' => true, 'exclude_from_search' => true ) );
-		$page = self::factory()->post->create( array( 'post_type' => 'nf_hidden', 'post_status' => 'draft' ) );
-		update_post_meta( $page, Proposals::ORIGIN_META, '4242' );
+		try {
+			$page = self::factory()->post->create( array( 'post_type' => 'nf_hidden', 'post_status' => 'draft' ) );
+			update_post_meta( $page, Proposals::ORIGIN_META, '4242' );
 
-		$this->assertSame( $page, ( new Proposals() )->created_page( 4242 ) );
-		unregister_post_type( 'nf_hidden' );
+			$this->assertSame( $page, ( new Proposals() )->created_page( 4242 ) );
+		} finally {
+			unregister_post_type( 'nf_hidden' );
+		}
 	}
 
 	public function test_a_failure_recording_the_applied_page_is_reported(): void {
