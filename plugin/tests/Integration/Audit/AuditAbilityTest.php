@@ -228,27 +228,25 @@ final class AuditAbilityTest extends WP_UnitTestCase {
 		$proposal = $this->propose( array( 'operation' => 'update', 'target' => $page, 'prepared' => new PreparedContent( self::markup( self::tree( self::image( null ) ) ) ) ) );
 		$writes   = array();
 		$http     = 0;
-		add_filter(
-			'query',
-			static function ( $sql ) use ( &$writes ) {
-				if ( preg_match( '/^\s*(INSERT|UPDATE|DELETE|REPLACE|CREATE|ALTER|DROP|TRUNCATE)\b/i', $sql ) ) {
-					$writes[] = $sql;
-				}
-				return $sql;
+		$count_writes = static function ( $sql ) use ( &$writes ) {
+			if ( preg_match( '/^\s*(INSERT|UPDATE|DELETE|REPLACE|CREATE|ALTER|DROP|TRUNCATE)\b/i', $sql ) ) {
+				$writes[] = $sql;
 			}
-		);
-		add_filter(
-			'pre_http_request',
-			static function () use ( &$http ) {
-				++$http;
-				return new \WP_Error( 'blocked', 'no requests' );
-			}
-		);
-
-		$this->assertNotWPError( $this->ability()->execute( array( 'id' => $page->ID ) ) );
-		$this->assertNotWPError( $this->ability()->execute( array( 'proposal' => $proposal ) ) );
-		remove_all_filters( 'query' );
-		remove_all_filters( 'pre_http_request' );
+			return $sql;
+		};
+		$count_http   = static function () use ( &$http ) {
+			++$http;
+			return new \WP_Error( 'blocked', 'no requests' );
+		};
+		add_filter( 'query', $count_writes );
+		add_filter( 'pre_http_request', $count_http );
+		try {
+			$this->assertNotWPError( $this->ability()->execute( array( 'id' => $page->ID ) ) );
+			$this->assertNotWPError( $this->ability()->execute( array( 'proposal' => $proposal ) ) );
+		} finally {
+			remove_filter( 'query', $count_writes );
+			remove_filter( 'pre_http_request', $count_http );
+		}
 
 		$this->assertSame( array(), $writes );
 		$this->assertSame( 0, $http );

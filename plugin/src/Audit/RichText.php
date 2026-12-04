@@ -9,6 +9,12 @@ namespace NexoForge\Audit;
 final class RichText {
 
 	/**
+	 * Elements after which text is a new word ("<p>One</p><p>Two</p>" is two words, not "OneTwo"); inline
+	 * markup (b, a, span…) is not listed, so "foo<b>bar</b>baz" stays one word.
+	 */
+	private const BLOCK_ELEMENTS = '//p|//div|//br|//li|//ul|//ol|//h1|//h2|//h3|//h4|//h5|//h6|//blockquote|//pre|//tr|//td|//th|//table|//section|//article|//figure|//figcaption';
+
+	/**
 	 * @return array{headings:list<array{level:int,text:string}>,images:list<array{src:string,alt:string}>,links:list<array{href:string,text:string}>,words:int}
 	 */
 	public static function scan( string $html ): array {
@@ -52,8 +58,9 @@ final class RichText {
 			}
 			$out['links'][] = array( 'href' => $a->getAttribute( 'href' ), 'text' => $text );
 		}
-		// Block boundaries separate words ("<p>One</p><p>Two</p>" is two words, not "OneTwo").
-		foreach ( iterator_to_array( $xpath->query( '//p|//div|//br|//li|//ul|//ol|//h1|//h2|//h3|//h4|//h5|//h6|//blockquote|//pre|//tr|//td|//th|//table|//section|//article|//figure|//figcaption' ) ?: array() ) as $block ) {
+		// Must stay after the headings, images and links were read above: it inserts text nodes, which would
+		// change their text (a heading would end with a space, a link text would gain separators).
+		foreach ( iterator_to_array( $xpath->query( self::BLOCK_ELEMENTS ) ?: array() ) as $block ) {
 			$block->parentNode->insertBefore( $doc->createTextNode( ' ' ), $block->nextSibling );
 		}
 		$body = $doc->getElementsByTagName( 'body' )->item( 0 );
