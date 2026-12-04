@@ -98,6 +98,23 @@ final class PageSeo {
 		return $out;
 	}
 
+	/**
+	 * The page checks that run for this page: a page that does not exist yet (a create proposal) only has its title judged.
+	 *
+	 * @param array<string,mixed> $page
+	 * @return list<string>
+	 */
+	public static function checks( array $page ): array {
+		$checks = array( 'seo-title' );
+		if ( null !== $page['description'] ) {
+			$checks[] = 'meta-description';
+		}
+		if ( null !== $page['slug'] ) {
+			array_push( $checks, 'slug', 'noindex' );
+		}
+		return $checks;
+	}
+
 	/** @param list<array<string,string>> $out */
 	private static function add( array &$out, string $check, string $severity, string $message, string $fix ): void {
 		$out[] = array( 'check' => $check, 'severity' => $severity, 'message' => $message, 'fix' => $fix );

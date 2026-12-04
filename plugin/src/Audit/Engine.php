@@ -143,7 +143,7 @@ final class Engine {
 		$result = array(
 			'counts'    => $counts,
 			'findings'  => $findings,
-			'checks'    => null === $page ? self::TREE_CHECKS : self::CHECKS,
+			'checks'    => null === $page ? self::TREE_CHECKS : array_merge( self::TREE_CHECKS, PageSeo::checks( $page ) ),
 			'truncated' => count( $this->found ) > self::MAX_FINDINGS,
 		);
 		return ( null === $page ? $result : $result + array( 'seo' => PageSeo::summary( $page ) ) ) + array( 'performance' => $performance['summary'] );

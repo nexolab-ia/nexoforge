@@ -136,6 +136,14 @@ final class AuditAbilityTest extends WP_UnitTestCase {
 		$this->assertSame( array( 'heading-h1', 'image-alt' ), array_column( $result['findings'], 'check' ) );
 	}
 
+	public function test_a_create_proposal_lists_only_the_checks_that_ran(): void {
+		$id = $this->propose( array( 'operation' => 'create', 'type' => 'page', 'title' => 'New landing', 'status' => 'draft', 'prepared' => new PreparedContent( self::markup( self::tree( self::heading( 'Title', 'h1' ) ) ) ) ) );
+
+		$result = $this->tool_ok( 'nexoforge-audit-content', array( 'proposal' => $id ) );
+
+		$this->assertSame( array( 'heading-h1', 'heading-skip', 'image-alt', 'link-text', 'button-url', 'long-text', 'image-weight', 'page-size', 'seo-title' ), $result['checks'] );
+	}
+
 	public function test_an_update_proposal_whose_page_was_deleted_gets_its_own_note(): void {
 		$page = $this->page( 'publish', self::tree( self::heading( 'Title', 'h1' ) ) );
 		$id   = $this->propose( array( 'operation' => 'update', 'target' => $page, 'prepared' => new PreparedContent( self::markup( self::tree( self::heading( 'Title', 'h1' ) ) ) ) ) );

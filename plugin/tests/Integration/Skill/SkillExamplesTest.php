@@ -2,6 +2,7 @@
 
 namespace NexoForge\Tests\Integration\Skill;
 
+use NexoForge\Audit\Engine;
 use NexoForge\Content\TreeSerializer;
 use NexoForge\Content\TreeValidator;
 use NexoForge\Divi\Gateway;
@@ -68,6 +69,26 @@ final class SkillExamplesTest extends WP_UnitTestCase {
 			$class = self::CLASS_NAMES[ $name ] ?? 'et_pb_' . str_replace( '-', '_', substr( $name, 5 ) );
 			$this->assertStringContainsString( $class, $html, "$file: $name did not render $class" );
 		}
+	}
+
+	/**
+	 * The skill teaches good practice: no example may trip a layer 1 check the audit would flag (a lone "no H1"
+	 * notice is fine, the examples are page fragments). Accordion and toggle titles are not audited headings, so the
+	 * FAQ example's h5 titles are out of scope of this check.
+	 *
+	 * @dataProvider examples
+	 */
+	public function test_example_passes_the_layer_1_audit( string $file, string $json ): void {
+		$result = ( new Engine() )->audit( json_decode( $json, true ), null );
+
+		$flagged = array();
+		foreach ( $result['findings'] as $f ) {
+			// The contact form's submit button never has a link; the engine exempts it, so no finding is expected here.
+			if ( in_array( $f['check'], array( 'heading-skip', 'image-alt', 'link-text', 'button-url' ), true ) || ( 'heading-h1' === $f['check'] && 'warning' === $f['severity'] ) ) {
+				$flagged[] = $f['check'] . ' at ' . $f['path'] . ': ' . $f['message'];
+			}
+		}
+		$this->assertSame( array(), $flagged, "$file fails the layer 1 audit" );
 	}
 
 	/**
