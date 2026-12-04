@@ -19,6 +19,10 @@ final class Schema {
 	public const VERSION_OPTION = 'nexoforge_oauth_db_version';
 	public const PURGE_HOOK     = 'nexoforge_oauth_purge';
 
+	/** Back-off marker of a failed install: while it lives, page loads skip dbDelta (activation does not). */
+	public const FAILED_TRANSIENT = 'nexoforge_oauth_install_failed';
+	public const RETRY_INTERVAL   = HOUR_IN_SECONDS;
+
 	private static bool $install_failed = false;
 
 	public static function clients_table(): string {
@@ -43,9 +47,13 @@ final class Schema {
 		self::schedule();
 	}
 
-	/** Cheap on every load: one (autoloaded) option comparison. */
+	/**
+	 * Cheap on every load: one (autoloaded) option comparison. A failed install is retried at most
+	 * once per RETRY_INTERVAL (a transient marks the failure, so it also bounds the retries across
+	 * requests); activating the plugin always retries at once.
+	 */
 	public static function maybe_upgrade(): void {
-		if ( self::VERSION === get_option( self::VERSION_OPTION ) ) {
+		if ( self::VERSION === get_option( self::VERSION_OPTION ) || self::VERSION === get_transient( self::FAILED_TRANSIENT ) ) { // a failure under an older schema never delays an upgrade
 			return;
 		}
 		self::install();
@@ -101,16 +109,18 @@ final class Schema {
 		}
 
 		// dbDelta fails silently (no CREATE privilege, read-only DB, an ALTER that was refused...).
-		// Only a verified install stores the version, so a broken one is retried on the next load and
+		// Only a verified install stores the version, so a broken one is retried (at most hourly) and
 		// an admin hears of it. Checking the tables is not enough: a table created by an older schema
 		// whose new column could not be added would pass, and every query touching that column would
 		// then fail for good because the version says the upgrade is done.
 		if ( ! self::table_exists( $clients ) || ! self::table_exists( $tokens )
 			|| ! self::column_exists( $clients, 'grant_types' ) || ! self::column_exists( $tokens, 'grace_used' ) ) {
 			self::$install_failed = true;
+			set_transient( self::FAILED_TRANSIENT, self::VERSION, self::RETRY_INTERVAL ); // the failed schema version: see maybe_upgrade()
 			return false;
 		}
 		self::$install_failed = false;
+		delete_transient( self::FAILED_TRANSIENT );
 		update_option( self::VERSION_OPTION, self::VERSION );
 		return true;
 	}
@@ -126,11 +136,12 @@ final class Schema {
 	}
 
 	public static function render_install_notice(): void {
-		if ( ! self::$install_failed || ! current_user_can( 'manage_options' ) ) {
+		// The static flag covers the request that tried; the transient covers the ones that skipped the retry.
+		if ( ! ( self::$install_failed || false !== get_transient( self::FAILED_TRANSIENT ) ) || ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
 		echo '<div class="notice notice-error"><p>'
-			. esc_html__( 'NexoForge could not create its sign-in (OAuth) database tables, so “Sign in with WordPress” will not work. Check that the database user may create tables; NexoForge will try again on the next page load.', 'nexoforge' )
+			. esc_html__( 'NexoForge could not create its sign-in (OAuth) database tables, so “Sign in with WordPress” will not work. Check that the database user may create tables; NexoForge will try again within an hour, or at once when the plugin is reactivated.', 'nexoforge' )
 			. '</p></div>';
 	}
 
@@ -163,6 +174,7 @@ final class Schema {
 		$wpdb->query( 'DROP TABLE IF EXISTS ' . self::clients_table() ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.SchemaChange
 		delete_option( self::VERSION_OPTION );
 		delete_option( Cimd::CACHE_OPTION );
+		delete_transient( self::FAILED_TRANSIENT );
 		RateLimiter::purge_all();
 		self::unschedule();
 	}
