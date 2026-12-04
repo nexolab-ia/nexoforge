@@ -53,7 +53,7 @@ final class Schema {
 	 * requests); activating the plugin always retries at once.
 	 */
 	public static function maybe_upgrade(): void {
-		if ( self::VERSION === get_option( self::VERSION_OPTION ) || false !== get_transient( self::FAILED_TRANSIENT ) ) {
+		if ( self::VERSION === get_option( self::VERSION_OPTION ) || self::VERSION === get_transient( self::FAILED_TRANSIENT ) ) { // a failure under an older schema never delays an upgrade
 			return;
 		}
 		self::install();
@@ -116,7 +116,7 @@ final class Schema {
 		if ( ! self::table_exists( $clients ) || ! self::table_exists( $tokens )
 			|| ! self::column_exists( $clients, 'grant_types' ) || ! self::column_exists( $tokens, 'grace_used' ) ) {
 			self::$install_failed = true;
-			set_transient( self::FAILED_TRANSIENT, '1', self::RETRY_INTERVAL );
+			set_transient( self::FAILED_TRANSIENT, self::VERSION, self::RETRY_INTERVAL ); // the failed schema version: see maybe_upgrade()
 			return false;
 		}
 		self::$install_failed = false;

@@ -329,8 +329,20 @@ final class LifecycleTest extends WP_UnitTestCase {
 			$this->assertMailQueueGone();
 		} );
 	}
-}
 
+	public function test_a_failure_recorded_under_an_older_schema_does_not_delay_the_upgrade(): void {
+		$this->with_real_tables( function (): void {
+			Schema::install();
+			update_option( Schema::VERSION_OPTION, 'older' );
+			set_transient( Schema::FAILED_TRANSIENT, 'older', HOUR_IN_SECONDS ); // failed before the plugin was updated
+
+			Schema::maybe_upgrade();
+
+			$this->assertSame( Schema::VERSION, get_option( Schema::VERSION_OPTION ), 'the new schema is installed at once' );
+			$this->assertFalse( get_transient( Schema::FAILED_TRANSIENT ), 'the old failure marker is cleared' );
+		} );
+	}
+}
 function define_uninstall_constant(): void {
 	if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 		define( 'WP_UNINSTALL_PLUGIN', 'nexoforge/nexoforge.php' );
