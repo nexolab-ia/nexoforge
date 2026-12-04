@@ -548,4 +548,15 @@ final class NotificationTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( '&lt;script&gt;alert(1)&lt;/script&gt; &amp; ', $body );
 		$this->assertStringContainsString( esc_url( ProposalsScreen::review_url( $id ) ), $body );
 	}
+
+	public function test_the_cron_hook_runs_with_and_without_arguments(): void {
+		$this->only( $this->user( 'administrator' ) );
+		$this->queue_update( $this->page(), 'Because.' );
+
+		do_action( Notifier::HOOK ); // what a "run now" tool does: WordPress passes '' as the first argument
+
+		$this->assertCount( 1, tests_retrieve_phpmailer_instance()->mock_sent );
+		do_action_ref_array( Notifier::HOOK, array() ); // what WP-Cron does
+		$this->assertCount( 1, tests_retrieve_phpmailer_instance()->mock_sent, 'already sent, and throttled' );
+	}
 }

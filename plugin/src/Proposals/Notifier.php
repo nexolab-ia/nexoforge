@@ -72,7 +72,8 @@ final class Notifier {
 	private const MAX_SENT = 1000;
 
 	public function register(): void {
-		add_action( self::HOOK, array( $this, 'process' ) );
+		// Arguments are ignored: plain do_action() passes '' (a "run now" tool), WP-Cron passes none.
+		add_action( self::HOOK, fn() => $this->process(), 10, 0 );
 		add_action( 'deactivate_plugin', array( self::class, 'on_deactivate_plugin' ) );
 	}
 
