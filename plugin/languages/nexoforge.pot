@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-04T15:41:38+00:00\n"
+"POT-Creation-Date: 2026-12-04T15:58:30+00:00\n"
 "Project-Id-Version: NexoForge – AI connector for Divi 5 0.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nexoforge\n"
 "X-Domain: nexoforge\n"
@@ -662,7 +662,7 @@ msgid "button or link with no text: error; generic text such as \"click here\" o
 msgstr ""
 
 #: src/Audit/Abilities.php:55
-msgid "button with text but no link: warning"
+msgid "button with text but no link: warning; the submit button of a contact form is exempt, it has no link"
 msgstr ""
 
 #: src/Audit/Abilities.php:56
@@ -720,7 +720,7 @@ msgid "SEO data of Yoast SEO, Rank Math and SEOPress is only read, never written
 msgstr ""
 
 #: src/Audit/Abilities.php:89
-msgid "performance is {sections, modules, images: {total, local, external, unresolved}, image_bytes_known}: the section and module counts (rows and columns are not modules) and the images the content uses (image modules, Blurb images, images in rich text, background images), where local images are in this site's media library and are the only ones judged, external ones are http or https addresses on another site, and unresolved ones are everything else (on this site but not in the media library, beyond the first lookups, or not an http or https address such as data:, file: or a relative path); image_bytes_known is the total size of the distinct local image files whose size is known (a file used several times counts once, and gets one finding at its first use that says how many times it is used; the images counts are per use). Images are only matched to the media library (file size and dimensions from its metadata): nothing is downloaded and nothing is rendered."
+msgid "performance is {sections, modules, images: {total, local, external, unresolved}, image_bytes_known}: the section and module counts (rows and columns are not modules) and the images the content uses (image modules, Blurb images, images in rich text, background images), where local images are in this site's media library and are the only ones judged, external ones are http or https addresses on another site, and unresolved ones are everything else (on this site but not in the media library, beyond the first lookups, or not an http or https address such as data: or file:, or a path that does not start with /; a root-relative path such as /wp-content/uploads/… is looked up in the media library like a full address); image_bytes_known is the total size of the distinct local image files whose size is known (a file used several times counts once, and gets one finding at its first use that says how many times it is used; the images counts are per use). Images are only matched to the media library (file size and dimensions from its metadata): nothing is downloaded and nothing is rendered."
 msgstr ""
 
 #: src/Audit/Abilities.php:90
@@ -801,301 +801,301 @@ msgstr ""
 msgid "Use a text that describes the destination or the action instead of a generic one."
 msgstr ""
 
-#: src/Audit/Engine.php:269
+#: src/Audit/Engine.php:270
 msgid "This button has text but no link."
 msgstr ""
 
-#: src/Audit/Engine.php:269
+#: src/Audit/Engine.php:270
 msgid "Set the button link (an https:// URL, a /relative path, an #anchor, mailto: or tel:)."
 msgstr ""
 
-#: src/Audit/Engine.php:276
+#: src/Audit/Engine.php:277
 msgid "Describe the image in its alt text. If the image is purely decorative, that cannot be detected from the content: keep a short neutral description or mark it decorative in Divi."
 msgstr ""
 
-#: src/Audit/Engine.php:283
+#: src/Audit/Engine.php:284
 #, php-format
 msgid "An image inside the text has no alt text%s."
 msgstr ""
 
-#: src/Audit/Engine.php:285
+#: src/Audit/Engine.php:286
 #, php-format
 msgid "This image has no alt text%s."
 msgstr ""
 
 #. translators: %s: link address.
-#: src/Audit/Engine.php:306
+#: src/Audit/Engine.php:307
 #, php-format
 msgid "A link inside the text has no text (%s)."
 msgstr ""
 
-#: src/Audit/Engine.php:306
+#: src/Audit/Engine.php:307
 msgid "Give the link a text that says where it goes, or remove the empty link."
 msgstr ""
 
 #. translators: 1: link text, 2: link address.
-#: src/Audit/Engine.php:309
+#: src/Audit/Engine.php:310
 #, php-format
 msgid "The link text \"%1$s\" says nothing out of context (%2$s)."
 msgstr ""
 
-#: src/Audit/Engine.php:309
+#: src/Audit/Engine.php:310
 msgid "Use a text that describes the destination instead of a generic one."
 msgstr ""
 
 #. translators: 1: number of words, 2: word threshold.
-#: src/Audit/Engine.php:319
+#: src/Audit/Engine.php:320
 #, php-format
 msgid "This text has %1$d words and no sub-headings (more than %2$d)."
 msgstr ""
 
-#: src/Audit/Engine.php:320
+#: src/Audit/Engine.php:321
 msgid "Split it with h2–h6 sub-headings so readers and screen readers can scan it."
 msgstr ""
 
-#: src/Audit/Engine.php:332
+#: src/Audit/Engine.php:333
 msgid "This content has no H1 heading. The theme's page title may already be the H1 of the page."
 msgstr ""
 
-#: src/Audit/Engine.php:333
+#: src/Audit/Engine.php:334
 msgid "If the theme's page title is shown on the page, nothing is needed. Otherwise make the main heading an H1."
 msgstr ""
 
 #. translators: %d: number of H1 headings in the content.
-#: src/Audit/Engine.php:338
+#: src/Audit/Engine.php:339
 #, php-format
 msgid "This content has %d H1 headings; a page should have one."
 msgstr ""
 
-#: src/Audit/Engine.php:338
+#: src/Audit/Engine.php:339
 msgid "Keep one H1 for the main title and turn the others into H2 or lower."
 msgstr ""
 
 #. translators: 1: previous heading level number, 2: this heading level number.
-#: src/Audit/Engine.php:344
+#: src/Audit/Engine.php:345
 #, php-format
 msgid "The heading level jumps from h%1$d to h%2$d."
 msgstr ""
 
-#: src/Audit/Engine.php:344
+#: src/Audit/Engine.php:345
 msgid "Use the next level down (one step at a time) so the outline has no gaps."
 msgstr ""
 
-#: src/Audit/Engine.php:375
+#: src/Audit/Engine.php:376
 #: src/Proposals/Diff.php:648
 msgid "Section"
 msgstr ""
 
-#: src/Audit/Engine.php:377
+#: src/Audit/Engine.php:378
 #: src/Proposals/Diff.php:650
 msgid "Row"
 msgstr ""
 
-#: src/Audit/Engine.php:379
+#: src/Audit/Engine.php:380
 #: src/Proposals/Diff.php:652
 msgid "Column"
 msgstr ""
 
-#: src/Audit/Engine.php:381
+#: src/Audit/Engine.php:382
 #: src/Proposals/Diff.php:654
 msgid "Text"
 msgstr ""
 
-#: src/Audit/Engine.php:383
+#: src/Audit/Engine.php:384
 #: src/Proposals/Diff.php:656
 msgid "Button"
 msgstr ""
 
-#: src/Audit/Engine.php:385
+#: src/Audit/Engine.php:386
 #: src/Proposals/Diff.php:658
 msgid "Heading"
 msgstr ""
 
-#: src/Audit/Engine.php:387
+#: src/Audit/Engine.php:388
 #: src/Proposals/Diff.php:660
 msgid "Blurb"
 msgstr ""
 
-#: src/Audit/Engine.php:389
+#: src/Audit/Engine.php:390
 #: src/Proposals/Diff.php:662
 msgid "Image"
 msgstr ""
 
-#: src/Audit/Engine.php:391
+#: src/Audit/Engine.php:392
 #: src/Proposals/Diff.php:664
 msgid "Testimonial"
 msgstr ""
 
-#: src/Audit/Engine.php:393
+#: src/Audit/Engine.php:394
 #: src/Proposals/Diff.php:666
 msgid "Accordion"
 msgstr ""
 
-#: src/Audit/Engine.php:395
+#: src/Audit/Engine.php:396
 #: src/Proposals/Diff.php:668
 msgid "Accordion item"
 msgstr ""
 
-#: src/Audit/Engine.php:397
+#: src/Audit/Engine.php:398
 #: src/Proposals/Diff.php:670
 msgid "Call to action"
 msgstr ""
 
-#: src/Audit/Engine.php:399
+#: src/Audit/Engine.php:400
 #: src/Proposals/Diff.php:672
 msgid "Divider"
 msgstr ""
 
-#: src/Audit/Engine.php:401
+#: src/Audit/Engine.php:402
 #: src/Proposals/Diff.php:674
 msgid "Video"
 msgstr ""
 
-#: src/Audit/Engine.php:403
+#: src/Audit/Engine.php:404
 #: src/Proposals/Diff.php:676
 msgid "Code"
 msgstr ""
 
 #. translators: %s: SEO plugin name.
-#: src/Audit/PageSeo.php:124
+#: src/Audit/PageSeo.php:141
 #, php-format
 msgid "%s, set on this page"
 msgstr ""
 
 #. translators: %s: SEO plugin name.
-#: src/Audit/PageSeo.php:127
+#: src/Audit/PageSeo.php:144
 #, php-format
 msgid "%s, default for this content type"
 msgstr ""
 
-#: src/Audit/PageSeo.php:129
+#: src/Audit/PageSeo.php:146
 msgid "the page excerpt"
 msgstr ""
 
-#: src/Audit/PageSeo.php:131
+#: src/Audit/PageSeo.php:148
 msgid "the proposed page title"
 msgstr ""
 
-#: src/Audit/PageSeo.php:133
+#: src/Audit/PageSeo.php:150
 msgid "the page title"
 msgstr ""
 
 #. translators: %s: SEO plugin name.
-#: src/Audit/PageSeo.php:140
+#: src/Audit/PageSeo.php:157
 #, php-format
 msgid "This lives in %s and this tool does not change SEO plugin data: ask the site owner to edit it there."
 msgstr ""
 
-#: src/Audit/PageSeo.php:142
+#: src/Audit/PageSeo.php:159
 msgid "Change the page title with update-content (a proposal on sites that work with proposals), then audit again."
 msgstr ""
 
-#: src/Audit/PageSeo.php:150
+#: src/Audit/PageSeo.php:167
 msgid "This page has no title (no SEO title and no page title), so search results have nothing meaningful to show."
 msgstr ""
 
-#: src/Audit/PageSeo.php:150
+#: src/Audit/PageSeo.php:167
 msgid "Give the page a title that says what it is about, in about 30–60 characters."
 msgstr ""
 
-#: src/Audit/PageSeo.php:159
+#: src/Audit/PageSeo.php:176
 msgid "Without an SEO plugin the theme builds the browser title, usually adding the site name."
 msgstr ""
 
 #. translators: 1: number of characters, 2: where the title comes from, 3: minimum, 4: maximum.
-#: src/Audit/PageSeo.php:163
+#: src/Audit/PageSeo.php:180
 #, php-format
 msgid "The SEO title has %1$d characters (source: %2$s); it is short, titles of %3$d–%4$d characters use the space search results give."
 msgstr ""
 
 #. translators: 1: number of characters, 2: where the title comes from, 3: maximum.
-#: src/Audit/PageSeo.php:166
+#: src/Audit/PageSeo.php:183
 #, php-format
 msgid "The SEO title has %1$d characters (source: %2$s); search results cut titles beyond about %3$d."
 msgstr ""
 
-#: src/Audit/PageSeo.php:178
+#: src/Audit/PageSeo.php:195
 msgid "This page has no meta description: WordPress adds none by itself and no SEO plugin is active to set one, so search engines pick text from the page."
 msgstr ""
 
-#: src/Audit/PageSeo.php:179
+#: src/Audit/PageSeo.php:196
 msgid "Install an SEO plugin (Yoast SEO, Rank Math or SEOPress) and write a description of 70–160 characters; this tool does not write SEO data."
 msgstr ""
 
 #. translators: %s: SEO plugin name.
-#: src/Audit/PageSeo.php:190
+#: src/Audit/PageSeo.php:207
 #, php-format
 msgid "This page has no meta description in %s (neither on the page nor as a default for its content type)."
 msgstr ""
 
 #. translators: %s: SEO plugin name.
-#: src/Audit/PageSeo.php:192
+#: src/Audit/PageSeo.php:209
 #, php-format
 msgid "Ask the site owner to write a description of 70–160 characters in %s; this tool does not write SEO data."
 msgstr ""
 
 #. translators: 1: number of characters, 2: where it comes from, 3: minimum, 4: maximum.
-#: src/Audit/PageSeo.php:204
+#: src/Audit/PageSeo.php:221
 #, php-format
 msgid "The meta description has %1$d characters (source: %2$s); it is short, descriptions of %3$d–%4$d characters use the space search results give."
 msgstr ""
 
 #. translators: 1: number of characters, 2: where it comes from, 3: maximum.
-#: src/Audit/PageSeo.php:207
+#: src/Audit/PageSeo.php:224
 #, php-format
 msgid "The meta description has %1$d characters (source: %2$s); search results cut it beyond about %3$d."
 msgstr ""
 
-#: src/Audit/PageSeo.php:214
+#: src/Audit/PageSeo.php:231
 msgid "Use a short slug made of the words that describe the page (for example \"web-design-services\"); changing a published slug needs a redirect from the old address."
 msgstr ""
 
-#: src/Audit/PageSeo.php:217
+#: src/Audit/PageSeo.php:234
 msgid "This published page has no slug, so its address is built from its ID."
 msgstr ""
 
 #. translators: %s: the slug.
-#: src/Audit/PageSeo.php:223
+#: src/Audit/PageSeo.php:240
 #, php-format
 msgid "The slug \"%s\" is only a number and says nothing about the page."
 msgstr ""
 
 #. translators: %s: the slug.
-#: src/Audit/PageSeo.php:227
+#: src/Audit/PageSeo.php:244
 #, php-format
 msgid "The slug \"%s\" ends in a number, as WordPress adds when another page already has the same slug; ignore this if the number is intended."
 msgstr ""
 
 #. translators: 1: number of characters, 2: maximum.
-#: src/Audit/PageSeo.php:231
+#: src/Audit/PageSeo.php:248
 #, php-format
 msgid "The slug has %1$d characters; shorter than about %2$d reads better and is cut in search results."
 msgstr ""
 
-#: src/Audit/PageSeo.php:237
+#: src/Audit/PageSeo.php:254
 msgid "This page is not published, so it is not indexed anyway until it is."
 msgstr ""
 
-#: src/Audit/PageSeo.php:243
+#: src/Audit/PageSeo.php:260
 msgid "The site asks search engines not to index it: \"Discourage search engines from indexing this site\" is on in Settings › Reading."
 msgstr ""
 
-#: src/Audit/PageSeo.php:244
+#: src/Audit/PageSeo.php:261
 msgid "Turn the setting off in Settings › Reading when the site is ready to be found; this tool does not change settings."
 msgstr ""
 
-#: src/Audit/PageSeo.php:255
+#: src/Audit/PageSeo.php:272
 #, php-format
 msgid "%s marks this page noindex: search engines are told not to list it."
 msgstr ""
 
-#: src/Audit/PageSeo.php:257
+#: src/Audit/PageSeo.php:274
 #, php-format
 msgid "%s marks this content type noindex by default, so this page is not listed."
 msgstr ""
 
 #. translators: %s: SEO plugin name.
-#: src/Audit/PageSeo.php:259
+#: src/Audit/PageSeo.php:276
 #, php-format
 msgid "If the page should be found, ask the site owner to allow indexing in %s; this tool does not change SEO plugin data."
 msgstr ""
