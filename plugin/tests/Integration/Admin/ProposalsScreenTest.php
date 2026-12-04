@@ -520,4 +520,49 @@ final class ProposalsScreenTest extends WP_UnitTestCase {
 		$this->expectException( \WPDieException::class );
 		$this->act( 'approve_proposal', 999999 );
 	}
+
+	/** The tab a review_url points to, as the `status` it carries (pending when it has none). */
+	private function tab_of( string $url ): string {
+		parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $query );
+		return (string) ( $query['status'] ?? 'pending' );
+	}
+
+	public function test_review_url_points_to_the_tab_that_renders_the_row_for_every_state(): void {
+		$cases = array();
+
+		$cases['pending'] = array( $this->update_for( $this->page( 'page', 0, 'P1' ) ), 'pending' );
+
+		$stale_page = $this->page( 'page', 0, 'P2' );
+		$stale      = $this->update_for( $stale_page );
+		wp_update_post( wp_slash( array( 'ID' => $stale_page->ID, 'post_content' => '<!-- wp:paragraph --><p>Edited meanwhile</p><!-- /wp:paragraph -->' ) ) );
+		$cases['stale'] = array( $stale, 'stale' );
+
+		$approved = $this->update_for( $this->page( 'page', 0, 'P3' ) );
+		( new Proposals() )->set_status( $approved, Proposals::APPROVED, $this->editor );
+		$cases['approved'] = array( $approved, 'decided' );
+
+		$rejected = $this->update_for( $this->page( 'page', 0, 'P4' ) );
+		( new Proposals() )->set_status( $rejected, Proposals::REJECTED, $this->editor );
+		$cases['rejected'] = array( $rejected, 'decided' );
+
+		$applying = $this->update_for( $this->page( 'page', 0, 'P5' ) );
+		( new Proposals() )->set_status( $applying, Proposals::APPLYING, $this->editor );
+		$cases['applying'] = array( $applying, 'pending' );
+
+		foreach ( $cases as $name => [ $id, $tab ] ) {
+			clean_post_cache( $id );
+			$url = ProposalsScreen::review_url( $id );
+			$this->assertSame( $tab, $this->tab_of( $url ), $name . ': tab' );
+			$this->assertStringEndsWith( '#nexoforge-proposal-' . $id, $url, $name . ': anchor' );
+			$get  = 'pending' === $this->tab_of( $url ) ? array() : array( 'status' => $this->tab_of( $url ) );
+			$html = $this->render( $this->editor, $get );
+			$this->assertStringContainsString( 'id="nexoforge-proposal-' . $id . '"', $html, $name . ': the row is on the tab the link opens' );
+		}
+	}
+
+	public function test_review_url_accepts_the_post_the_caller_already_has(): void {
+		$id   = $this->update_for( $this->page() );
+		$post = get_post( $id );
+		$this->assertSame( ProposalsScreen::review_url( $id ), ProposalsScreen::review_url( $id, $post ) );
+	}
 }
