@@ -578,7 +578,7 @@ final class NotificationTest extends WP_UnitTestCase {
 
 	public function test_an_overdue_mail_is_sent_when_an_approver_loads_the_admin(): void {
 		$this->overdue_mail_in_admin();
-		$now = time() + Notifier::CATCH_UP_AFTER + 1;
+		$now = (int) wp_next_scheduled( Notifier::HOOK ) + Notifier::CATCH_UP_AFTER + 1;
 
 		$this->assertSame( 1, ( new Notifier() )->catch_up( $now ) );
 		$this->leave_admin();
@@ -589,7 +589,7 @@ final class NotificationTest extends WP_UnitTestCase {
 
 	public function test_a_mail_that_is_not_overdue_yet_is_left_to_the_cron(): void {
 		$this->overdue_mail_in_admin();
-		$now = time() + Notifier::CATCH_UP_AFTER - 60;
+		$now = (int) wp_next_scheduled( Notifier::HOOK ) + Notifier::CATCH_UP_AFTER; // exactly the limit: still the cron's job
 
 		$this->assertSame( 0, ( new Notifier() )->catch_up( $now ) );
 		$this->leave_admin();
@@ -636,6 +636,14 @@ final class NotificationTest extends WP_UnitTestCase {
 		$this->assertSame( 0, $this->deliver(), 'the cron and the fallback never send the same mail twice' );
 		$this->assertSame( array(), $this->mailed() );
 		$this->assertNotFalse( wp_next_scheduled( Notifier::HOOK ), 'the waiting mail keeps an event' );
+
+		// WP-Cron removes a single event before running it: a run that finds the lock taken must leave one behind,
+		// or the queue would wait forever if the holder dies.
+		wp_clear_scheduled_hook( Notifier::HOOK );
+		$this->assertSame( 0, $this->deliver() );
+		$next = wp_next_scheduled( Notifier::HOOK );
+		$this->assertNotFalse( $next, 'a run that finds the lock taken schedules a retry' );
+		$this->assertGreaterThan( time(), $next, 'later, not in a loop' );
 
 		Lock::release( Notifier::LOCK, $token );
 		$this->assertSame( 1, $this->deliver() );

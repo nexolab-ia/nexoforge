@@ -139,7 +139,10 @@ final class Notifier {
 	public function process( ?int $now = null ): int {
 		$token = Lock::acquire( self::LOCK );
 		if ( null === $token ) {
-			return 0; // another run is sending; it settles the queue and schedules what is left
+			// Another run is sending. WP-Cron already removed the event that started this call, and the holder may die
+			// before rescheduling: keep an event for after its lock can be taken over.
+			$this->schedule( time() + Lock::TTL + MINUTE_IN_SECONDS );
+			return 0;
 		}
 		try {
 			return $this->run( is_int( $now ) ? $now : time() );
