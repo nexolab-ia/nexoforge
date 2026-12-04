@@ -13,10 +13,11 @@ Branch: chore/post-proposals-cleanup (from main 37a6fc6). Origin: L1.
 ## Tasks
 
 - T1 — S1 — inline — Proposals log L30, MVP backlog B16 phase 2a done, remote merged branches deleted. — done
-- T2 — S2 — inline — uninstall.php removes `nexoforge_lock_*` options; test. Risk: item 1 (deletes stored data on uninstall) — pending
-- T3 — S3 — inline — actions/checkout to a Node 24 major in .github/workflows/ci.yml. Risk: item 5 (CI) — pending
+- T2 — S2 — inline — uninstall.php removes `nexoforge_lock_*` options; test. Risk: item 1 (deletes stored data on uninstall) — done (d3b673c)
+- T3 — S3 — inline — actions/checkout to a Node 24 major in .github/workflows/ci.yml. Risk: item 5 (CI) — done (ee7d9ab; CI run on the PR proves it)
 - T4 — S4 — worker — Stop re-running dbDelta on every request for a broken install (bounded retry + admin notice kept) and add an automated 1→2→3 schema upgrade test. Risk: item 1 (schema) — pending
 
 ## Log
 
 - L1 (2026-12-04) — User verbatim: "Comencemos con la recomendación, con la recomendación de la opción 1." Option 1 as proposed: "el cierre administrativo del grupo 1, más una limpieza corta con A4, la actualización del CI y B10". The 8 merged remote branches (docs/post-merge-backlog, feat/nexoforge-mvp, feat/proposal-mode, feat/proposal-notify, feat/proposal-preview, feat/proposal-review, fix/backlog-b1-b5-b8, fix/backlog-round-2) were verified as ancestors of origin/main and deleted.
+- L2 (2026-12-04) — T2: LifecycleTest seeds lock rows and look-alikes (nexoforge_lockdown, nexoforgeXlockXkeep); RED on both uninstall paths; a plain DELETE stayed RED because non-autoloaded options live in the object cache, so uninstall lists `nexoforge\_lock\_%` names and calls delete_option() for each → GREEN 6/6. README notes it. T3: actions/checkout v4 → v5 (node24; v6/v7 exist but add unrelated behaviour changes, the deprecation only needs v5).
