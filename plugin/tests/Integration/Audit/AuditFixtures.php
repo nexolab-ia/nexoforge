@@ -1,0 +1,77 @@
+<?php
+
+namespace NexoForge\Tests\Integration\Audit;
+
+/**
+ * Builds Divi 5 trees and their block markup by hand, so the audit tests run with or without Divi.
+ */
+trait AuditFixtures {
+
+	/** @return array<string,mixed> */
+	private static function node( string $name, array $attrs = array(), array $children = array() ): array {
+		return array( 'name' => 'divi/' . $name, 'attrs' => $attrs, 'children' => $children );
+	}
+
+	private static function value( string $group, $value ): array {
+		return array( $group => array( 'innerContent' => array( 'desktop' => array( 'value' => $value ) ) ) );
+	}
+
+	private static function heading( string $text, ?string $level = 'h2' ): array {
+		$attrs = self::value( 'title', $text );
+		if ( null !== $level ) {
+			$attrs['title']['decoration'] = array( 'font' => array( 'font' => array( 'desktop' => array( 'value' => array( 'headingLevel' => $level ) ) ) ) );
+		}
+		return self::node( 'heading', $attrs );
+	}
+
+	private static function html( string $html ): array {
+		return self::node( 'text', self::value( 'content', $html ) );
+	}
+
+	private static function image( ?string $alt, string $src = 'https://example.com/a.jpg' ): array {
+		$value = array( 'src' => $src );
+		if ( null !== $alt ) {
+			$value['alt'] = $alt;
+		}
+		return self::node( 'image', self::value( 'image', $value ) );
+	}
+
+	private static function button( string $text, ?string $url = '/contact', string $label = '' ): array {
+		$value = array( 'text' => $text );
+		if ( null !== $url ) {
+			$value['linkUrl'] = $url;
+		}
+		$attrs = self::value( 'button', $value );
+		if ( '' !== $label ) {
+			$attrs['module'] = array( 'meta' => array( 'adminLabel' => array( 'desktop' => array( 'value' => $label ) ) ) );
+		}
+		return self::node( 'button', $attrs );
+	}
+
+	/** Modules wrapped in section > row > column. */
+	private static function tree( array ...$modules ): array {
+		return array( self::node( 'section', array(), array( self::node( 'row', array(), array( self::node( 'column', array(), $modules ) ) ) ) ) );
+	}
+
+	/** Path of the n-th (1-based) module of the first column built by tree(). */
+	private static function in_column( string $module ): string {
+		return 'Section 1 › Row 1 › Column 1 › ' . $module;
+	}
+
+	/** Block markup of a tree, as Divi 5 stores it. */
+	private static function markup( array $tree ): string {
+		return '<!-- wp:divi/placeholder -->' . self::blocks( $tree ) . '<!-- /wp:divi/placeholder -->';
+	}
+
+	private static function blocks( array $tree ): string {
+		$out = '';
+		foreach ( $tree as $n ) {
+			$name  = $n['name'];
+			$attrs = array() === $n['attrs'] ? '' : ' ' . serialize_block_attributes( $n['attrs'] );
+			$out  .= array() === $n['children']
+				? "<!-- wp:{$name}{$attrs} /-->"
+				: "<!-- wp:{$name}{$attrs} -->" . self::blocks( $n['children'] ) . "<!-- /wp:{$name} -->";
+		}
+		return $out;
+	}
+}

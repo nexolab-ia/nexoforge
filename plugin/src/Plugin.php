@@ -6,6 +6,7 @@ use NexoForge\Access\AiUser;
 use NexoForge\Access\Role;
 use NexoForge\Access\WriteMode;
 use NexoForge\Admin\Screen;
+use NexoForge\Audit\Abilities as AuditAbilities;
 use NexoForge\Content\Abilities as ContentAbilities;
 use NexoForge\Divi\Abilities;
 use NexoForge\Mcp\Server;
@@ -46,6 +47,7 @@ final class Plugin {
 		( new AiUser() )->register();
 		( new Abilities() )->register();
 		( new ContentAbilities() )->register();
+		( new AuditAbilities() )->register();
 		( new Snapshots() )->register();
 		( new Proposals() )->register();
 		( new SkillAbilities() )->register();
