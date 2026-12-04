@@ -642,6 +642,22 @@ final class ReviewTest extends WP_UnitTestCase {
 		$this->assertSame( 'applying', $this->status( $id ) );
 	}
 
+	public function test_a_snapshot_older_than_the_stuck_attempt_does_not_block_applying_it_once(): void {
+		global $wpdb;
+		$page = $this->page();
+		wp_set_current_user( $this->admin );
+		$old = ( new Snapshots() )->take( $page->ID, 'update' );
+		$wpdb->update( $wpdb->posts, array( 'post_date_gmt' => gmdate( 'Y-m-d H:i:s', time() - HOUR_IN_SECONDS ) ), array( 'ID' => $old ) );
+		clean_post_cache( $old );
+		$id = $this->update_for( $page );
+		( new Proposals() )->set_status( $id, Proposals::APPLYING, $this->editor );
+
+		$this->assertNotWPError( $this->approve_as( $this->editor, $id ) );
+
+		$this->assertSame( self::PROPOSED, $this->fresh( $page->ID )->post_content );
+		$this->assertSame( 'approved', $this->status( $id ) );
+	}
+
 	public function test_a_stuck_deletion_whose_page_was_restored_from_the_trash_is_refused_not_trashed_again(): void {
 		$page    = $this->page();
 		$id      = $this->proposal( array( 'operation' => 'delete', 'target' => $page ) );
