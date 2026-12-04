@@ -22,6 +22,8 @@ use NexoForge\Divi\Gateway;
  * registry); without Divi, or when it does not answer, DEFAULT_LEVELS applies (verified against
  * Divi 5.19.1 module-default-render-attributes.json). The same goes for the Blurb's image or icon
  * mode (useIcon): the Divi default, else DEFAULT_BLURB_USE_ICON.
+ * Layer 2 (page SEO: seo-title, meta-description, slug, noindex) comes from PageSeo when the caller
+ * passes the page's data; its findings are page-level (empty path) and come first with heading-h1.
  * Rich text (content.innerContent) of divi/text, divi/blurb and divi/cta is read for headings,
  * images, links and length.
  */
@@ -31,7 +33,11 @@ final class Engine {
 	/** Words of plain text in one text module above which a missing sub-heading is worth a notice. */
 	public const LONG_TEXT_WORDS = 300;
 
-	public const CHECKS = array( 'heading-h1', 'heading-skip', 'image-alt', 'link-text', 'button-url', 'long-text' );
+	/** Layer 1: the content tree. */
+	public const TREE_CHECKS = array( 'heading-h1', 'heading-skip', 'image-alt', 'link-text', 'button-url', 'long-text' );
+	/** Layer 2: the page's SEO (PageSeo); the findings are page-level (empty path). */
+	public const SEO_CHECKS = array( 'seo-title', 'meta-description', 'slug', 'noindex' );
+	public const CHECKS     = array( 'heading-h1', 'heading-skip', 'image-alt', 'link-text', 'button-url', 'long-text', 'seo-title', 'meta-description', 'slug', 'noindex' );
 
 	/** Fallback default heading level of the modules with a title: heading h1, blurb h4, cta h2. */
 	public const DEFAULT_LEVELS = array( 'divi/heading' => 1, 'divi/blurb' => 4, 'divi/cta' => 2 );
@@ -82,10 +88,11 @@ final class Engine {
 	public function __construct( private ?Gateway $gateway = null ) {}
 
 	/**
-	 * @param array<int,mixed> $tree
-	 * @return array{counts:array<string,int>,findings:list<array<string,mixed>>,checks:list<string>,truncated:bool}
+	 * @param array<int,mixed>         $tree
+	 * @param array<string,mixed>|null $page The page's SEO data (PageSeo::collect()); null skips layer 2.
+	 * @return array{counts:array<string,int>,findings:list<array<string,mixed>>,checks:list<string>,truncated:bool,seo?:array<string,string>}
 	 */
-	public function audit( array $tree ): array {
+	public function audit( array $tree, ?array $page = null ): array {
 		$this->found    = array();
 		$this->headings = array();
 		$this->seq      = 0;
@@ -93,6 +100,9 @@ final class Engine {
 
 		$this->walk( $tree, array() );
 		$this->heading_checks();
+		foreach ( null === $page ? array() : PageSeo::findings( $page ) as $f ) {
+			$this->add( $f['check'], $f['severity'], array( 'ord' => 0, 'path' => '', 'name' => '', 'label' => '' ), $f['message'], $f['fix'] );
+		}
 
 		usort(
 			$this->found,
@@ -109,12 +119,13 @@ final class Engine {
 			},
 			array_slice( $this->found, 0, self::MAX_FINDINGS )
 		);
-		return array(
+		$result = array(
 			'counts'    => $counts,
 			'findings'  => $findings,
-			'checks'    => self::CHECKS,
+			'checks'    => null === $page ? self::TREE_CHECKS : self::CHECKS,
 			'truncated' => count( $this->found ) > self::MAX_FINDINGS,
 		);
+		return null === $page ? $result : $result + array( 'seo' => PageSeo::summary( $page ) );
 	}
 
 	/**

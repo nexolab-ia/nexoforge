@@ -7,6 +7,24 @@ namespace NexoForge\Tests\Integration\Audit;
  */
 trait AuditFixtures {
 
+	/**
+	 * A result as layer 1 alone would give it: without the page-SEO findings, checks and `seo` (the layer-1
+	 * tests do not depend on the title, slug or SEO plugin of the page they create; SeoTest covers layer 2).
+	 *
+	 * @param array<string,mixed> $result
+	 * @return array<string,mixed>
+	 */
+	private static function layer1( array $result ): array {
+		$result['findings'] = array_values( array_filter( $result['findings'], static fn( $f ) => ! in_array( $f['check'], \NexoForge\Audit\Engine::SEO_CHECKS, true ) ) );
+		$result['counts']   = array_fill_keys( array( 'error', 'warning', 'notice' ), 0 );
+		foreach ( $result['findings'] as $f ) {
+			++$result['counts'][ $f['severity'] ];
+		}
+		$result['checks'] = array_values( array_diff( $result['checks'], \NexoForge\Audit\Engine::SEO_CHECKS ) );
+		unset( $result['seo'] );
+		return $result;
+	}
+
 	/** @return array<string,mixed> */
 	private static function node( string $name, array $attrs = array(), array $children = array() ): array {
 		return array( 'name' => 'divi/' . $name, 'attrs' => $attrs, 'children' => $children );

@@ -24,12 +24,17 @@ final class ChecksTest extends WP_UnitTestCase {
 		parent::tear_down();
 	}
 
-	/** @return array<string,mixed> */
-	private function audit( array $tree ): array {
+	/** @return array<string,mixed> The whole result, page-SEO findings included. */
+	private function audit_all( array $tree ): array {
 		$id     = self::factory()->post->create( array( 'post_type' => 'page', 'post_title' => 'Audited', 'post_status' => 'publish', 'post_content' => wp_slash( self::markup( $tree ) ) ) );
 		$result = wp_get_ability( 'nexoforge/audit-content' )->execute( array( 'id' => $id ) );
 		$this->assertNotWPError( $result );
 		return $result;
+	}
+
+	/** @return array<string,mixed> The layer-1 view of the result. */
+	private function audit( array $tree ): array {
+		return self::layer1( $this->audit_all( $tree ) );
 	}
 
 	/** @return list<array<string,mixed>> */
@@ -46,6 +51,7 @@ final class ChecksTest extends WP_UnitTestCase {
 		$result = $this->audit( self::tree( self::heading( 'Title', 'h1' ), self::image( null ) ) );
 
 		$this->assertSame( array( 'target', 'counts', 'findings', 'checks', 'truncated' ), array_keys( $result ) );
+		$this->assertSame( array( 'target', 'counts', 'findings', 'checks', 'truncated', 'seo' ), array_keys( $this->audit_all( self::tree( self::heading( 'Title', 'h1' ) ) ) ) );
 		$this->assertSame( 'page', $result['target']['type'] );
 		$this->assertSame( 'Audited', $result['target']['title'] );
 		$this->assertSame( array( 'error' => 1, 'warning' => 0, 'notice' => 0 ), $result['counts'] );
@@ -286,14 +292,16 @@ final class ChecksTest extends WP_UnitTestCase {
 
 	public function test_findings_are_capped_but_counts_are_complete(): void {
 		$images = array_fill( 0, 105, null );
-		$result = $this->audit( self::tree( self::heading( 'T', 'h1' ), ...array_map( static fn( $a ) => self::image( $a ), $images ) ) );
+		$result = $this->audit_all( self::tree( self::heading( 'T', 'h1' ), ...array_map( static fn( $a ) => self::image( $a ), $images ) ) );
 
 		$this->assertSame( \NexoForge\Audit\Engine::MAX_FINDINGS, count( $result['findings'] ) );
 		$this->assertSame( 100, \NexoForge\Audit\Engine::MAX_FINDINGS );
 		$this->assertTrue( $result['truncated'] );
 		$this->assertSame( 105, $result['counts']['error'] );
-		$this->assertSame( self::in_column( 'Image 1' ), $result['findings'][0]['path'] );
-		$this->assertSame( self::in_column( 'Image 100' ), $result['findings'][99]['path'] );
+		$this->assertSame( 2, $result['counts']['notice'], 'the page-level SEO findings count too (a short title and no meta description)' );
+		$this->assertSame( array( 'seo-title', 'meta-description' ), array_column( array_slice( $result['findings'], 0, 2 ), 'check' ) );
+		$this->assertSame( self::in_column( 'Image 1' ), $result['findings'][2]['path'] );
+		$this->assertSame( self::in_column( 'Image 98' ), $result['findings'][99]['path'] );
 	}
 
 	public function test_a_page_without_divi_content_is_noted_and_not_audited(): void {
