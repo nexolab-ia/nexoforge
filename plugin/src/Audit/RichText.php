@@ -1,0 +1,57 @@
+<?php
+
+namespace NexoForge\Audit;
+
+/**
+ * Reads the HTML of a text module: headings, images, links and word count. The HTML is only parsed
+ * (DOMDocument, no scripts run, no network, no entity loading), never rendered or fetched.
+ */
+final class RichText {
+
+	/**
+	 * @return array{headings:list<array{level:int,text:string}>,images:list<array{src:string,alt:string}>,links:list<array{href:string,text:string}>,words:int}
+	 */
+	public static function scan( string $html ): array {
+		$empty = array( 'headings' => array(), 'images' => array(), 'links' => array(), 'words' => 0 );
+		if ( '' === trim( $html ) ) {
+			return $empty;
+		}
+		$previous = libxml_use_internal_errors( true );
+		$doc      = new \DOMDocument();
+		// The XML declaration makes libxml read the fragment as UTF-8; NONET forbids any network access.
+		$loaded = $doc->loadHTML( '<?xml encoding="UTF-8"><body>' . $html . '</body>', LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING );
+		libxml_clear_errors();
+		libxml_use_internal_errors( $previous );
+		if ( ! $loaded ) {
+			return $empty;
+		}
+		$xpath = new \DOMXPath( $doc );
+		foreach ( $xpath->query( '//script|//style|//template' ) ?: array() as $node ) {
+			$node->parentNode->removeChild( $node );
+		}
+
+		$out = $empty;
+		foreach ( $xpath->query( '//*[self::h1 or self::h2 or self::h3 or self::h4 or self::h5 or self::h6]' ) ?: array() as $h ) {
+			$out['headings'][] = array( 'level' => (int) substr( $h->nodeName, 1 ), 'text' => Text::squash( $h->textContent ) );
+		}
+		foreach ( $xpath->query( '//img' ) ?: array() as $img ) {
+			$out['images'][] = array( 'src' => $img->getAttribute( 'src' ), 'alt' => Text::squash( $img->getAttribute( 'alt' ) ) );
+		}
+		foreach ( $xpath->query( '//a[@href]' ) ?: array() as $a ) {
+			$text = Text::squash( $a->textContent );
+			if ( '' === $text ) { // the accessible name of an image or an aria-label stands in for text
+				foreach ( $xpath->query( './/img[@alt]', $a ) ?: array() as $img ) {
+					$text = Text::squash( $text . ' ' . $img->getAttribute( 'alt' ) );
+				}
+			}
+			if ( '' === $text ) {
+				$text = Text::squash( $a->getAttribute( 'aria-label' ) );
+			}
+			$out['links'][] = array( 'href' => $a->getAttribute( 'href' ), 'text' => $text );
+		}
+		$body = $doc->getElementsByTagName( 'body' )->item( 0 );
+		$text = $body ? Text::squash( $body->textContent ) : '';
+		$out['words'] = '' === $text ? 0 : count( preg_split( '/\s+/u', $text ) ?: array() );
+		return $out;
+	}
+}
