@@ -113,9 +113,18 @@ final class LifecycleTest extends WP_UnitTestCase {
 		update_option( 'nexoforge_proposal_mail_queue', array( 5 => array() ), false );
 		update_option( 'nexoforge_proposal_mail_sent', array( '1|page:5' => 1 ), false );
 		wp_schedule_single_event( time() + 60, 'nexoforge_send_proposal_mail' );
+		// Lock rows (Proposals\Lock) left by a crashed request, and look-alike names that must survive.
+		add_option( 'nexoforge_lock_mail', 'dead|1', '', false );
+		add_option( 'nexoforge_lock_t42', 'dead|1', '', false );
+		add_option( 'nexoforge_lockdown', 'keep me', '', false );
+		add_option( 'nexoforgeXlockXkeep', 'keep me', '', false );
 	}
 
 	private function assertMailQueueGone(): void {
+		$this->assertFalse( get_option( 'nexoforge_lock_mail' ), 'mail lock row removed' );
+		$this->assertFalse( get_option( 'nexoforge_lock_t42' ), 'target lock row removed' );
+		$this->assertSame( 'keep me', get_option( 'nexoforge_lockdown' ), 'a name that only starts like a lock is kept' );
+		$this->assertSame( 'keep me', get_option( 'nexoforgeXlockXkeep' ), 'underscores are matched literally' );
 		$this->assertFalse( get_option( 'nexoforge_proposal_mail_queue' ), 'mail queue removed' );
 		$this->assertFalse( get_option( 'nexoforge_proposal_mail_sent' ), 'mail throttle state removed' );
 		$this->assertFalse( wp_next_scheduled( 'nexoforge_send_proposal_mail' ), 'mail cron event removed' );
