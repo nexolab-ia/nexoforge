@@ -32,7 +32,10 @@ final class RichText {
 
 		$out = $empty;
 		foreach ( $xpath->query( '//*[self::h1 or self::h2 or self::h3 or self::h4 or self::h5 or self::h6]' ) ?: array() as $h ) {
-			$out['headings'][] = array( 'level' => (int) substr( $h->nodeName, 1 ), 'text' => Text::squash( $h->textContent ) );
+			$text = Text::squash( $h->textContent );
+			if ( '' !== $text ) { // an empty heading is no heading, as for a module title (Engine::module)
+				$out['headings'][] = array( 'level' => (int) substr( $h->nodeName, 1 ), 'text' => $text );
+			}
 		}
 		foreach ( $xpath->query( '//img' ) ?: array() as $img ) {
 			$out['images'][] = array( 'src' => $img->getAttribute( 'src' ), 'alt' => Text::squash( $img->getAttribute( 'alt' ) ) );
@@ -51,6 +54,7 @@ final class RichText {
 		}
 		$body = $doc->getElementsByTagName( 'body' )->item( 0 );
 		$text = $body ? Text::squash( $body->textContent ) : '';
+		// Whitespace-separated words: right for space-delimited languages (the target locales, Spanish and English).
 		$out['words'] = '' === $text ? 0 : count( preg_split( '/\s+/u', $text ) ?: array() );
 		return $out;
 	}

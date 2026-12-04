@@ -305,4 +305,41 @@ final class ChecksTest extends WP_UnitTestCase {
 		$this->assertSame( array(), $result['checks'] );
 		$this->assertStringContainsString( 'not Divi 5', $result['note'] );
 	}
+
+	public function test_an_empty_heading_in_rich_text_is_not_a_heading(): void {
+		foreach ( array( '<h1></h1>', '<h1>   </h1>', '<h1>&nbsp;</h1>' ) as $empty ) {
+			$only = $this->audit( self::tree( self::html( $empty . '<p>Body</p>' ) ) );
+			$this->assertSame( array( array( 'heading-h1', 'notice', '' ) ), self::brief( $only ), $empty . ' does not hide the no-H1 notice' );
+
+			$dup = $this->audit( self::tree( self::heading( 'Real', 'h1' ), self::html( $empty ) ) );
+			$this->assertSame( array(), self::brief( $dup ), $empty . ' is no second H1' );
+
+			$skip = $this->audit( self::tree( self::heading( 'Real', 'h1' ), self::html( '<h2>A</h2>' . str_replace( 'h1', 'h5', $empty ) . '<h3>B</h3>' ) ) );
+			$this->assertSame( array(), self::of( $skip, 'heading-skip' ), $empty . ' does not break the outline' );
+		}
+		$words = '<p>' . implode( ' ', array_fill( 0, 305, 'word' ) ) . '</p>';
+		$long  = $this->audit( self::tree( self::heading( 'Real', 'h1' ), self::html( '<h2></h2>' . $words ) ) );
+		$this->assertSame( array( 'long-text' ), array_column( $long['findings'], 'check' ), 'an empty h2 is no sub-heading' );
+	}
+
+	public function test_audit_paths_equal_the_paths_of_the_proposal_summary(): void {
+		$build = static fn( string $src, string $url, string $html ) => self::tree(
+			self::image( null, $src ),
+			self::image( null, $src . '2' ),
+			self::button( '', $url, 'Hero button' ),
+			self::node( 'text', self::value( 'content', $html ) + array( 'module' => array( 'meta' => array( 'adminLabel' => array( 'desktop' => array( 'value' => 'Intro' ) ) ) ) ) ),
+			self::titled( 'blurb', 'Fast', $html, 'h2' )
+		);
+		$old = $build( 'https://example.com/a.jpg', '/x', '<p><img src="/a.png"></p>' );
+		$new = $build( 'https://example.com/b.jpg', '/y', '<p><img src="/b.png"></p>' );
+
+		$audited = array_values( array_unique( array_column( $this->audit( $old )['findings'], 'path' ) ) );
+		$summary = array_values( array_unique( array_column( ( new \NexoForge\Proposals\Diff() )->compare( $old, $new )['entries'], 'path' ) ) );
+		$audited = array_values( array_filter( $audited, static fn( $p ) => '' !== $p ) );
+
+		$this->assertGreaterThanOrEqual( 5, count( $summary ) );
+		sort( $audited );
+		sort( $summary );
+		$this->assertSame( $summary, $audited, 'Engine copies the path notation of Proposals\\Diff: both must give the same path for a module' );
+	}
 }
