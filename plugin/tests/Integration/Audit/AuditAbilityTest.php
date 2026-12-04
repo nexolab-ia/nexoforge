@@ -136,6 +136,19 @@ final class AuditAbilityTest extends WP_UnitTestCase {
 		$this->assertSame( array( 'heading-h1', 'image-alt' ), array_column( $result['findings'], 'check' ) );
 	}
 
+	public function test_an_update_proposal_whose_page_was_deleted_gets_its_own_note(): void {
+		$page = $this->page( 'publish', self::tree( self::heading( 'Title', 'h1' ) ) );
+		$id   = $this->propose( array( 'operation' => 'update', 'target' => $page, 'prepared' => new PreparedContent( self::markup( self::tree( self::heading( 'Title', 'h1' ) ) ) ) ) );
+		wp_delete_post( $page->ID, true );
+
+		$result = $this->ability()->execute( array( 'proposal' => $id ) );
+
+		$this->assertNotWPError( $result );
+		$this->assertSame( $page->ID, $result['target']['target_id'] );
+		$this->assertStringContainsString( 'no longer exists', $result['note'] );
+		$this->assertStringNotContainsString( 'does not exist yet', $result['note'] );
+	}
+
 	public function test_a_delete_proposal_is_refused_with_a_clear_message(): void {
 		$id = $this->propose( array( 'operation' => 'delete', 'target' => $this->page() ) );
 

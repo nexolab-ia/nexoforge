@@ -86,7 +86,7 @@ final class Abilities {
 			__( 'Returns {target: {type, id, title}, counts: {error, warning, notice}, findings, checks, truncated, seo, performance}.', 'nexoforge' ),
 			__( 'seo says what was read for the page checks: {plugin: yoast, rankmath, seopress or none, title_source, description_source}, where a source is seo-meta (set on the page), seo-default (the plugin\'s default for the content type), excerpt, post-title, proposal-title, none or not-read, with an -unresolved suffix when the value is a template whose variables could not be replaced (its length is then not judged).', 'nexoforge' ),
 			__( 'SEO data of Yoast SEO, Rank Math and SEOPress is only read, never written, and nothing is requested from outside; a proposal that creates a page has no stored SEO data, so only its proposed title is checked.', 'nexoforge' ),
-			__( 'performance is {sections, modules, images: {total, local, external, unresolved}, image_bytes_known}: the section and module counts (rows and columns are not modules) and the images the content uses (image modules, Blurb images, images in rich text, background images), where local images are in this site\'s media library and are the only ones judged, external ones are on another site and unresolved ones are on this site but not in the media library (or beyond the first lookups); image_bytes_known is the total size of the distinct local image files whose size is known (a file used several times counts once, and gets one finding at its first use that says how many times it is used; the images counts are per use). Images are only matched to the media library (file size and dimensions from its metadata): nothing is downloaded and nothing is rendered.', 'nexoforge' ),
+			__( 'performance is {sections, modules, images: {total, local, external, unresolved}, image_bytes_known}: the section and module counts (rows and columns are not modules) and the images the content uses (image modules, Blurb images, images in rich text, background images), where local images are in this site\'s media library and are the only ones judged, external ones are http or https addresses on another site, and unresolved ones are everything else (on this site but not in the media library, beyond the first lookups, or not an http or https address such as data:, file: or a relative path); image_bytes_known is the total size of the distinct local image files whose size is known (a file used several times counts once, and gets one finding at its first use that says how many times it is used; the images counts are per use). Images are only matched to the media library (file size and dimensions from its metadata): nothing is downloaded and nothing is rendered.', 'nexoforge' ),
 			__( 'Each finding is {check, severity (error, warning or notice), path (the module path used in proposal summaries, empty for the whole page), module: {name, label}, message, fix}.', 'nexoforge' ),
 			sprintf(
 				/* translators: %d: maximum findings returned. */
@@ -162,7 +162,9 @@ final class Abilities {
 		$page  = $page instanceof \WP_Post ? $page : null;
 		$seo   = PageSeo::collect( $page, null !== $data['title'] || ! $page ? (string) $title : null );
 		$audit = ( new Engine() )->audit( $tree, $seo );
-		if ( $seo['create'] ) {
+		if ( $data['target'] > 0 && null === $page ) {
+			$audit['note'] = __( 'The page this proposal updates no longer exists, so there is no stored SEO data, slug or visibility to read: only the proposed title was audited for SEO.', 'nexoforge' );
+		} elseif ( $seo['create'] ) {
 			$audit['note'] = __( 'This proposal creates a page that does not exist yet, so there is no stored SEO data, slug or visibility to read: only the proposed title was audited for SEO. Audit the page itself after the proposal is applied for the full SEO check.', 'nexoforge' );
 		}
 		return array(

@@ -283,6 +283,55 @@ final class PerformanceTest extends WP_UnitTestCase {
 		$this->assertSame( 4 * self::MB, $result['performance']['image_bytes_known'] );
 	}
 
+	public function test_a_symlink_or_traversal_attachment_never_measures_a_file_outside_uploads(): void {
+		$dir = wp_get_upload_dir()['basedir'] . '/2024/05';
+		wp_mkdir_p( $dir );
+		symlink( '/etc/passwd', "$dir/link.jpg" );
+		$this->files[] = "$dir/link.jpg";
+		$this->attachment( '2024/05/link.jpg', array( 'file' => '2024/05/link.jpg' ) ); // no filesize in meta
+		$this->attachment( '2024/05/../../../wp-config.php', array( 'file' => 'wp-config.php' ) );
+		$base   = wp_get_upload_dir()['baseurl'];
+		$result = $this->audit_all( self::tree( self::image( 'A', "$base/2024/05/link.jpg" ), self::image( 'A', "$base/2024/05/../../../wp-config.php" ) ) );
+		$this->assertSame( 0, $result['performance']['image_bytes_known'] );
+		$this->assertSame( array(), $this->of( self::tree( self::image( 'A', "$base/2024/05/link.jpg" ) ), 'image-weight' ) );
+	}
+
+	public function test_a_dot_dot_path_is_rejected_before_any_file_is_touched(): void {
+		$base = wp_get_upload_dir()['baseurl'];
+		$this->attachment( '2024/05/../../../wp-config.php', array( 'file' => 'wp-config.php' ) );
+		$stat = new \ReflectionMethod( Performance::class, 'disk_size' );
+		$stat->setAccessible( true );
+		$dir = wp_get_upload_dir()['basedir'];
+
+		foreach ( array( '2024/../../wp-config.php', '../wp-config.php', '2024/%2e%2e/x.jpg', 'a/./../b.jpg' ) as $rel ) {
+			$this->assertNull( $stat->invoke( new Performance(), $dir, $rel ), $rel );
+		}
+		$this->assertSame( 0, $this->audit_all( self::tree( self::image( 'A', "$base/2024/05/../../../wp-config.php" ) ) )['performance']['image_bytes_known'] );
+	}
+
+	public function test_stream_wrapper_and_traversal_addresses_are_never_resolved(): void {
+		$base = wp_get_upload_dir()['baseurl'];
+		foreach ( array( 'phar://' . wp_parse_url( home_url(), PHP_URL_HOST ) . '/wp-content/uploads/x.jpg/a', 'phar:///etc/x.phar/a.jpg', 'file:///etc/passwd', 'php://filter/resource=/etc/passwd', "$base/%2e%2e/%2e%2e/wp-config.php", '/wp-content/uploads/../../wp-config.php' ) as $src ) {
+			$images = $this->audit_all( self::tree( self::image( 'A', $src ) ) )['performance']['images'];
+			$this->assertSame( 0, $images['local'], $src );
+		}
+	}
+
+	public function test_only_http_and_https_addresses_of_another_host_are_external(): void {
+		$tree   = self::tree(
+			self::image( 'A', 'https://cdn.example.org/a.jpg' ),
+			self::image( 'A', '//cdn.example.org/b.jpg' ),
+			self::image( 'A', 'data:image/png;base64,AAAA' ),
+			self::image( 'A', 'file:///etc/passwd' ),
+			self::image( 'A', 'php://filter/x' ),
+			self::image( 'A', 'images/relative.jpg' )
+		);
+		$result = $this->audit_all( $tree );
+
+		$this->assertSame( array( 'total' => 6, 'local' => 0, 'external' => 2, 'unresolved' => 4 ), $result['performance']['images'] );
+		$this->assertStringContainsString( 'http', wp_get_ability( 'nexoforge/audit-content' )->get_description() );
+	}
+
 	public function test_page_size_thresholds_are_notices_on_the_page(): void {
 		$sections = fn( int $n ) => array_map( static fn() => self::node( 'section' ), range( 1, $n ) );
 		$modules  = fn( int $n ) => self::tree( ...array_map( static fn() => self::html( '<p>x</p>' ), range( 1, $n ) ) );

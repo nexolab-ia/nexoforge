@@ -134,13 +134,17 @@ final class Performance {
 	}
 
 	/**
-	 * @return array<string,mixed>|string A resolved image, or 'external' / 'unresolved'.
+	 * @return array<string,mixed>|string A resolved image, 'external' (an http(s) address on another host) or 'unresolved' (anything else).
 	 */
 	private function resolve( string $src ) {
 		$src = trim( $src );
 		$url = $this->absolute( $src );
-		$host = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
-		if ( '' === $host || ! in_array( $host, $this->own_hosts(), true ) ) {
+		$scheme = strtolower( (string) wp_parse_url( $url, PHP_URL_SCHEME ) );
+		$host   = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
+		if ( ! in_array( $scheme, array( 'http', 'https' ), true ) || '' === $host ) { // data:, file:, php:, relative…: not an address to judge
+			return 'unresolved';
+		}
+		if ( ! in_array( $host, $this->own_hosts(), true ) ) {
 			return 'external';
 		}
 		$key = preg_replace( '/[?#].*$/', '', $url );
@@ -216,6 +220,9 @@ final class Performance {
 
 	/** Size of a file under the uploads folder, or null when it is not there (never a remote read). */
 	private function disk_size( string $basedir, string $rel ): ?int {
+		if ( in_array( '..', explode( '/', str_replace( '\\', '/', rawurldecode( $rel ) ) ), true ) ) { // no stat outside uploads, even before realpath()
+			return null;
+		}
 		$root = realpath( $basedir );
 		$path = realpath( $basedir . '/' . $rel );
 		if ( false === $root || false === $path || ! str_starts_with( $path, $root . DIRECTORY_SEPARATOR ) || ! is_file( $path ) ) {
