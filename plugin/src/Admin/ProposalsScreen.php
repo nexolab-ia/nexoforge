@@ -38,6 +38,26 @@ final class ProposalsScreen {
 		return add_query_arg( $args, admin_url( 'admin.php' ) );
 	}
 
+	/** The tab a proposal with this effective status is listed in (a stuck `applying` one needs a person, so it is listed as pending). */
+	private static function tab_for( string $effective ): string {
+		return match ( $effective ) {
+			Proposals::STALE                          => 'stale',
+			Proposals::APPROVED, Proposals::REJECTED  => 'decided',
+			default                                   => 'pending',
+		};
+	}
+
+	/**
+	 * The link to one proposal's row, on the tab it is listed in (the AI gives it in the chat, the email carries it).
+	 *
+	 * @param WP_Post|null $post The proposal, when the caller already has it (saves a lookup).
+	 */
+	public static function review_url( int $id, ?WP_Post $post = null ): string {
+		$post ??= ( new Proposals() )->find( $id );
+		$tab    = $post ? self::tab_for( Review::effective_status( $post ) ) : 'pending';
+		return self::url( $tab ) . '#nexoforge-proposal-' . $id;
+	}
+
 	/** The count bubble for the current user's menu item ('' when there is nothing to decide), like WordPress' comments counter. */
 	public static function bubble(): string {
 		$count = Review::pending_count();
@@ -135,13 +155,9 @@ final class ProposalsScreen {
 		return array_slice( array_values( $found ), 0, self::LIMIT );
 	}
 
-	/** Whether a proposal with this effective status belongs in the tab (a stuck `applying` one needs a person, so it is listed as pending). */
+	/** Whether a proposal with this effective status belongs in the tab. */
 	private function in_tab( string $tab, string $effective ): bool {
-		return match ( $tab ) {
-			'decided' => in_array( $effective, array( Proposals::APPROVED, Proposals::REJECTED ), true ),
-			'stale'   => Proposals::STALE === $effective,
-			default   => in_array( $effective, array( Proposals::PENDING, Proposals::APPLYING ), true ),
-		};
+		return self::tab_for( $effective ) === $tab;
 	}
 
 	/** The title linked to the editor when the user may edit the post, otherwise the escaped plain title (HTML, escaped). */

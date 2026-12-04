@@ -108,6 +108,19 @@ final class LifecycleTest extends WP_UnitTestCase {
 		set_transient( 'unrelated_nexoforge_test', 'keep me', HOUR_IN_SECONDS );
 	}
 
+	/** The approver-mail queue (T6): its options and the cron event, which uninstall.php removes (Schema::drop() does not). */
+	private function seed_mail_queue(): void {
+		update_option( 'nexoforge_proposal_mail_queue', array( 5 => array() ), false );
+		update_option( 'nexoforge_proposal_mail_sent', array( '1|page:5' => 1 ), false );
+		wp_schedule_single_event( time() + 60, 'nexoforge_send_proposal_mail' );
+	}
+
+	private function assertMailQueueGone(): void {
+		$this->assertFalse( get_option( 'nexoforge_proposal_mail_queue' ), 'mail queue removed' );
+		$this->assertFalse( get_option( 'nexoforge_proposal_mail_sent' ), 'mail throttle state removed' );
+		$this->assertFalse( wp_next_scheduled( 'nexoforge_send_proposal_mail' ), 'mail cron event removed' );
+	}
+
 	private function assertLeftoversGone(): void {
 		global $wpdb;
 		$this->assertFalse( get_option( Cimd::CACHE_OPTION ), 'CIMD cache option removed' );
@@ -145,6 +158,7 @@ final class LifecycleTest extends WP_UnitTestCase {
 				Schema::install();
 				Schema::schedule();
 				$this->seed_leftovers();
+				$this->seed_mail_queue();
 				define_uninstall_constant();
 				include $file; // __DIR__ has no vendor/ here.
 				$this->assertFalse( $this->table_exists( Schema::tokens_table() ) );
@@ -152,6 +166,7 @@ final class LifecycleTest extends WP_UnitTestCase {
 				$this->assertFalse( get_option( Schema::VERSION_OPTION ) );
 				$this->assertFalse( wp_next_scheduled( Schema::PURGE_HOOK ) );
 				$this->assertLeftoversGone();
+				$this->assertMailQueueGone();
 			} );
 		} finally {
 			unlink( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions
@@ -164,12 +179,14 @@ final class LifecycleTest extends WP_UnitTestCase {
 			Schema::install();
 			Schema::schedule();
 			$this->seed_leftovers();
+			$this->seed_mail_queue();
 			define_uninstall_constant();
 			include dirname( __DIR__, 3 ) . '/uninstall.php';
 			$this->assertFalse( $this->table_exists( Schema::tokens_table() ) );
 			$this->assertFalse( get_option( Schema::VERSION_OPTION ) );
 			$this->assertFalse( wp_next_scheduled( Schema::PURGE_HOOK ) );
 			$this->assertLeftoversGone();
+			$this->assertMailQueueGone();
 		} );
 	}
 }

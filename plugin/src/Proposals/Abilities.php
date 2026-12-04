@@ -3,6 +3,7 @@
 namespace NexoForge\Proposals;
 
 use NexoForge\Access\AiUser;
+use NexoForge\Admin\ProposalsScreen;
 use NexoForge\Content\Posts;
 use NexoForge\Content\TreeSerializer;
 use NexoForge\Divi\Gateway;
@@ -27,7 +28,7 @@ final class Abilities {
 			'nexoforge/list-proposals',
 			array(
 				'label'               => __( 'List proposals', 'nexoforge' ),
-				'description'         => __( 'Lists the proposals you made (newest first, up to 50) with their status (pending, approved, rejected or stale: the page changed before it was reviewed), what each one does and the reviewer\'s comment. Use it to learn whether a proposal was approved and to read why one was rejected, then send a corrected proposal.', 'nexoforge' ),
+				'description'         => __( 'Lists the proposals you made (newest first, up to 50) with their status (pending: waiting for a person; applying: an approval started but did not finish, so the change may be partly or fully on the page, and approving it again settles it from what the page shows; approved; rejected; or stale: the page changed before it was reviewed), what each one does, the reviewer\'s comment and review_url, the link where a person decides it. Use it to learn whether a proposal was approved and to read why one was rejected, then send a corrected proposal.', 'nexoforge' ),
 				'category'            => Server::CATEGORY,
 				'input_schema'        => array(
 					'type'                 => 'object',
@@ -46,7 +47,7 @@ final class Abilities {
 			'nexoforge/get-proposal',
 			array(
 				'label'               => __( 'Get proposal', 'nexoforge' ),
-				'description'         => __( 'Returns one of your proposals: status, what it does, your reason, the reviewer and their comment, and the content tree you proposed (to correct it and send again). It also returns preview_url, the link where a person previews the proposal rendered with Divi without applying anything (give it to the user so they can review it), and summary, the list of what the proposal changes against the current page: added, removed, changed and moved modules, each with its path and, for a change, the attribute with its before and after.', 'nexoforge' ),
+				'description'         => __( 'Returns one of your proposals: status, what it does, your reason, the reviewer and their comment, and the content tree you proposed (to correct it and send again). It also returns review_url (the Proposals screen, where a person approves or rejects it: give it to the user when the proposal is pending, applying or stale) and preview_url, the link where a person previews the proposal rendered with Divi without applying anything (give it to the user so they can review it), and summary, the list of what the proposal changes against the current page: added, removed, changed and moved modules, each with its path and, for a change, the attribute with its before and after.', 'nexoforge' ),
 				'category'            => Server::CATEGORY,
 				'input_schema'        => array(
 					'type'                 => 'object',
@@ -115,6 +116,7 @@ final class Abilities {
 			$result['tree'] = TreeSerializer::to_tree( $post->post_content, ( new Gateway() )->version() );
 		}
 		$result['preview_url'] = Preview::open_url( $post->ID );
+		$result['review_url']  = ProposalsScreen::review_url( $post->ID );
 		$result['summary']     = Diff::for_proposal( $post );
 		return $result;
 	}
@@ -147,6 +149,7 @@ final class Abilities {
 			'reviewer'         => $reviewer ? $reviewer->display_name : '',
 			'reviewed_at'      => $data['reviewed_at'],
 			'reviewer_comment' => $data['comment'],
+			'review_url'       => ProposalsScreen::review_url( (int) $data['id'] ),
 		);
 		if ( Proposals::ROLLBACK === $data['operation'] ) {
 			$out['snapshot_id'] = $data['snapshot_id'];

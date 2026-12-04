@@ -39,7 +39,7 @@ final class Abilities {
 			'nexoforge/rollback',
 			array(
 				'label'               => __( 'Roll back to a snapshot', 'nexoforge' ),
-				'description'         => __( 'Restores the title, content, status and Divi settings of a page, post or project from a snapshot. The current state is snapshotted first, so a rollback can be undone. On a site that works with proposals nothing is restored: a rollback proposal is stored for a person to approve.', 'nexoforge' ),
+				'description'         => __( 'Restores the title, content, status and Divi settings of a page, post or project from a snapshot. The current state is snapshotted first, so a rollback can be undone. On a site that works with proposals nothing is restored: a rollback proposal is stored for a person to approve (the result has proposal_id and review_url). Then tell the user the change is waiting for approval and give them review_url, where they approve or reject it.', 'nexoforge' ),
 				'category'            => Server::CATEGORY,
 				'input_schema'        => array(
 					'type'                 => 'object',

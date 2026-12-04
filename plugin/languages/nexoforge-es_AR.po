@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: \n"
 "Last-Translator: \n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-04T01:04:11+00:00\n"
+"PO-Revision-Date: 2026-12-04T01:48:39+00:00\n"
 "POT-Creation-Date: 2026-12-03T01:51:12+00:00\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Project-Id-Version: NexoForge 0.1.0\n"
@@ -114,7 +114,7 @@ msgstr "Propuesta rechazada. La IA puede leer tu comentario."
 
 #: src/Admin/Actions.php:186
 #: src/Admin/Actions.php:230
-#: src/Admin/ProposalsScreen.php:82
+#: src/Admin/ProposalsScreen.php:102
 #: src/Admin/Screen.php:72
 msgid "You are not allowed to do this."
 msgstr "No tenés permiso para hacer esto."
@@ -195,153 +195,153 @@ msgstr "Gemini CLI"
 msgid "Add this to ~/.gemini/settings.json, then run /mcp auth nexoforge inside Gemini CLI and sign in with WordPress (OAuth):"
 msgstr "Agregá esto a ~/.gemini/settings.json, luego ejecutá /mcp auth nexoforge dentro de Gemini CLI e iniciá sesión con WordPress (OAuth):"
 
-#: src/Admin/ProposalsScreen.php:56
-#: src/Admin/ProposalsScreen.php:58
-#: src/Admin/ProposalsScreen.php:61
-#: src/Admin/ProposalsScreen.php:87
+#: src/Admin/ProposalsScreen.php:76
+#: src/Admin/ProposalsScreen.php:78
+#: src/Admin/ProposalsScreen.php:81
+#: src/Admin/ProposalsScreen.php:107
 msgid "Proposals"
 msgstr "Propuestas"
 
-#: src/Admin/ProposalsScreen.php:74
+#: src/Admin/ProposalsScreen.php:94
 msgid "Pending"
 msgstr "Pendientes"
 
-#: src/Admin/ProposalsScreen.php:75
+#: src/Admin/ProposalsScreen.php:95
 msgid "Stale"
 msgstr "Obsoletas"
 
-#: src/Admin/ProposalsScreen.php:76
+#: src/Admin/ProposalsScreen.php:96
 msgid "Decided"
 msgstr "Resueltas"
 
-#: src/Admin/ProposalsScreen.php:89
+#: src/Admin/ProposalsScreen.php:109
 msgid "Changes the AI prepared. Nothing reaches your site until you approve it. Preview a proposal to see it rendered with Divi."
 msgstr "Cambios que preparó la IA. Nada llega a tu sitio hasta que lo apruebes. Previsualizá una propuesta para verla renderizada con Divi."
 
-#: src/Admin/ProposalsScreen.php:98
+#: src/Admin/ProposalsScreen.php:118
 msgid "No proposals here."
 msgstr "No hay propuestas aquí."
 
-#: src/Admin/ProposalsScreen.php:102
+#: src/Admin/ProposalsScreen.php:122
 msgid "Page"
 msgstr "Página"
 
-#: src/Admin/ProposalsScreen.php:102
+#: src/Admin/ProposalsScreen.php:122
 msgid "Change"
 msgstr "Cambio"
 
-#: src/Admin/ProposalsScreen.php:102
+#: src/Admin/ProposalsScreen.php:122
 #: src/Admin/Screen.php:349
 msgid "Reason"
 msgstr "Motivo"
 
-#: src/Admin/ProposalsScreen.php:102
+#: src/Admin/ProposalsScreen.php:122
 msgid "Created"
 msgstr "Creada"
 
-#: src/Admin/ProposalsScreen.php:102
+#: src/Admin/ProposalsScreen.php:122
 #: src/Admin/Screen.php:228
 #: src/Admin/Screen.php:349
 msgid "Actions"
 msgstr "Acciones"
 
 #. translators: %d: number of changes that are not listed.
-#: src/Admin/ProposalsScreen.php:166
+#: src/Admin/ProposalsScreen.php:182
 #, php-format
 msgid "…and %d more change."
 msgid_plural "…and %d more changes."
 msgstr[0] "…y %d cambio más."
 msgstr[1] "…y %d cambios más."
 
-#: src/Admin/ProposalsScreen.php:171
+#: src/Admin/ProposalsScreen.php:187
 msgid "The check found warnings from other plugins; the page still renders."
 msgstr "La comprobación encontró avisos de otros plugins; la página se sigue mostrando."
 
-#: src/Admin/ProposalsScreen.php:189
-#: src/Admin/ProposalsScreen.php:198
+#: src/Admin/ProposalsScreen.php:205
+#: src/Admin/ProposalsScreen.php:214
 #: src/Admin/Screen.php:360
 msgid "(no title)"
 msgstr "(sin título)"
 
 #. translators: %s: type of content, for example Page.
-#: src/Admin/ProposalsScreen.php:191
+#: src/Admin/ProposalsScreen.php:207
 #, php-format
 msgid "New %s"
 msgstr "Nuevo (%s)"
 
 #. translators: %d: ID of a page that no longer exists.
-#: src/Admin/ProposalsScreen.php:196
+#: src/Admin/ProposalsScreen.php:212
 #, php-format
 msgid "#%d (no longer exists)"
 msgstr "#%d (ya no existe)"
 
-#: src/Admin/ProposalsScreen.php:204
+#: src/Admin/ProposalsScreen.php:220
 msgid "Create"
 msgstr "Crear"
 
-#: src/Admin/ProposalsScreen.php:205
+#: src/Admin/ProposalsScreen.php:221
 msgid "Update"
 msgstr "Actualizar"
 
-#: src/Admin/ProposalsScreen.php:206
+#: src/Admin/ProposalsScreen.php:222
 msgid "Move to the trash"
 msgstr "Mover a la papelera"
 
-#: src/Admin/ProposalsScreen.php:207
+#: src/Admin/ProposalsScreen.php:223
 #: src/Admin/Screen.php:376
 msgid "Restore"
 msgstr "Restaurar"
 
-#: src/Admin/ProposalsScreen.php:215
+#: src/Admin/ProposalsScreen.php:231
 msgid "(unknown)"
 msgstr "(desconocido)"
 
 #. translators: 1: name of the reviewer, 2: date.
-#: src/Admin/ProposalsScreen.php:219
+#: src/Admin/ProposalsScreen.php:235
 #, php-format
 msgid "Approved by %1$s on %2$s."
 msgstr "Aprobada por %1$s el %2$s."
 
 #. translators: 1: name of the reviewer, 2: date.
-#: src/Admin/ProposalsScreen.php:222
+#: src/Admin/ProposalsScreen.php:238
 #, php-format
 msgid "Rejected by %1$s on %2$s."
 msgstr "Rechazada por %1$s el %2$s."
 
-#: src/Admin/ProposalsScreen.php:240
+#: src/Admin/ProposalsScreen.php:256
 msgid "The page changed after this proposal was made, so it cannot be approved. Reject it and ask the AI to prepare it again."
 msgstr "La página cambió después de crear esta propuesta, así que no se puede aprobar. Rechazala y pedile a la IA que la prepare de nuevo."
 
-#: src/Admin/ProposalsScreen.php:244
+#: src/Admin/ProposalsScreen.php:260
 msgid "Reject…"
 msgstr "Rechazar…"
 
-#: src/Admin/ProposalsScreen.php:246
+#: src/Admin/ProposalsScreen.php:262
 msgid "Comment for the AI (optional)"
 msgstr "Comentario para la IA (opcional)"
 
-#: src/Admin/ProposalsScreen.php:248
+#: src/Admin/ProposalsScreen.php:264
 msgid "Reject"
 msgstr "Rechazar"
 
-#: src/Admin/ProposalsScreen.php:254
+#: src/Admin/ProposalsScreen.php:270
 msgid "Move this page to the trash?"
 msgstr "¿Mover esta página a la papelera?"
 
-#: src/Admin/ProposalsScreen.php:255
+#: src/Admin/ProposalsScreen.php:271
 #: src/OAuth/Authorize.php:301
 msgid "Approve"
 msgstr "Aprobar"
 
-#: src/Admin/ProposalsScreen.php:268
+#: src/Admin/ProposalsScreen.php:284
 msgid "Preview"
 msgstr "Vista previa"
 
-#: src/Admin/ProposalsScreen.php:275
+#: src/Admin/ProposalsScreen.php:291
 msgid "Open in editor"
 msgstr "Abrir en el editor"
 
-#: src/Admin/ProposalsScreen.php:279
+#: src/Admin/ProposalsScreen.php:295
 msgid "Open in Divi builder"
 msgstr "Abrir en el constructor de Divi"
 
@@ -690,8 +690,8 @@ msgid "Create content"
 msgstr "Crear contenido"
 
 #: src/Content/Abilities.php:88
-msgid "Creates a page, post or Divi project from a content tree and saves it as valid Divi 5 content. Use status \"draft\" unless the user asked to publish. If PHP warnings from other plugins appeared while checking the page, the result lists them in warnings (the page is saved anyway). A link or other value with a protocol that is not allowed (javascript:, data:, file:… under URL attributes only http, https, mailto, tel, relative paths and anchors) is refused with an error that lists each path; nothing is saved. On a site that works with proposals nothing is created: the content is checked the same way and stored as a proposal for a person to approve, and the result is {proposal_id, status: \"pending\", …} instead of the page."
-msgstr "Crea una página, entrada o proyecto de Divi a partir de un árbol de contenido y lo guarda como contenido válido de Divi 5. Usá el estado \"draft\" salvo que el usuario haya pedido publicar. Si al comprobar la página aparecieron avisos de PHP de otros plugins, el resultado los lista en warnings (la página se guarda igualmente). Un enlace u otro valor con un protocolo no permitido (javascript:, data:, file:… en los atributos de URL solo se admiten http, https, mailto, tel, rutas relativas y anclas) se rechaza con un error que lista cada ruta; no se guarda nada. En un sitio que trabaja con propuestas no se crea nada: el contenido se comprueba igual y se guarda como propuesta para que una persona la apruebe, y el resultado es {proposal_id, status: \"pending\", …} en lugar de la página."
+msgid "Creates a page, post or Divi project from a content tree and saves it as valid Divi 5 content. Use status \"draft\" unless the user asked to publish. If PHP warnings from other plugins appeared while checking the page, the result lists them in warnings (the page is saved anyway). A link or other value with a protocol that is not allowed (javascript:, data:, file:… under URL attributes only http, https, mailto, tel, relative paths and anchors) is refused with an error that lists each path; nothing is saved. On a site that works with proposals nothing is created: the content is checked the same way and stored as a proposal for a person to approve, and the result is {proposal_id, status: \"pending\", review_url, …} instead of the page. Then tell the user the change is waiting for approval and give them review_url, where they approve or reject it."
+msgstr "Crea una página, entrada o proyecto de Divi a partir de un árbol de contenido y lo guarda como contenido válido de Divi 5. Usa el estado \"draft\" salvo que el usuario haya pedido publicar. Si al comprobar la página aparecieron avisos de PHP de otros plugins, el resultado los lista en warnings (la página se guarda igualmente). Un enlace u otro valor con un protocolo no permitido (javascript:, data:, file:… en atributos de URL solo http, https, mailto, tel, rutas relativas y anclas) se rechaza con un error que lista cada ruta; no se guarda nada. En un sitio que trabaja con propuestas no se crea nada: el contenido se comprueba igual y se guarda como propuesta para que una persona la apruebe, y el resultado es {proposal_id, status: \"pending\", review_url, …} en lugar de la página. Después dile al usuario que el cambio espera aprobación y dale review_url, donde la aprueba o la rechaza."
 
 #: src/Content/Abilities.php:93
 msgid "Title."
@@ -702,8 +702,8 @@ msgid "Update content"
 msgstr "Actualizar contenido"
 
 #: src/Content/Abilities.php:108
-msgid "Changes the title, status and/or content tree of a page, post or project. The previous version is saved as a snapshot first, so it can be restored with rollback. A tree replaces the whole content: call get-content first and send the modified tree. Existing non-Divi content (classic editor or Gutenberg) is replaced, not merged: rebuild it in the tree (get-content shows it in legacy_html) and the page is converted to Divi 5. Update replaces the whole content and never keeps non-Divi blocks (core/paragraph, core/group…) or loose HTML: any legacy_html that should stay on the page must be carried into a text module of the tree, or it is lost (it remains recoverable from the snapshot). If PHP warnings from other plugins appeared while checking the page, the result lists them in warnings (the page is saved anyway). A link or other value with a protocol that is not allowed (javascript:, data:, file:… under URL attributes only http, https, mailto, tel, relative paths and anchors) is refused with an error that lists each path; nothing is saved and no snapshot is taken. On a site that works with proposals nothing is changed: the content is checked the same way and stored as a proposal for a person to approve (this also works for published pages), and the result is {proposal_id, status: \"pending\", …}."
-msgstr "Cambia el título, el estado y/o el árbol de contenido de una página, entrada o proyecto. Antes se guarda la versión anterior como instantánea, para poder restaurarla con rollback. Un árbol reemplaza todo el contenido: llamá primero a get-content y enviá el árbol modificado. El contenido existente que no es de Divi (editor clásico o Gutenberg) se reemplaza, no se combina: reconstruilo en el árbol (get-content lo muestra en legacy_html) y la página se convierte a Divi 5. Update reemplaza todo el contenido y nunca conserva bloques que no son de Divi (core/paragraph, core/group…) ni HTML suelto: cualquier legacy_html que deba quedarse en la página tiene que pasar a un módulo de texto del árbol, o se pierde (sigue recuperable desde la instantánea). Si al comprobar la página aparecieron avisos de PHP de otros plugins, el resultado los lista en warnings (la página se guarda igualmente). Un enlace u otro valor con un protocolo no permitido (javascript:, data:, file:… en los atributos de URL solo se admiten http, https, mailto, tel, rutas relativas y anclas) se rechaza con un error que lista cada ruta; no se guarda nada y no se toma ninguna instantánea. En un sitio que trabaja con propuestas no se cambia nada: el contenido se comprueba igual y se guarda como propuesta para que una persona la apruebe (también sirve para páginas publicadas), y el resultado es {proposal_id, status: \"pending\", …}."
+msgid "Changes the title, status and/or content tree of a page, post or project. The previous version is saved as a snapshot first, so it can be restored with rollback. A tree replaces the whole content: call get-content first and send the modified tree. Existing non-Divi content (classic editor or Gutenberg) is replaced, not merged: rebuild it in the tree (get-content shows it in legacy_html) and the page is converted to Divi 5. Update replaces the whole content and never keeps non-Divi blocks (core/paragraph, core/group…) or loose HTML: any legacy_html that should stay on the page must be carried into a text module of the tree, or it is lost (it remains recoverable from the snapshot). If PHP warnings from other plugins appeared while checking the page, the result lists them in warnings (the page is saved anyway). A link or other value with a protocol that is not allowed (javascript:, data:, file:… under URL attributes only http, https, mailto, tel, relative paths and anchors) is refused with an error that lists each path; nothing is saved and no snapshot is taken. On a site that works with proposals nothing is changed: the content is checked the same way and stored as a proposal for a person to approve (this also works for published pages), and the result is {proposal_id, status: \"pending\", review_url, …}. Then tell the user the change is waiting for approval and give them review_url, where they approve or reject it."
+msgstr "Cambia el título, el estado y/o el árbol de contenido de una página, entrada o proyecto. La versión anterior se guarda antes como instantánea, así que se puede restaurar con rollback. Un árbol reemplaza todo el contenido: llama antes a get-content y envía el árbol modificado. El contenido existente que no es Divi (editor clásico o Gutenberg) se reemplaza, no se combina: reconstrúyelo en el árbol (get-content lo muestra en legacy_html) y la página se convierte a Divi 5. Update reemplaza todo el contenido y nunca conserva bloques que no sean de Divi (core/paragraph, core/group…) ni HTML suelto: el legacy_html que deba quedarse en la página debe llevarse a un módulo de texto del árbol, o se pierde (sigue recuperable desde la instantánea). Si al comprobar la página aparecieron avisos de PHP de otros plugins, el resultado los lista en warnings (la página se guarda igualmente). Un enlace u otro valor con un protocolo no permitido (javascript:, data:, file:… en atributos de URL solo http, https, mailto, tel, rutas relativas y anclas) se rechaza con un error que lista cada ruta; no se guarda nada ni se toma instantánea. En un sitio que trabaja con propuestas no se cambia nada: el contenido se comprueba igual y se guarda como propuesta para que una persona la apruebe (también sirve para páginas publicadas), y el resultado es {proposal_id, status: \"pending\", review_url, …}. Después dile al usuario que el cambio espera aprobación y dale review_url, donde lo aprueba o lo rechaza."
 
 #: src/Content/Abilities.php:113
 msgid "New title."
@@ -714,8 +714,8 @@ msgid "Delete content"
 msgstr "Eliminar contenido"
 
 #: src/Content/Abilities.php:128
-msgid "Moves a page, post or project to the trash (it is never deleted permanently). A snapshot is saved first and can be restored with rollback. On a site that works with proposals nothing is trashed: a deletion proposal is stored for a person to approve."
-msgstr "Mueve una página, entrada o proyecto a la papelera (nunca se elimina de forma permanente). Antes se guarda una instantánea que se puede restaurar con rollback. En un sitio que trabaja con propuestas no se manda nada a la papelera: se guarda una propuesta de eliminación para que una persona la apruebe."
+msgid "Moves a page, post or project to the trash (it is never deleted permanently). A snapshot is saved first and can be restored with rollback. On a site that works with proposals nothing is trashed: a deletion proposal is stored for a person to approve (the result has proposal_id and review_url). Then tell the user the change is waiting for approval and give them review_url, where they approve or reject it."
+msgstr "Mueve una página, entrada o proyecto a la papelera (nunca se elimina de forma permanente). Antes se guarda una instantánea que se puede restaurar con rollback. En un sitio que trabaja con propuestas no se manda nada a la papelera: se guarda una propuesta de eliminación para que una persona la apruebe (el resultado trae proposal_id y review_url). Después dile al usuario que el cambio espera aprobación y dale review_url, donde lo aprueba o lo rechaza."
 
 #: src/Content/Abilities.php:141
 msgid "Upload media"
@@ -1162,35 +1162,35 @@ msgstr "NexoForge no pudo crear las tablas de la base de datos para el inicio de
 msgid "NexoForge needs the Divi 5 theme (or a child theme of it) to be active."
 msgstr "NexoForge necesita que el tema Divi 5 (o un tema hijo de Divi 5) esté activo."
 
-#: src/Proposals/Abilities.php:29
+#: src/Proposals/Abilities.php:30
 msgid "List proposals"
 msgstr "Listar propuestas"
 
-#: src/Proposals/Abilities.php:30
-msgid "Lists the proposals you made (newest first, up to 50) with their status (pending, approved, rejected or stale: the page changed before it was reviewed), what each one does and the reviewer's comment. Use it to learn whether a proposal was approved and to read why one was rejected, then send a corrected proposal."
-msgstr "Lista las propuestas que hiciste (las más recientes primero, hasta 50) con su estado (pending, approved, rejected o stale: la página cambió antes de revisarla), lo que hace cada una y el comentario de quien la revisó. Usalo para saber si una propuesta fue aprobada y para leer por qué se rechazó una, y luego enviá una propuesta corregida."
+#: src/Proposals/Abilities.php:31
+msgid "Lists the proposals you made (newest first, up to 50) with their status (pending: waiting for a person; applying: an approval started but did not finish, so the change may be partly or fully on the page, and approving it again settles it from what the page shows; approved; rejected; or stale: the page changed before it was reviewed), what each one does, the reviewer's comment and review_url, the link where a person decides it. Use it to learn whether a proposal was approved and to read why one was rejected, then send a corrected proposal."
+msgstr "Lista las propuestas que hiciste (las más recientes primero, hasta 50) con su estado (pending: espera a una persona; applying: una aprobación empezó pero no terminó, así que el cambio puede estar parcial o totalmente en la página, y aprobarla de nuevo la resuelve según lo que muestra la página; approved; rejected; o stale: la página cambió antes de que se revisara), qué hace cada una, el comentario del revisor y review_url, el enlace donde una persona la decide. Úsala para saber si una propuesta fue aprobada y para leer por qué se rechazó una, y luego envía una propuesta corregida."
 
-#: src/Proposals/Abilities.php:35
+#: src/Proposals/Abilities.php:36
 msgid "Only proposals with this status."
 msgstr "Solo las propuestas con este estado."
 
-#: src/Proposals/Abilities.php:36
+#: src/Proposals/Abilities.php:37
 msgid "Only proposals about this page, post or project ID."
 msgstr "Solo las propuestas sobre este ID de página, entrada o proyecto."
 
-#: src/Proposals/Abilities.php:48
+#: src/Proposals/Abilities.php:49
 msgid "Get proposal"
 msgstr "Obtener propuesta"
 
-#: src/Proposals/Abilities.php:49
-msgid "Returns one of your proposals: status, what it does, your reason, the reviewer and their comment, and the content tree you proposed (to correct it and send again). It also returns preview_url, the link where a person previews the proposal rendered with Divi without applying anything (give it to the user so they can review it), and summary, the list of what the proposal changes against the current page: added, removed, changed and moved modules, each with its path and, for a change, the attribute with its before and after."
-msgstr "Devuelve una de tus propuestas: estado, lo que hace, tu motivo, quién la revisó y su comentario, y el árbol de contenido que propusiste (para corregirlo y enviarlo de nuevo). También devuelve preview_url, el enlace donde una persona ve la propuesta renderizada con Divi sin aplicar nada (dáselo al usuario para que la revise), y summary, la lista de lo que la propuesta cambia respecto a la página actual: módulos agregados, eliminados, cambiados y movidos, cada uno con su ruta y, en un cambio, el atributo con su antes y su después."
+#: src/Proposals/Abilities.php:50
+msgid "Returns one of your proposals: status, what it does, your reason, the reviewer and their comment, and the content tree you proposed (to correct it and send again). It also returns review_url (the Proposals screen, where a person approves or rejects it: give it to the user when the proposal is pending, applying or stale) and preview_url, the link where a person previews the proposal rendered with Divi without applying anything (give it to the user so they can review it), and summary, the list of what the proposal changes against the current page: added, removed, changed and moved modules, each with its path and, for a change, the attribute with its before and after."
+msgstr "Devuelve una de tus propuestas: estado, qué hace, tu motivo, el revisor y su comentario, y el árbol de contenido que propusiste (para corregirlo y enviarlo de nuevo). También devuelve review_url (la pantalla de Propuestas, donde una persona la aprueba o la rechaza: dáselo al usuario cuando la propuesta esté pending, applying o stale) y preview_url, el enlace donde una persona previsualiza la propuesta renderizada con Divi sin aplicar nada (dáselo al usuario para que la revise), y summary, la lista de lo que la propuesta cambia respecto a la página actual: módulos añadidos, eliminados, cambiados y movidos, cada uno con su ruta y, en un cambio, el atributo con su antes y su después."
 
-#: src/Proposals/Abilities.php:53
+#: src/Proposals/Abilities.php:54
 msgid "Proposal ID."
 msgstr "ID de la propuesta."
 
-#: src/Proposals/Abilities.php:69
+#: src/Proposals/Abilities.php:70
 msgid "Only the AI user can read proposals."
 msgstr "Solo el usuario de la IA puede leer propuestas."
 
@@ -1401,6 +1401,60 @@ msgstr "izquierdo"
 msgid "global variable %s"
 msgstr "variable global %s"
 
+#. translators: 1: site name, 2: proposal ID.
+#: src/Proposals/Notifier.php:300
+#, php-format
+msgid "[%1$s] Proposal #%2$d is waiting for your approval"
+msgstr "[%1$s] La propuesta #%2$d espera tu aprobación"
+
+#. translators: %d: proposal ID.
+#: src/Proposals/Notifier.php:302
+#, php-format
+msgid "The AI prepared proposal #%d. Nothing has changed on the site: it only changes if you approve it."
+msgstr "La IA preparó la propuesta #%d. No ha cambiado nada en el sitio: solo cambia si la aprobás."
+
+#. translators: 1: site name, 2: number of proposals.
+#: src/Proposals/Notifier.php:305
+#, php-format
+msgid "[%1$s] %2$d proposal is waiting for your approval"
+msgid_plural "[%1$s] %2$d proposals are waiting for your approval"
+msgstr[0] "[%1$s] %2$d propuesta espera tu aprobación"
+msgstr[1] "[%1$s] %2$d propuestas esperan tu aprobación"
+
+#. translators: %d: number of proposals.
+#: src/Proposals/Notifier.php:307
+#, php-format
+msgid "The AI prepared %d proposal. Nothing has changed on the site: it only changes if you approve it."
+msgid_plural "The AI prepared %d proposals. Nothing has changed on the site: they only change if you approve them."
+msgstr[0] "La IA preparó %d propuesta. No ha cambiado nada en el sitio: solo cambia si la aprobás."
+msgstr[1] "La IA preparó %d propuestas. No ha cambiado nada en el sitio: solo cambian si las aprobás."
+
+#. translators: %d: proposal ID.
+#: src/Proposals/Notifier.php:316
+#, php-format
+msgid "Proposal #%d"
+msgstr "Propuesta #%d"
+
+#: src/Proposals/Notifier.php:317
+msgid "Review, approve or reject it:"
+msgstr "Revisala, aprobala o rechazala:"
+
+#: src/Proposals/Notifier.php:321
+msgid "Preview it without applying anything:"
+msgstr "Previsualizala sin aplicar nada:"
+
+#. translators: 1: proposal ID, 2: what the proposal does (text that may contain titles written by the AI, not by this site).
+#: src/Proposals/Notifier.php:331
+#, php-format
+msgid "#%1$d — The AI proposed: \"%2$s\""
+msgstr "#%1$d — La IA propuso: \"%2$s\""
+
+#. translators: 1: proposal ID, 2: the reason the AI gave (text written by the AI, not by this site).
+#: src/Proposals/Notifier.php:335
+#, php-format
+msgid "#%1$d — The AI wrote: \"%2$s\""
+msgstr "#%1$d — La IA escribió: \"%2$s\""
+
 #: src/Proposals/Preview.php:160
 msgid "Confirm to create the preview."
 msgstr "Confirmá para crear la vista previa."
@@ -1475,86 +1529,86 @@ msgstr "No tenés permiso para ver la vista previa de esta propuesta."
 msgid "There is nothing to preview for this proposal anymore."
 msgstr "Ya no hay nada que previsualizar para esta propuesta."
 
-#: src/Proposals/Proposals.php:76
+#: src/Proposals/Proposals.php:78
 msgid "NexoForge proposals"
 msgstr "Propuestas de NexoForge"
 
-#: src/Proposals/Proposals.php:116
+#: src/Proposals/Proposals.php:118
 msgid "Unknown proposal operation."
 msgstr "Operación de propuesta desconocida."
 
-#: src/Proposals/Proposals.php:119
+#: src/Proposals/Proposals.php:121
 msgid "This proposal needs an existing target page."
 msgstr "Esta propuesta necesita una página de destino existente."
 
-#: src/Proposals/Proposals.php:122
+#: src/Proposals/Proposals.php:124
 msgid "Unknown status for the proposal."
 msgstr "Estado desconocido para la propuesta."
 
-#: src/Proposals/Proposals.php:125
+#: src/Proposals/Proposals.php:127
 msgid "A proposal to create content needs a type, a title, a status and prepared content."
 msgstr "Una propuesta para crear contenido necesita un tipo, un título, un estado y contenido preparado."
 
-#: src/Proposals/Proposals.php:128
+#: src/Proposals/Proposals.php:130
 msgid "An update proposal needs a title, a status or content."
 msgstr "Una propuesta de actualización necesita un título, un estado o contenido."
 
-#: src/Proposals/Proposals.php:131
+#: src/Proposals/Proposals.php:133
 msgid "A rollback proposal needs the snapshot to restore."
 msgstr "Una propuesta de restauración necesita la instantánea que se va a restaurar."
 
-#: src/Proposals/Proposals.php:237
+#: src/Proposals/Proposals.php:240
 msgid "Unknown proposal status."
 msgstr "Estado de propuesta desconocido."
 
-#: src/Proposals/Proposals.php:276
+#: src/Proposals/Proposals.php:279
 msgid "The proposal could not be updated in the database. Check the page, then try again or reject the proposal."
 msgstr "No se pudo actualizar la propuesta en la base de datos. Revisá la página y volvé a intentarlo o rechazá la propuesta."
 
 #. translators: %d: proposal ID.
-#: src/Proposals/Proposals.php:345
+#: src/Proposals/Proposals.php:349
 #, php-format
-msgid "Saved as proposal #%1$d. Nothing was changed on the site: a person must review and approve it first. Tell the user that proposal #%1$d is waiting for approval; list-proposals shows its status and any comment from the reviewer."
-msgstr "Guardado como propuesta n.º %1$d. No se cambió nada en el sitio: una persona debe revisarla y aprobarla primero. Decile al usuario que la propuesta n.º %1$d espera aprobación; list-proposals muestra su estado y cualquier comentario de quien la revise."
+msgid "Saved as proposal #%1$d. Nothing was changed on the site: a person must review and approve it first. Tell the user that proposal #%1$d is waiting for approval and give them review_url, where they approve or reject it (preview_url shows it rendered); list-proposals shows its status and any comment from the reviewer."
+msgstr "Guardado como propuesta #%1$d. No se cambió nada en el sitio: una persona debe revisarla y aprobarla primero. Dile al usuario que la propuesta #%1$d espera aprobación y dale review_url, donde la aprueba o la rechaza (preview_url la muestra renderizada); list-proposals muestra su estado y cualquier comentario del revisor."
 
 #. translators: 1: content type, 2: title, 3: status.
-#: src/Proposals/Proposals.php:364
+#: src/Proposals/Proposals.php:368
 #, php-format
 msgid "Create %1$s \"%2$s\" (%3$s)."
 msgstr "Crear %1$s \"%2$s\" (%3$s)."
 
 #. translators: 1: content type, 2: ID.
-#: src/Proposals/Proposals.php:367
+#: src/Proposals/Proposals.php:371
 #, php-format
 msgid "Move %1$s #%2$d to the trash."
-msgstr "Mover %1$s n.º %2$d a la papelera."
+msgstr "Mover %1$s #%2$d a la papelera."
 
 #. translators: 1: content type, 2: ID, 3: snapshot ID.
-#: src/Proposals/Proposals.php:370
+#: src/Proposals/Proposals.php:374
 #, php-format
 msgid "Restore %1$s #%2$d from snapshot #%3$d."
-msgstr "Restaurar %1$s n.º %2$d desde la instantánea n.º %3$d."
+msgstr "Restaurar %1$s #%2$d desde la instantánea #%3$d."
 
-#: src/Proposals/Proposals.php:374
+#: src/Proposals/Proposals.php:378
 msgid "content"
 msgstr "contenido"
 
-#: src/Proposals/Proposals.php:377
+#: src/Proposals/Proposals.php:381
 msgid "title"
 msgstr "título"
 
-#: src/Proposals/Proposals.php:380
+#: src/Proposals/Proposals.php:384
 msgid "status"
 msgstr "estado"
 
 #. translators: 1: content type, 2: ID, 3: list of what changes (content, title, status).
-#: src/Proposals/Proposals.php:383
+#: src/Proposals/Proposals.php:387
 #, php-format
 msgid "Update %1$s #%2$d: %3$s."
-msgstr "Actualizar %1$s n.º %2$d: %3$s."
+msgstr "Actualizar %1$s #%2$d: %3$s."
 
 #. translators: %d: proposal ID.
-#: src/Proposals/Proposals.php:398
+#: src/Proposals/Proposals.php:402
 #, php-format
 msgid "No proposal found with ID %d."
 msgstr "No se encontró ninguna propuesta con el ID %d."
@@ -1656,8 +1710,8 @@ msgid "Roll back to a snapshot"
 msgstr "Restaurar una instantánea"
 
 #: src/Snapshots/Abilities.php:42
-msgid "Restores the title, content, status and Divi settings of a page, post or project from a snapshot. The current state is snapshotted first, so a rollback can be undone. On a site that works with proposals nothing is restored: a rollback proposal is stored for a person to approve."
-msgstr "Restaura el título, el contenido, el estado y los ajustes de Divi de una página, entrada o proyecto desde una instantánea. Antes se guarda una instantánea del estado actual, así que una restauración se puede deshacer. En un sitio que trabaja con propuestas no se restaura nada: se guarda una propuesta de restauración para que una persona la apruebe."
+msgid "Restores the title, content, status and Divi settings of a page, post or project from a snapshot. The current state is snapshotted first, so a rollback can be undone. On a site that works with proposals nothing is restored: a rollback proposal is stored for a person to approve (the result has proposal_id and review_url). Then tell the user the change is waiting for approval and give them review_url, where they approve or reject it."
+msgstr "Restaura el título, el contenido, el estado y los ajustes de Divi de una página, entrada o proyecto a partir de una instantánea. El estado actual se guarda antes como instantánea, así que un rollback se puede deshacer. En un sitio que trabaja con propuestas no se restaura nada: se guarda una propuesta de rollback para que una persona la apruebe (el resultado trae proposal_id y review_url). Después dile al usuario que el cambio espera aprobación y dale review_url, donde lo aprueba o lo rechaza."
 
 #: src/Snapshots/Abilities.php:47
 msgid "Snapshot ID from list-snapshots."

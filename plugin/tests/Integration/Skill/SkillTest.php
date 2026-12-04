@@ -76,6 +76,17 @@ final class SkillTest extends WP_UnitTestCase {
 		}
 	}
 
+	public function test_the_workflow_explains_how_to_tell_the_user_about_a_proposal(): void {
+		$content = (string) $this->tool_ok( 'nexoforge-get-skill', array( 'topic' => 'workflow' ) )['content'];
+		$section = substr( $content, (int) strpos( $content, '## Proposal mode' ) );
+		$this->assertStringContainsString( '`review_url`', $section, 'the link the AI gives in the chat' );
+		$this->assertStringContainsString( 'waiting for', $section );
+		$this->assertStringContainsString( '`applying`', $section );
+		$this->assertStringContainsString( 'what the page shows', $section, 'approving again settles an applying proposal from the page' );
+		$this->assertStringContainsString( 'rejects it', $section, 'otherwise a person checks the page and rejects it' );
+		$this->assertStringContainsString( '`stale`', $section );
+	}
+
 	public function test_unknown_topic_is_a_tool_error_listing_the_topics(): void {
 		$error = $this->tool_failure( 'nexoforge-get-skill', array( 'topic' => 'nope' ) );
 

@@ -77,8 +77,12 @@ final class ProposalModeToolsTest extends WP_UnitTestCase {
 
 		$result = $this->tool_ok( 'nexoforge-create-content', array( 'type' => 'page', 'title' => 'Landing', 'status' => 'draft', 'tree' => self::tree(), 'reason' => 'Asked by the client' ) );
 
-		$this->assertSame( array( 'proposal_id', 'status', 'target', 'operation', 'type', 'summary', 'preview_url', 'message' ), array_keys( $result ) );
+		$this->assertSame( array( 'proposal_id', 'status', 'target', 'operation', 'type', 'summary', 'preview_url', 'review_url', 'message' ), array_keys( $result ) );
 		$this->assertSame( \NexoForge\Proposals\Preview::open_url( $result['proposal_id'] ), $result['preview_url'] );
+		$this->assertSame( \NexoForge\Admin\ProposalsScreen::review_url( $result['proposal_id'] ), $result['review_url'] );
+		$this->assertStringContainsString( 'page=nexoforge-proposals', $result['review_url'] );
+		$this->assertStringEndsWith( '#nexoforge-proposal-' . $result['proposal_id'], $result['review_url'] );
+		$this->assertStringContainsString( 'review_url', $result['message'], 'the message tells the AI to give the link' );
 		$this->assertSame( 'pending', $result['status'] );
 		$this->assertSame( 'create', $result['operation'] );
 		$this->assertSame( 0, $result['target'] );
@@ -393,7 +397,25 @@ final class ProposalModeToolsTest extends WP_UnitTestCase {
 
 		foreach ( array( $update, $delete ) as $result ) {
 			$this->assertSame( admin_url( 'admin-post.php' ) . '?action=nexoforge_preview&proposal=' . $result['proposal_id'], $result['preview_url'] );
+			$this->assertSame( \NexoForge\Admin\ProposalsScreen::review_url( $result['proposal_id'] ), $result['review_url'] );
 		}
+	}
+
+	/** @group divi */
+	public function test_a_rollback_receipt_and_the_read_tools_carry_the_review_link_of_the_tab_the_proposal_is_in(): void {
+		$page     = $this->human_page();
+		$id       = $this->tool_ok( 'nexoforge-update-content', array( 'id' => $page->ID, 'tree' => self::tree( '<p>AI</p>' ) ) )['proposal_id'];
+		$snapshot = ( new Snapshots() )->take( $page->ID, 'update' );
+		$this->assertIsInt( $snapshot );
+		$rollback = $this->tool_ok( 'nexoforge-rollback', array( 'snapshot_id' => $snapshot ) );
+		$this->assertSame( \NexoForge\Admin\ProposalsScreen::review_url( $rollback['proposal_id'] ), $rollback['review_url'] );
+
+		$this->assertSame( \NexoForge\Admin\ProposalsScreen::review_url( $id ), $this->tool_ok( 'nexoforge-get-proposal', array( 'id' => $id ) )['review_url'] );
+		$listed = array_column( $this->tool_ok( 'nexoforge-list-proposals' )['proposals'], 'review_url', 'proposal_id' );
+		$this->assertSame( \NexoForge\Admin\ProposalsScreen::review_url( $id ), $listed[ $id ] );
+
+		( new Proposals() )->set_status( $id, 'rejected' );
+		$this->assertStringContainsString( 'status=decided', $this->tool_ok( 'nexoforge-get-proposal', array( 'id' => $id ) )['review_url'] );
 	}
 
 	/** @group divi */

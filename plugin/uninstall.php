@@ -27,4 +27,9 @@ if ( is_readable( $nexoforge_autoload ) ) {
 	wp_clear_scheduled_hook( 'nexoforge_oauth_purge' );
 }
 
+// Approver-mail queue (Proposals\Notifier): its two options and the cron event, with or without the autoloader.
+delete_option( 'nexoforge_proposal_mail_queue' );
+delete_option( 'nexoforge_proposal_mail_sent' );
+wp_clear_scheduled_hook( 'nexoforge_send_proposal_mail' );
+
 unset( $nexoforge_autoload );
