@@ -17,7 +17,7 @@ Branch: feat/content-audit (from main 6878175). Origin: odd/tasks/nexoforge-mvp.
 
 ## Tasks
 
-- T1 — S1.1, S2 — worker — Audit engine and `nexoforge/audit-content` ability (read-only; target page or proposal; same read rights as get-content/get-proposal). Findings model: id, severity, check, module path, message, fix hint. Layer 1 checks on the content tree. Risk: item 2 (new tool's permission check) — pending
+- T1 — S1.1, S2 — worker — Audit engine and `nexoforge/audit-content` ability (read-only; target page or proposal; same read rights as get-content/get-proposal). Findings model: id, severity, check, module path, message, fix hint. Layer 1 checks on the content tree. Risk: item 2 (new tool's permission check) — in progress
 - T2 — S1.2, S3 — worker — Layer 2 page-SEO checks; read-only adapters for Yoast, Rank Math and SEOPress meta (spike their storage first). Risk: none expected (read-only) — pending
 - T3 — S1.3 — worker — Performance hints (image weight and dimensions from attachment metadata; section/module counts). Risk: none expected — pending
 - T4 — S2 — inline/worker — Tool description, skill workflow (audit → explain → propose fixes), README, translations (9 locales). — pending
@@ -26,3 +26,4 @@ Branch: feat/content-audit (from main 6878175). Origin: odd/tasks/nexoforge-mvp.
 ## Log
 
 - L1 (2026-12-04) — User verbatim: "Sigamos con la fase 2b, quiero publicar un release cuando ya tengamos un mvp mas concreto". Exploration map (read-only): the content tree already exposes heading levels, text, image alt, button text/URL (plugin/skill/modules.md:13-68); the plugin produces no final HTML today (Content/TrialRender.php:177 discards it); no SEO-plugin integration exists; proposal mode (2a) lets fixes go through approval; no DOMDocument use in the plugin; outbound requests only via SSRF-safe wrappers (OAuth/Cimd.php:315, Content/MediaUploader.php). Decisions: S1–S4 verbatim.
+- L2 (2026-12-04) — User verbatim: "Arranca con T1". PR shape as proposed: PR A = T1, PR B = T2+T3, PR C = T4 + E2E.
