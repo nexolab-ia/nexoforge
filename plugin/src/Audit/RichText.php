@@ -52,6 +52,10 @@ final class RichText {
 			}
 			$out['links'][] = array( 'href' => $a->getAttribute( 'href' ), 'text' => $text );
 		}
+		// Block boundaries separate words ("<p>One</p><p>Two</p>" is two words, not "OneTwo").
+		foreach ( iterator_to_array( $xpath->query( '//p|//div|//br|//li|//ul|//ol|//h1|//h2|//h3|//h4|//h5|//h6|//blockquote|//pre|//tr|//td|//th|//table|//section|//article|//figure|//figcaption' ) ?: array() ) as $block ) {
+			$block->parentNode->insertBefore( $doc->createTextNode( ' ' ), $block->nextSibling );
+		}
 		$body = $doc->getElementsByTagName( 'body' )->item( 0 );
 		$text = $body ? Text::squash( $body->textContent ) : '';
 		// Whitespace-separated words: right for space-delimited languages (the target locales, Spanish and English).
