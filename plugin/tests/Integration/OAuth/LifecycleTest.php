@@ -49,8 +49,9 @@ final class LifecycleTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'NexoForge', $notice );
 		$this->assertSame( '', $this->notice_for( 'editor' ), 'only manage_options users see it' );
 
-		// The next load retries and, with the table visible again, stores the version.
+		// The first load after the back-off window retries and, with the table visible again, stores the version.
 		remove_all_filters( 'query', 99 );
+		delete_transient( Schema::FAILED_TRANSIENT );
 		Schema::maybe_upgrade();
 		$this->assertSame( Schema::VERSION, get_option( Schema::VERSION_OPTION ) );
 		$this->assertSame( '', $this->notice_for( 'administrator' ), 'notice gone after a good install' );
@@ -72,6 +73,7 @@ final class LifecycleTest extends WP_UnitTestCase {
 			$this->assertFalse( get_option( Schema::VERSION_OPTION ), $column . ': version not stored' );
 			$this->assertStringContainsString( 'notice-error', $this->notice_for( 'administrator' ), $column );
 			remove_all_filters( 'query', 99 );
+			delete_transient( Schema::FAILED_TRANSIENT );
 			Schema::maybe_upgrade();
 			$this->assertSame( Schema::VERSION, get_option( Schema::VERSION_OPTION ), $column . ': retried and stored' );
 		}
@@ -81,6 +83,135 @@ final class LifecycleTest extends WP_UnitTestCase {
 		delete_option( Schema::VERSION_OPTION );
 		Schema::install();
 		$this->assertSame( Schema::VERSION, get_option( Schema::VERSION_OPTION ) );
+	}
+
+	/** Counts the queries dbDelta issues for the OAuth tables (it DESCRIBEs each table it processes). */
+	private function count_dbdelta_runs(): \Closure {
+		$runs = 0;
+		add_filter( 'query', static function ( $sql ) use ( &$runs ) {
+			if ( 0 === stripos( ltrim( (string) $sql ), 'DESCRIBE' ) && str_contains( (string) $sql, 'nexoforge_oauth_clients' ) ) {
+				++$runs;
+			}
+			return $sql;
+		}, 98 );
+		return static function () use ( &$runs ): int {
+			return $runs;
+		};
+	}
+
+	public function test_a_broken_install_does_not_rerun_dbdelta_on_every_load_but_keeps_warning(): void {
+		delete_option( Schema::VERSION_OPTION );
+		$this->hide_tokens_table();
+		$runs = $this->count_dbdelta_runs();
+
+		Schema::maybe_upgrade();
+		$this->assertSame( 1, $runs(), 'the first load tries' );
+
+		for ( $i = 0; $i < 5; $i++ ) {
+			Schema::maybe_upgrade();
+		}
+		$this->assertSame( 1, $runs(), 'later loads inside the back-off window do not re-run dbDelta' );
+		$this->assertFalse( get_option( Schema::VERSION_OPTION ), 'version still not stored' );
+		$this->assertStringContainsString( 'notice-error', $this->notice_for( 'administrator' ), 'the warning stays visible during the back-off' );
+		$this->assertStringNotContainsString( 'notice-error', $this->notice_for( 'editor' ) );
+
+		// A request after the back-off expired tries again and, with the table visible, stores the version.
+		remove_all_filters( 'query', 99 );
+		delete_transient( Schema::FAILED_TRANSIENT );
+		Schema::maybe_upgrade();
+		$this->assertSame( 2, $runs(), 'the retry after the window runs dbDelta once more' );
+		$this->assertSame( Schema::VERSION, get_option( Schema::VERSION_OPTION ) );
+		$this->assertStringNotContainsString( 'notice-error', $this->notice_for( 'administrator' ), 'notice gone after a good install' );
+	}
+
+	public function test_activation_retries_a_broken_install_even_inside_the_back_off_window(): void {
+		delete_option( Schema::VERSION_OPTION );
+		$this->hide_tokens_table();
+		Schema::maybe_upgrade();
+		remove_all_filters( 'query', 99 );
+
+		Schema::activate();
+
+		$this->assertSame( Schema::VERSION, get_option( Schema::VERSION_OPTION ) );
+		$this->assertStringNotContainsString( 'notice-error', $this->notice_for( 'administrator' ) );
+		Schema::maybe_upgrade(); // back-off marker cleared: nothing left to skip, version matches.
+		$this->assertSame( Schema::VERSION, get_option( Schema::VERSION_OPTION ) );
+	}
+
+	/** @return array{columns: array<string,array>, indexes: array<string,array>} Layout without column order (dbDelta appends new columns at the end). */
+	private function layout( string $table ): array {
+		global $wpdb;
+		$columns = array();
+		foreach ( $wpdb->get_results( "SHOW COLUMNS FROM {$table}", ARRAY_A ) as $c ) { // phpcs:ignore
+			$columns[ $c['Field'] ] = array( strtolower( $c['Type'] ), $c['Null'], $c['Default'], $c['Key'], $c['Extra'] );
+		}
+		ksort( $columns );
+		$indexes = array();
+		foreach ( $wpdb->get_results( "SHOW INDEX FROM {$table}", ARRAY_A ) as $i ) { // phpcs:ignore
+			$indexes[ $i['Key_name'] ]['unique']                    = '0' === (string) $i['Non_unique'];
+			$indexes[ $i['Key_name'] ]['cols'][ (int) $i['Seq_in_index'] ] = $i['Column_name'];
+		}
+		ksort( $indexes );
+		return array( 'columns' => $columns, 'indexes' => $indexes );
+	}
+
+	private function schema_1_or_2_tables( bool $schema_1 ): void {
+		global $wpdb;
+		$charset = $wpdb->get_charset_collate();
+		$default = $schema_1 ? " DEFAULT 'test'" : '';
+		$used_at = $schema_1 ? '' : 'used_at bigint(20) unsigned DEFAULT NULL,';
+		$wpdb->query( 'CREATE TABLE ' . Schema::clients_table() . " (
+			client_id varchar(190) NOT NULL, name varchar(255) NOT NULL, redirect_uris longtext NOT NULL,
+			source varchar(20) NOT NULL{$default}, created_at bigint(20) unsigned NOT NULL,
+			last_used bigint(20) unsigned DEFAULT NULL, PRIMARY KEY  (client_id)
+		) {$charset}" ); // phpcs:ignore
+		$wpdb->query( 'CREATE TABLE ' . Schema::tokens_table() . " (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT, token_hash char(64) NOT NULL, type varchar(10) NOT NULL,
+			client_id varchar(190) NOT NULL, family_id char(32) NOT NULL, resource varchar(2000) NOT NULL DEFAULT '',
+			scope varchar(255) NOT NULL DEFAULT '', redirect_uri varchar(2000) NOT NULL DEFAULT '',
+			code_challenge varchar(128) NOT NULL DEFAULT '', user_id bigint(20) unsigned NOT NULL,
+			expires_at bigint(20) unsigned NOT NULL, revoked tinyint(1) NOT NULL DEFAULT 0, used tinyint(1) NOT NULL DEFAULT 0,
+			{$used_at} created_at bigint(20) unsigned NOT NULL, PRIMARY KEY  (id), UNIQUE KEY token_hash (token_hash),
+			KEY family_id (family_id), KEY expires_at (expires_at)
+		) {$charset}" ); // phpcs:ignore
+	}
+
+	/** @return array<string,array<int,array>> */
+	public static function upgrade_sources(): array {
+		return array( 'schema 1' => array( true ), 'schema 2' => array( false ) );
+	}
+
+	/** @dataProvider upgrade_sources */
+	public function test_an_old_schema_upgrades_to_the_layout_of_a_fresh_install_and_keeps_its_rows( bool $schema_1 ): void {
+		global $wpdb;
+		$this->with_real_tables( function () use ( $schema_1, $wpdb ): void {
+			// The reference: a fresh install at the current version.
+			Schema::drop();
+			Schema::install();
+			$fresh = array( 'clients' => $this->layout( Schema::clients_table() ), 'tokens' => $this->layout( Schema::tokens_table() ) );
+
+			// The old layout, with rows that must survive.
+			Schema::drop();
+			$this->schema_1_or_2_tables( $schema_1 );
+			$wpdb->insert( Schema::clients_table(), array( 'client_id' => 'old-client', 'name' => 'Old', 'redirect_uris' => '["https://a.test/cb"]', 'source' => 'dcr', 'created_at' => 100 ) );
+			$wpdb->insert( Schema::tokens_table(), array( 'token_hash' => str_repeat( 'a', 64 ), 'type' => 'refresh', 'client_id' => 'old-client', 'family_id' => str_repeat( 'f', 32 ), 'user_id' => 7, 'expires_at' => 4102444800, 'created_at' => 100 ) );
+			$this->assertNotSame( $fresh['clients'], $this->layout( Schema::clients_table() ), 'the fixture really is an old layout' );
+			$this->assertFalse( get_option( Schema::VERSION_OPTION ) );
+
+			Schema::maybe_upgrade();
+
+			$this->assertSame( Schema::VERSION, get_option( Schema::VERSION_OPTION ) );
+			$this->assertSame( $fresh['clients'], $this->layout( Schema::clients_table() ), 'clients: same columns and indexes as a fresh install' );
+			$this->assertSame( $fresh['tokens'], $this->layout( Schema::tokens_table() ), 'tokens: same columns and indexes as a fresh install' );
+			$client = $wpdb->get_row( 'SELECT * FROM ' . Schema::clients_table() . " WHERE client_id = 'old-client'", ARRAY_A ); // phpcs:ignore
+			$this->assertSame( 'Old', $client['name'] );
+			$this->assertSame( 'dcr', $client['source'] );
+			$this->assertSame( 'authorization_code refresh_token', $client['grant_types'], 'existing clients get the default grants' );
+			$token = $wpdb->get_row( 'SELECT * FROM ' . Schema::tokens_table() . ' WHERE token_hash = \'' . str_repeat( 'a', 64 ) . "'", ARRAY_A ); // phpcs:ignore
+			$this->assertSame( '7', $token['user_id'] );
+			$this->assertSame( '0', $token['grace_used'] );
+			$this->assertNull( $token['used_at'] );
+		} );
 	}
 
 	/** Runs `$body` against the real tables, then rebuilds them. */
