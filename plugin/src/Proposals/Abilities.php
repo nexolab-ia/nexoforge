@@ -46,7 +46,7 @@ final class Abilities {
 			'nexoforge/get-proposal',
 			array(
 				'label'               => __( 'Get proposal', 'nexoforge' ),
-				'description'         => __( 'Returns one of your proposals: status, what it does, your reason, the reviewer and their comment, and the content tree you proposed (to correct it and send again).', 'nexoforge' ),
+				'description'         => __( 'Returns one of your proposals: status, what it does, your reason, the reviewer and their comment, and the content tree you proposed (to correct it and send again). It also returns preview_url, the link where a person previews the proposal rendered with Divi without applying anything (give it to the user so they can review it), and summary, the list of what the proposal changes against the current page: added, removed, changed and moved modules, each with its path and, for a change, the attribute with its before and after.', 'nexoforge' ),
 				'category'            => Server::CATEGORY,
 				'input_schema'        => array(
 					'type'                 => 'object',
@@ -114,6 +114,8 @@ final class Abilities {
 		if ( str_contains( $post->post_content, Posts::DIVI5_MARKER ) ) {
 			$result['tree'] = TreeSerializer::to_tree( $post->post_content, ( new Gateway() )->version() );
 		}
+		$result['preview_url'] = Preview::open_url( $post->ID );
+		$result['summary']     = Diff::for_proposal( $post );
 		return $result;
 	}
 

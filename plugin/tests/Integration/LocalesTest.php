@@ -144,6 +144,24 @@ final class LocalesTest extends WP_UnitTestCase {
 		$this->assertSame( 'No se encontró ninguna propuesta con el ID %d.', $strings[2] );
 	}
 
+	/** @dataProvider all_locales */
+	public function test_the_change_summary_is_translated( string $locale ): void {
+		$text = $this->in_locale(
+			$locale,
+			static function (): string {
+				$entries = array(
+					array( 'kind' => 'changed', 'path' => 'Section 1 › Text 1', 'parent' => 'Section 1', 'position' => 1, 'changes' => array( array( 'attribute' => __( 'background color', 'nexoforge' ), 'before' => '#eee', 'after' => '#f00' ) ) ),
+					array( 'kind' => 'added', 'label' => 'Button', 'parent' => '', 'position' => 2 ),
+				);
+				return \NexoForge\Proposals\Diff::render( $entries ) . "\n" . \NexoForge\Proposals\Diff::render( array() );
+			}
+		);
+
+		$this->assertStringContainsString( 'Cambiado: Section 1 › Text 1 — color de fondo cambió de “#eee” a “#f00”', $text );
+		$this->assertMatchesRegularExpression( '/(Añadido|Agregado): Button en la raíz de la página \(posición 2\)/u', $text );
+		$this->assertStringContainsString( 'Sin cambios.', $text );
+	}
+
 	public function test_es_es_is_unchanged_and_keeps_tu_and_spain_wording(): void {
 		$denied = $this->in_locale( 'es_ES', static fn() => __( self::MSGID_DENIED, 'nexoforge' ) ); // phpcs:ignore WordPress.WP.I18n
 		$this->assertSame( 'No tienes permiso para editar este contenido.', $denied );

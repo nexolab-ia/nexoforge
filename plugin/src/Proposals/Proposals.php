@@ -56,6 +56,7 @@ final class Proposals {
 	public function register(): void {
 		add_action( 'init', array( $this, 'register_post_type' ) );
 		( new Abilities() )->register();
+		( new Preview() )->register();
 	}
 
 	public function register_post_type(): void {
@@ -276,6 +277,7 @@ final class Proposals {
 			'operation'   => $data['operation'],
 			'type'        => $data['type'],
 			'summary'     => $this->summary( $data ),
+			'preview_url' => Preview::open_url( $id ),
 			'message'     => sprintf(
 				/* translators: %d: proposal ID. */
 				__( 'Saved as proposal #%1$d. Nothing was changed on the site: a person must review and approve it first. Tell the user that proposal #%1$d is waiting for approval; list-proposals shows its status and any comment from the reviewer.', 'nexoforge' ),
@@ -338,11 +340,15 @@ final class Proposals {
 
 	/**
 	 * Runs a callback with the kses content filters off (they are on for users without unfiltered_html),
-	 * so the stored markup is byte-exact. The AI cannot write proposals itself, only through the pipeline.
+	 * so the stored markup is byte-exact. Safe because the markup is already sanitised pipeline output:
+	 * ContentPipeline::prepare() validates the tree, refuses unsafe URLs and runs wp_kses_post() over every
+	 * HTML attribute value as for a user without unfiltered_html (block attributes are JSON-escaped, so
+	 * post_content kses would not see them anyway and would only alter the bytes the reviewer approves).
+	 * The AI cannot write proposals itself, only through the pipeline; callers pass nothing else.
 	 *
 	 * @return mixed
 	 */
-	private static function without_kses( callable $callback ) {
+	public static function without_kses( callable $callback ) {
 		$had = false !== has_filter( 'content_save_pre', 'wp_filter_post_kses' );
 		if ( $had ) {
 			kses_remove_filters();
