@@ -13,7 +13,7 @@ Branch: chore/post-proposals-cleanup (from main 37a6fc6). Origin: L1.
 ## Tasks
 
 - T1 — S1 — inline — Proposals log L30, MVP backlog B16 phase 2a done, remote merged branches deleted. — done
-- T2 — S2 — inline — uninstall.php removes `nexoforge_lock_*` options; test. Risk: item 1 (deletes stored data on uninstall) — done (d3b673c)
+- T2 — S2 — inline — uninstall.php removes `nexoforge_lock_*` options; test. Risk: none (lock rows are ephemeral, not user data; look-alike names pinned) — done (d3b673c)
 - T3 — S3 — inline — actions/checkout to a Node 24 major in .github/workflows/ci.yml. Risk: item 5 (CI) — done (ee7d9ab; CI run on the PR proves it)
 - T4 — S4 — worker — Stop re-running dbDelta on every request for a broken install (bounded retry + admin notice kept) and add an automated 1→2→3 schema upgrade test. Risk: item 1 (schema) — pending
 
