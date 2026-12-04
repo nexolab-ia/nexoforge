@@ -64,6 +64,10 @@ final class Notifier {
 	public const MAX_QUEUE      = 100;
 	public const MAX_PER_RUN    = 50;
 	public const THROTTLE       = HOUR_IN_SECONDS;
+	/** Seconds an event may be overdue before an admin request sends it instead of WP-Cron. */
+	public const CATCH_UP_AFTER = 5 * MINUTE_IN_SECONDS;
+	/** Lock key (see Lock) held by every run, so the cron event and the admin fallback never run together. */
+	public const LOCK = 'mail';
 
 	/** Candidates read per role, before the rights check. */
 	private const SCAN = 100;
@@ -75,6 +79,35 @@ final class Notifier {
 		// Arguments are ignored: plain do_action() passes '' (a "run now" tool), WP-Cron passes none.
 		add_action( self::HOOK, fn() => $this->process(), 10, 0 );
 		add_action( 'deactivate_plugin', array( self::class, 'on_deactivate_plugin' ) );
+		add_action( 'shutdown', array( self::class, 'on_shutdown' ) );
+	}
+
+	/** End of every request: the fallback for sites where WP-Cron does not run (see catch_up()). Never throws. */
+	public static function on_shutdown(): void {
+		try {
+			( new self() )->catch_up();
+		} catch ( Throwable $e ) {
+			unset( $e ); // a mail problem must never break the end of an admin request
+		}
+	}
+
+	/**
+	 * Sends what waits when the event is more than CATCH_UP_AFTER overdue and this is an admin request by someone
+	 * who may edit posts: WP-Cron only runs on requests that execute WordPress, and cached visits do not.
+	 *
+	 * @param int|null $now For tests; defaults to the current time.
+	 * @return int Mails sent.
+	 */
+	public function catch_up( ?int $now = null ): int {
+		$now = is_int( $now ) ? $now : time();
+		if ( wp_doing_cron() || ! is_admin() || ! current_user_can( 'edit_posts' ) ) {
+			return 0;
+		}
+		$next = wp_next_scheduled( self::HOOK );
+		if ( false === $next || $now - $next <= self::CATCH_UP_AFTER ) {
+			return 0;
+		}
+		return $this->process( $now );
 	}
 
 	/** @param string $plugin Basename of the plugin being deactivated. */
@@ -97,13 +130,25 @@ final class Notifier {
 	}
 
 	/**
-	 * Cron event: mails what is waiting and allowed.
+	 * Cron event (and the admin fallback): mails what is waiting and allowed. Sends nothing while another run holds
+	 * the lock.
 	 *
 	 * @param int|null $now For tests; defaults to the current time.
 	 * @return int Mails sent.
 	 */
 	public function process( ?int $now = null ): int {
-		$now      = is_int( $now ) ? $now : time();
+		$token = Lock::acquire( self::LOCK );
+		if ( null === $token ) {
+			return 0; // another run is sending; it settles the queue and schedules what is left
+		}
+		try {
+			return $this->run( is_int( $now ) ? $now : time() );
+		} finally {
+			Lock::release( self::LOCK, $token );
+		}
+	}
+
+	private function run( int $now ): int {
 		$snapshot = $this->queue_state();
 		$sent     = $this->fresh_sent( $now );
 		$repo     = new Proposals();

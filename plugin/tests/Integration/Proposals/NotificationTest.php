@@ -6,6 +6,7 @@ use NexoForge\Access\AiUser;
 use NexoForge\Access\WriteMode;
 use NexoForge\Admin\ProposalsScreen;
 use NexoForge\Content\PreparedContent;
+use NexoForge\Proposals\Lock;
 use NexoForge\Proposals\Notifier;
 use NexoForge\Proposals\Proposals;
 use WP_UnitTestCase;
@@ -558,5 +559,86 @@ final class NotificationTest extends WP_UnitTestCase {
 		$this->assertCount( 1, tests_retrieve_phpmailer_instance()->mock_sent );
 		do_action_ref_array( Notifier::HOOK, array() ); // what WP-Cron does
 		$this->assertCount( 1, tests_retrieve_phpmailer_instance()->mock_sent, 'already sent, and throttled' );
+	}
+
+	/** Queues one mail for one administrator and returns them, logged in on an admin screen. */
+	private function overdue_mail_in_admin( string $role = 'administrator' ): \WP_User {
+		$approver = $this->user( 'administrator' );
+		$this->only( $approver );
+		$this->queue_update( $this->page(), 'Because.' );
+		$viewer = 'administrator' === $role ? $approver : $this->user( $role );
+		wp_set_current_user( $viewer->ID );
+		set_current_screen( 'dashboard' );
+		return $viewer;
+	}
+
+	private function leave_admin(): void {
+		unset( $GLOBALS['current_screen'] );
+	}
+
+	public function test_an_overdue_mail_is_sent_when_an_approver_loads_the_admin(): void {
+		$this->overdue_mail_in_admin();
+		$now = time() + Notifier::CATCH_UP_AFTER + 1;
+
+		$this->assertSame( 1, ( new Notifier() )->catch_up( $now ) );
+		$this->leave_admin();
+
+		$this->assertCount( 1, tests_retrieve_phpmailer_instance()->mock_sent );
+		$this->assertSame( array(), (array) get_option( Notifier::QUEUE_OPTION, array() ), 'the queue is settled' );
+	}
+
+	public function test_a_mail_that_is_not_overdue_yet_is_left_to_the_cron(): void {
+		$this->overdue_mail_in_admin();
+		$now = time() + Notifier::CATCH_UP_AFTER - 60;
+
+		$this->assertSame( 0, ( new Notifier() )->catch_up( $now ) );
+		$this->leave_admin();
+
+		$this->assertSame( array(), $this->mailed() );
+		$this->assertNotFalse( wp_next_scheduled( Notifier::HOOK ), 'the event still waits' );
+	}
+
+	public function test_the_fallback_only_runs_in_the_admin(): void {
+		$this->overdue_mail_in_admin();
+		$this->leave_admin();
+
+		$this->assertSame( 0, ( new Notifier() )->catch_up( time() + Notifier::CATCH_UP_AFTER + 1 ) );
+		$this->assertSame( array(), $this->mailed() );
+	}
+
+	public function test_the_fallback_only_runs_for_someone_who_may_edit_posts(): void {
+		$this->overdue_mail_in_admin( 'subscriber' );
+
+		$this->assertSame( 0, ( new Notifier() )->catch_up( time() + Notifier::CATCH_UP_AFTER + 1 ) );
+		$this->leave_admin();
+		$this->assertSame( array(), $this->mailed() );
+	}
+
+	public function test_the_fallback_is_hooked_at_the_end_of_every_request(): void {
+		( new Notifier() )->register();
+		$this->assertNotFalse( has_action( 'shutdown', array( Notifier::class, 'on_shutdown' ) ) );
+
+		$this->overdue_mail_in_admin();
+		wp_clear_scheduled_hook( Notifier::HOOK );
+		wp_schedule_single_event( time() - Notifier::CATCH_UP_AFTER - 1, Notifier::HOOK ); // nobody ran WP-Cron for a while
+		Notifier::on_shutdown();
+		$this->leave_admin();
+
+		$this->assertCount( 1, tests_retrieve_phpmailer_instance()->mock_sent );
+	}
+
+	public function test_a_run_never_starts_while_another_one_is_sending(): void {
+		$this->only( $this->user( 'administrator' ) );
+		$this->queue_update( $this->page(), 'Because.' );
+
+		$token = Lock::acquire( Notifier::LOCK );
+		$this->assertNotNull( $token );
+		$this->assertSame( 0, $this->deliver(), 'the cron and the fallback never send the same mail twice' );
+		$this->assertSame( array(), $this->mailed() );
+		$this->assertNotFalse( wp_next_scheduled( Notifier::HOOK ), 'the waiting mail keeps an event' );
+
+		Lock::release( Notifier::LOCK, $token );
+		$this->assertSame( 1, $this->deliver() );
+		$this->assertNull( get_option( Lock::OPTION_PREFIX . Notifier::LOCK, null ), 'the run released its lock' );
 	}
 }
