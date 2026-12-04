@@ -112,7 +112,7 @@ Platform and quality
 
 Release and roadmap
 - B15 — Tag `v0.1.0` and publish a GitHub release with the zip: deferred by the user ("Aun no subas release", L31).
-- B16 — ANALYSED (L37); next: proposal mode as its own feature document. Phase 2+ differentiators (S6): Spanish/LATAM first, proposal mode with human approval, SEO + accessibility + performance audit, agency multi-site mode. Pro add-on (S7).
+- B16 — ANALYSED (L37). Phase 2a proposal mode DONE (odd/tasks/nexoforge-proposals.md; PRs #5–#8, main 37a6fc6). Next candidates: 2b audit, 2c agency A + LATAM patterns. Phase 2+ differentiators (S6): Spanish/LATAM first, proposal mode with human approval, SEO + accessibility + performance audit, agency multi-site mode. Pro add-on (S7).
 
 ## Log
 
