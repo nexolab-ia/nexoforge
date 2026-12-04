@@ -11,9 +11,9 @@ Call `nexoforge-get-skill` with `{"topic": "<name>"}` to read one.
 | Topic | Read it when |
 | --- | --- |
 | `workflow` | Always first: the order of tool calls, drafts, review, snapshots and rollback. |
-| `tree-format` | Before writing any tree: node shape, nesting, columns, breakpoints and hover. |
+| `tree-format` | Before writing any tree: node shape, nesting, columns, breakpoints, hover and backgrounds (color, image, gradient, video). |
 | `modules` | You need the exact attribute paths of text, heading, button, image, blurb, cta, testimonial, pricing, accordion, contact form, divider, icon. |
-| `design-system` | You want the page to match the site's brand: global colors, fonts, variables and presets. |
+| `design-system` | You want the page to match the site's brand: global colors, fonts (also any Google Font by name), variables and presets. |
 | `patterns` | You want a complete, copyable section: hero, features grid, testimonial, CTA, FAQ. |
 | `pitfalls` | A tool returned an error, or a page looks wrong. |
 

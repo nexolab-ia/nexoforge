@@ -32,6 +32,39 @@ When you need a color the palette lacks (white text on a dark section, say), use
 $variable({"type":"content","value":{"name":"--et_global_heading_font","settings":{}}})$
 ```
 
+### A font by name (Google Fonts)
+
+To use any other font, write its **name** as `family`, exactly as Google Fonts spells it: `"Poppins"`, `"Playfair Display"`, `"Roboto Slab"`. Divi loads a Google Font on its own when the page renders (a `fonts.googleapis.com` stylesheet is added for the families the page uses), so nothing else has to be uploaded or enabled. The paths are the font options of each module:
+
+| Module | Path (under `attrs`) |
+| --- | --- |
+| Heading | `title.decoration.font.font.desktop.value.family` |
+| Text | `content.decoration.bodyFont.body.font.desktop.value.family` |
+| Button label | `button.decoration.font.font.desktop.value.family` |
+
+Set `weight` next to it (`"400"`, `"700"`) for the weights you need; a name that is not a Google Font falls back to the browser's default sans-serif, so check the spelling.
+
+```json tree
+[
+  { "name": "divi/section", "attrs": {}, "children": [
+    { "name": "divi/row", "attrs": {}, "children": [
+      { "name": "divi/column", "attrs": {}, "children": [
+        { "name": "divi/heading", "attrs": {
+            "title": { "innerContent": { "desktop": { "value": "Playfair Display heading" } } },
+            "module": { "decoration": { "font": { "font": { "desktop": { "value": { "headingLevel": "h1", "family": "Playfair Display", "weight": "700" } } } } } }
+          }, "children": [] },
+        { "name": "divi/text", "attrs": {
+            "content": {
+              "innerContent": { "desktop": { "value": "<p>Body text in Lora.</p>" } },
+              "decoration": { "bodyFont": { "body": { "font": { "desktop": { "value": { "family": "Lora" } } } } } }
+            }
+          }, "children": [] }
+      ] }
+    ] }
+  ] }
+]
+```
+
 Custom font variables have ids like `gvid-xxxx`; reference them the same way with that id as `name` (Divi loads the font for you). By default headings and text already use the theme fonts, so set `family` only to choose a different global font.
 
 ```json tree
