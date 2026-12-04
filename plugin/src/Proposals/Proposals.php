@@ -34,8 +34,18 @@ final class Proposals {
 	public const APPROVED = 'approved';
 	public const REJECTED = 'rejected';
 	public const STALE    = 'stale';
+	/**
+	 * An approval started: written (under the lock) before anything is applied and replaced by `approved` once
+	 * it is applied and recorded. A proposal found in this state may already have been applied (the request died
+	 * or could not record it), so it is never applied blindly: approving it again settles it from what the page
+	 * shows (Review::resume), and otherwise a person checks the page and rejects it.
+	 */
+	public const APPLYING = 'applying';
 	/** @var list<string> */
-	public const STATUSES = array( self::PENDING, self::APPROVED, self::REJECTED, self::STALE );
+	public const STATUSES = array( self::PENDING, self::APPLYING, self::APPROVED, self::REJECTED, self::STALE );
+
+	/** Meta of a page a proposal created: the proposal's ID, written in the same insert (see Review::approve). */
+	public const ORIGIN_META = '_nexoforge_proposal_origin';
 
 	public const CREATE   = 'create';
 	public const UPDATE   = 'update';
@@ -174,6 +184,7 @@ final class Proposals {
 		foreach ( $meta as $key => $value ) {
 			update_post_meta( $id, self::META . $key, wp_slash( $value ) );
 		}
+		Review::flush_cache(); // the menu counter changed
 		return (int) $id;
 	}
 
@@ -225,13 +236,62 @@ final class Proposals {
 		if ( ! in_array( $status, self::STATUSES, true ) ) {
 			return self::invalid( __( 'Unknown proposal status.', 'nexoforge' ) );
 		}
-		update_post_meta( $id, self::META . 'status', $status );
-		if ( $reviewer > 0 || '' !== $comment ) {
+		$stored = $this->store( $id, 'status', $status );
+		if ( true !== $stored ) {
+			return $stored;
+		}
+		if ( self::PENDING === $status ) {
+			// Back to pending after an attempt that wrote nothing: that attempt was not a decision.
+			foreach ( array( 'reviewer', 'reviewed_at', 'comment' ) as $key ) {
+				delete_post_meta( $id, self::META . $key );
+			}
+		} elseif ( $reviewer > 0 || '' !== $comment ) {
 			update_post_meta( $id, self::META . 'reviewer', (string) max( 0, $reviewer ) );
 			update_post_meta( $id, self::META . 'reviewed_at', gmdate( 'c' ) );
 			update_post_meta( $id, self::META . 'comment', wp_slash( self::text( $comment, self::MAX_COMMENT ) ) );
 		}
+		Review::flush_cache();
 		return true;
+	}
+
+	/**
+	 * Records the post an approval created (or changed), so the decided list can link to it.
+	 *
+	 * @return true|WP_Error
+	 */
+	public function set_applied( int $id, int $post_id ) {
+		return $this->store( $id, 'applied', (string) max( 0, $post_id ) );
+	}
+
+	/**
+	 * Writes one meta value and reads it back: update_post_meta() also returns false when nothing changed,
+	 * so only the stored value tells whether the write worked.
+	 *
+	 * @return true|WP_Error
+	 */
+	private function store( int $id, string $key, string $value ) {
+		update_post_meta( $id, self::META . $key, wp_slash( $value ) );
+		wp_cache_delete( $id, 'post_meta' );
+		if ( (string) get_post_meta( $id, self::META . $key, true ) !== $value ) {
+			return new WP_Error( 'nexoforge_proposal_not_recorded', __( 'The proposal could not be updated in the database. Check the page, then try again or reject the proposal.', 'nexoforge' ) );
+		}
+		return true;
+	}
+
+	/** The page this proposal created (found by the marker written in the same insert), or 0. */
+	public function created_page( int $id ): int {
+		$found = get_posts(
+			array(
+				'post_type'        => array_values( get_post_types() ), // not 'any': that skips types excluded from search
+				'post_status'      => array_merge( array_keys( get_post_stati() ), array( 'trash' ) ),
+				'numberposts'      => 1,
+				'fields'           => 'ids',
+				'suppress_filters' => true,
+				'meta_key'         => self::ORIGIN_META, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+				'meta_value'       => (string) $id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+			)
+		);
+		return array() === $found ? 0 : (int) $found[0];
 	}
 
 	/**
@@ -255,6 +315,8 @@ final class Proposals {
 			'warnings'        => (array) json_decode( $meta( 'warnings' ), true ),
 			'author'          => (int) $post->post_author,
 			'base_sha256'     => $has_meta( 'base_sha256' ) ? $meta( 'base_sha256' ) : null,
+			'base_title_sha256' => $has_meta( 'base_title_sha256' ) ? $meta( 'base_title_sha256' ) : null,
+			'applied'         => (int) $meta( 'applied' ),
 			'snapshot_id'     => (int) $meta( 'snapshot' ),
 			'created'         => (string) get_post_time( 'c', true, $post ),
 			'reviewer'        => (int) $meta( 'reviewer' ),
@@ -291,9 +353,11 @@ final class Proposals {
 	}
 
 	/**
-	 * @param array<string,mixed> $data
+	 * One sentence saying what the proposal does (the receipt's summary, the admin list).
+	 *
+	 * @param array<string,mixed> $data As returned by data().
 	 */
-	private function summary( array $data ): string {
+	public function summary( array $data ): string {
 		switch ( $data['operation'] ) {
 			case self::CREATE:
 				/* translators: 1: content type, 2: title, 3: status. */

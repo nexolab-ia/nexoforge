@@ -2,6 +2,7 @@
 
 namespace NexoForge\Content;
 
+use NexoForge\Proposals\Proposals;
 use NexoForge\Snapshots\Snapshots;
 use WP_Error;
 use WP_Post;
@@ -17,8 +18,10 @@ final class ContentWriter {
 	 * @param WP_Post|null                        $target New page when null. Otherwise the page to update (a snapshot of it is taken first).
 	 * @param PreparedContent|null                $markup What ContentPipeline::prepare() returned, or null to leave the content untouched
 	 *                                            (updates only). Raw strings are not accepted, so unvalidated markup cannot reach the site.
-	 * @param array{type?:string,title?:string,status?:string} $fields Create: type, title and status of the new post.
-	 *                                            Update: the title and/or status to change.
+	 * @param array{type?:string,title?:string,status?:string,proposal?:int} $fields Create: type, title and status of the new post.
+	 *                                            Update: the title and/or status to change. Create also takes `proposal`
+	 *                                            (the ID of the proposal being approved), stored as meta in the same insert so a
+	 *                                            retry can tell the page already exists (Review::approve).
 	 * @param bool                                $strict Update only: refuse with `nexoforge_stale_content` when the content stored now no
 	 *                                            longer matches PreparedContent::base_sha256 (the page changed after the markup was
 	 *                                            prepared), or when the markup was not prepared against an existing page. Nothing is
@@ -43,28 +46,24 @@ final class ContentWriter {
 	}
 
 	/**
-	 * @param array<string,string> $fields
-	 * @param list<string>         $warnings
+	 * @param array<string,string|int> $fields
+	 * @param list<string>             $warnings
 	 * @return array<string,mixed>|WP_Error
 	 */
 	private function create( ?string $content, array $fields, array $warnings ) {
 		if ( null === $content || ! isset( $fields['type'], $fields['title'], $fields['status'] ) ) {
 			return new WP_Error( 'nexoforge_invalid_apply', __( 'Creating content needs its markup, type, title and status.', 'nexoforge' ) );
 		}
-		$id = StepTimer::measure(
-			'save',
-			static fn() => wp_insert_post(
-				wp_slash(
-					array(
-						'post_type'    => $fields['type'],
-						'post_title'   => $fields['title'],
-						'post_status'  => $fields['status'],
-						'post_content' => $content,
-					)
-				),
-				true
-			)
+		$post = array(
+			'post_type'    => $fields['type'],
+			'post_title'   => $fields['title'],
+			'post_status'  => $fields['status'],
+			'post_content' => $content,
 		);
+		if ( ! empty( $fields['proposal'] ) ) {
+			$post['meta_input'] = array( Proposals::ORIGIN_META => (string) (int) $fields['proposal'] );
+		}
+		$id = StepTimer::measure( 'save', static fn() => wp_insert_post( wp_slash( $post ), true ) );
 		if ( is_wp_error( $id ) ) {
 			return $id;
 		}

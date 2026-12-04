@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: \n"
 "Last-Translator: \n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-03T19:20:20+00:00\n"
+"PO-Revision-Date: 2026-12-04T01:04:10+00:00\n"
 "POT-Creation-Date: 2026-12-03T01:51:12+00:00\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Project-Id-Version: NexoForge 0.1.0\n"
@@ -48,64 +48,74 @@ msgstr "Elegí un usuario existente, distinto del usuario de IA, para recibir su
 msgid "The AI user could not be deleted."
 msgstr "No se pudo eliminar el usuario de IA."
 
-#: src/Admin/Actions.php:56
+#: src/Admin/Actions.php:60
 msgid "New connector key generated. Copy it now: it is shown only once. The previous key no longer works."
 msgstr "Se generó una nueva clave del conector. Copiala ahora: solo se muestra una vez. La clave anterior ya no funciona."
 
-#: src/Admin/Actions.php:63
+#: src/Admin/Actions.php:67
 msgid "Connector key revoked. No AI app can connect until you generate a new one."
 msgstr "Clave del conector revocada. Ninguna app de IA podrá conectarse hasta que generes una nueva."
 
-#: src/Admin/Actions.php:69
-#: src/Admin/Actions.php:106
-#: src/Admin/Actions.php:115
+#: src/Admin/Actions.php:73
+#: src/Admin/Actions.php:110
+#: src/Admin/Actions.php:119
 msgid "Setting saved."
 msgstr "Configuración guardada."
 
-#: src/Admin/Actions.php:79
+#: src/Admin/Actions.php:83
 msgid "That app is no longer connected."
 msgstr "Esa aplicación ya no está conectada."
 
 #. translators: %s: name of the app, as given by the app itself.
-#: src/Admin/Actions.php:82
+#: src/Admin/Actions.php:86
 #, php-format
 msgid "%s was disconnected. Its access is revoked."
 msgstr "%s se desconectó. Su acceso fue revocado."
 
-#: src/Admin/Actions.php:89
+#: src/Admin/Actions.php:93
 msgid "No apps were connected."
 msgstr "No había aplicaciones conectadas."
 
-#: src/Admin/Actions.php:91
+#: src/Admin/Actions.php:95
 msgid "All apps were disconnected. Their access is revoked."
 msgstr "Todas las aplicaciones se desconectaron. Su acceso fue revocado."
 
-#: src/Admin/Actions.php:100
+#: src/Admin/Actions.php:104
 msgid "AI user ready."
 msgstr "Usuario de IA listo."
 
-#: src/Admin/Actions.php:113
+#: src/Admin/Actions.php:117
 msgid "Choose one of the options. Nothing was changed."
 msgstr "Elegí una de las opciones. No se cambió nada."
 
-#: src/Admin/Actions.php:124
+#: src/Admin/Actions.php:128
 msgid "AI user deleted. Its content now belongs to you."
 msgstr "Usuario de IA eliminado. Su contenido ahora es tuyo."
 
-#: src/Admin/Actions.php:134
+#: src/Admin/Actions.php:138
 msgid "That snapshot no longer exists."
 msgstr "Esa instantánea ya no existe."
 
-#: src/Admin/Actions.php:137
+#: src/Admin/Actions.php:141
 msgid "You are not allowed to edit this content."
 msgstr "No tenés permiso para editar este contenido."
 
-#: src/Admin/Actions.php:144
+#: src/Admin/Actions.php:148
 msgid "Snapshot restored. The previous state was saved as a new snapshot."
 msgstr "Instantánea restaurada. El estado anterior se guardó como una nueva instantánea."
 
-#: src/Admin/Actions.php:185
-#: src/Admin/Screen.php:66
+#: src/Admin/Actions.php:162
+msgid "Proposal approved and applied."
+msgstr "Propuesta aprobada y aplicada."
+
+#: src/Admin/Actions.php:174
+msgid "Proposal rejected. The AI can read your comment."
+msgstr "Propuesta rechazada. La IA puede leer tu comentario."
+
+#: src/Admin/Actions.php:186
+#: src/Admin/Actions.php:230
+#: src/Admin/ProposalsScreen.php:82
+#: src/Admin/Screen.php:72
 msgid "You are not allowed to do this."
 msgstr "No tenés permiso para hacer esto."
 
@@ -185,308 +195,442 @@ msgstr "Gemini CLI"
 msgid "Add this to ~/.gemini/settings.json, then run /mcp auth nexoforge inside Gemini CLI and sign in with WordPress (OAuth):"
 msgstr "Agregá esto a ~/.gemini/settings.json, luego ejecutá /mcp auth nexoforge dentro de Gemini CLI e iniciá sesión con WordPress (OAuth):"
 
-#: src/Admin/Screen.php:36
-#: src/Admin/Screen.php:37
-#: src/Admin/Screen.php:73
+#: src/Admin/ProposalsScreen.php:56
+#: src/Admin/ProposalsScreen.php:58
+#: src/Admin/ProposalsScreen.php:61
+#: src/Admin/ProposalsScreen.php:87
+msgid "Proposals"
+msgstr "Propuestas"
+
+#: src/Admin/ProposalsScreen.php:74
+msgid "Pending"
+msgstr "Pendientes"
+
+#: src/Admin/ProposalsScreen.php:75
+msgid "Stale"
+msgstr "Obsoletas"
+
+#: src/Admin/ProposalsScreen.php:76
+msgid "Decided"
+msgstr "Resueltas"
+
+#: src/Admin/ProposalsScreen.php:89
+msgid "Changes the AI prepared. Nothing reaches your site until you approve it. Preview a proposal to see it rendered with Divi."
+msgstr "Cambios que preparó la IA. Nada llega a tu sitio hasta que lo apruebes. Previsualizá una propuesta para verla renderizada con Divi."
+
+#: src/Admin/ProposalsScreen.php:98
+msgid "No proposals here."
+msgstr "No hay propuestas aquí."
+
+#: src/Admin/ProposalsScreen.php:102
+msgid "Page"
+msgstr "Página"
+
+#: src/Admin/ProposalsScreen.php:102
+msgid "Change"
+msgstr "Cambio"
+
+#: src/Admin/ProposalsScreen.php:102
+#: src/Admin/Screen.php:349
+msgid "Reason"
+msgstr "Motivo"
+
+#: src/Admin/ProposalsScreen.php:102
+msgid "Created"
+msgstr "Creada"
+
+#: src/Admin/ProposalsScreen.php:102
+#: src/Admin/Screen.php:228
+#: src/Admin/Screen.php:349
+msgid "Actions"
+msgstr "Acciones"
+
+#. translators: %d: number of changes that are not listed.
+#: src/Admin/ProposalsScreen.php:166
+#, php-format
+msgid "…and %d more change."
+msgid_plural "…and %d more changes."
+msgstr[0] "…y %d cambio más."
+msgstr[1] "…y %d cambios más."
+
+#: src/Admin/ProposalsScreen.php:171
+msgid "The check found warnings from other plugins; the page still renders."
+msgstr "La comprobación encontró avisos de otros plugins; la página se sigue mostrando."
+
+#: src/Admin/ProposalsScreen.php:189
+#: src/Admin/ProposalsScreen.php:198
+#: src/Admin/Screen.php:360
+msgid "(no title)"
+msgstr "(sin título)"
+
+#. translators: %s: type of content, for example Page.
+#: src/Admin/ProposalsScreen.php:191
+#, php-format
+msgid "New %s"
+msgstr "Nuevo (%s)"
+
+#. translators: %d: ID of a page that no longer exists.
+#: src/Admin/ProposalsScreen.php:196
+#, php-format
+msgid "#%d (no longer exists)"
+msgstr "#%d (ya no existe)"
+
+#: src/Admin/ProposalsScreen.php:204
+msgid "Create"
+msgstr "Crear"
+
+#: src/Admin/ProposalsScreen.php:205
+msgid "Update"
+msgstr "Actualizar"
+
+#: src/Admin/ProposalsScreen.php:206
+msgid "Move to the trash"
+msgstr "Mover a la papelera"
+
+#: src/Admin/ProposalsScreen.php:207
+#: src/Admin/Screen.php:376
+msgid "Restore"
+msgstr "Restaurar"
+
+#: src/Admin/ProposalsScreen.php:215
+msgid "(unknown)"
+msgstr "(desconocido)"
+
+#. translators: 1: name of the reviewer, 2: date.
+#: src/Admin/ProposalsScreen.php:219
+#, php-format
+msgid "Approved by %1$s on %2$s."
+msgstr "Aprobada por %1$s el %2$s."
+
+#. translators: 1: name of the reviewer, 2: date.
+#: src/Admin/ProposalsScreen.php:222
+#, php-format
+msgid "Rejected by %1$s on %2$s."
+msgstr "Rechazada por %1$s el %2$s."
+
+#: src/Admin/ProposalsScreen.php:240
+msgid "The page changed after this proposal was made, so it cannot be approved. Reject it and ask the AI to prepare it again."
+msgstr "La página cambió después de crear esta propuesta, así que no se puede aprobar. Rechazala y pedile a la IA que la prepare de nuevo."
+
+#: src/Admin/ProposalsScreen.php:244
+msgid "Reject…"
+msgstr "Rechazar…"
+
+#: src/Admin/ProposalsScreen.php:246
+msgid "Comment for the AI (optional)"
+msgstr "Comentario para la IA (opcional)"
+
+#: src/Admin/ProposalsScreen.php:248
+msgid "Reject"
+msgstr "Rechazar"
+
+#: src/Admin/ProposalsScreen.php:254
+msgid "Move this page to the trash?"
+msgstr "¿Mover esta página a la papelera?"
+
+#: src/Admin/ProposalsScreen.php:255
+#: src/OAuth/Authorize.php:301
+msgid "Approve"
+msgstr "Aprobar"
+
+#: src/Admin/ProposalsScreen.php:268
+msgid "Preview"
+msgstr "Vista previa"
+
+#: src/Admin/ProposalsScreen.php:275
+msgid "Open in editor"
+msgstr "Abrir en el editor"
+
+#: src/Admin/ProposalsScreen.php:279
+msgid "Open in Divi builder"
+msgstr "Abrir en el constructor de Divi"
+
+#: src/Admin/Screen.php:40
+#: src/Admin/Screen.php:41
+#: src/Admin/Screen.php:49
+#: src/Admin/Screen.php:79
 #: src/Mcp/Server.php:98
 msgid "NexoForge"
 msgstr "NexoForge"
 
-#: src/Admin/Screen.php:58
-#: src/Admin/Screen.php:137
+#: src/Admin/Screen.php:64
+#: src/Admin/Screen.php:143
 msgid "Connection"
 msgstr "Conexión"
 
-#: src/Admin/Screen.php:59
-#: src/Admin/Screen.php:265
+#: src/Admin/Screen.php:65
+#: src/Admin/Screen.php:271
 msgid "AI access"
 msgstr "Acceso de IA"
 
-#: src/Admin/Screen.php:60
-#: src/Admin/Screen.php:335
+#: src/Admin/Screen.php:66
+#: src/Admin/Screen.php:341
 msgid "Activity"
 msgstr "Actividad"
 
-#: src/Admin/Screen.php:139
+#: src/Admin/Screen.php:145
 msgid "Endpoint URL"
 msgstr "URL del endpoint"
 
-#: src/Admin/Screen.php:140
+#: src/Admin/Screen.php:146
 msgid "Connector key"
 msgstr "Clave del conector"
 
-#: src/Admin/Screen.php:142
+#: src/Admin/Screen.php:148
 msgid "The new key could not be displayed. Generate a new key to connect your AI app."
 msgstr "No se pudo mostrar la nueva clave. Generá una clave nueva para conectar tu app de IA."
 
-#: src/Admin/Screen.php:145
+#: src/Admin/Screen.php:151
 msgid "Copy your key now. It is shown only once."
 msgstr "Copiá tu clave ahora. Solo se muestra una vez."
 
-#: src/Admin/Screen.php:148
+#: src/Admin/Screen.php:154
 msgid "Status: a key is configured."
 msgstr "Estado: hay una clave configurada."
 
-#: src/Admin/Screen.php:148
+#: src/Admin/Screen.php:154
 msgid "Status: no key configured."
 msgstr "Estado: no hay ninguna clave configurada."
 
-#: src/Admin/Screen.php:150
+#: src/Admin/Screen.php:156
 msgid "Regenerate key"
 msgstr "Regenerar clave"
 
-#: src/Admin/Screen.php:150
+#: src/Admin/Screen.php:156
 msgid "Generate key"
 msgstr "Generar clave"
 
-#: src/Admin/Screen.php:153
+#: src/Admin/Screen.php:159
 msgid "Regenerate the key? The current key stops working immediately."
 msgstr "¿Regenerar la clave? La clave actual dejará de funcionar de inmediato."
 
-#: src/Admin/Screen.php:161
+#: src/Admin/Screen.php:167
 msgid "Revoke the key? AI apps using it will stop working."
 msgstr "¿Revocar la clave? Las apps de IA que la usan dejarán de funcionar."
 
-#: src/Admin/Screen.php:162
+#: src/Admin/Screen.php:168
 msgid "Revoke key"
 msgstr "Revocar clave"
 
-#: src/Admin/Screen.php:168
+#: src/Admin/Screen.php:174
 msgid "Allow the key in the URL"
 msgstr "Permitir la clave en la URL"
 
-#: src/Admin/Screen.php:173
+#: src/Admin/Screen.php:179
 msgid "Accept ?key=… in the endpoint URL"
 msgstr "Aceptar ?key=… en la URL del endpoint"
 
-#: src/Admin/Screen.php:175
-#: src/Admin/Screen.php:288
-#: src/Admin/Screen.php:307
+#: src/Admin/Screen.php:181
+#: src/Admin/Screen.php:294
+#: src/Admin/Screen.php:313
 msgid "Save"
 msgstr "Guardar"
 
-#: src/Admin/Screen.php:176
+#: src/Admin/Screen.php:182
 msgid "Warning:"
 msgstr "Advertencia:"
 
-#: src/Admin/Screen.php:177
+#: src/Admin/Screen.php:183
 msgid "URLs that contain the key end up in server and proxy logs and in browser history. Leave this off unless your AI app can only take a URL. Prefer OAuth (sign in with WordPress), which needs no key in the URL."
 msgstr "Las URL que contienen la clave acaban en los registros del servidor y del proxy y en el historial del navegador. Dejalo desactivado salvo que tu aplicación de IA solo pueda usar una URL. Preferí OAuth (iniciar sesión con WordPress), que no necesita la clave en la URL."
 
-#: src/Admin/Screen.php:183
+#: src/Admin/Screen.php:189
 msgid "Connect an AI app"
 msgstr "Conectar una app de IA"
 
-#: src/Admin/Screen.php:184
+#: src/Admin/Screen.php:190
 msgid "Sign in with WordPress (OAuth) is the recommended way:"
 msgstr "Iniciar sesión con WordPress (OAuth) es la forma recomendada:"
 
-#: src/Admin/Screen.php:185
+#: src/Admin/Screen.php:191
 msgid "paste the endpoint URL in your AI app and approve the connection with your administrator account. The connector key is the alternative for apps without OAuth."
 msgstr "pegá la URL del endpoint en tu aplicación de IA y aprobá la conexión con tu cuenta de administrador. La clave del conector es la alternativa para aplicaciones sin OAuth."
 
-#: src/Admin/Screen.php:188
+#: src/Admin/Screen.php:194
 msgid "Whichever way you connect, the AI acts as the limited AI user (never as you). It only works if that user exists and AI access is on; check it in the"
 msgstr "Te conectes como te conectes, la IA actúa como el usuario de IA limitado (nunca como vos). Solo funciona si ese usuario existe y el acceso de IA está activado; comprobalo en la"
 
-#: src/Admin/Screen.php:190
+#: src/Admin/Screen.php:196
 msgid "AI access tab"
 msgstr "pestaña Acceso de IA"
 
-#: src/Admin/Screen.php:193
+#: src/Admin/Screen.php:199
 msgid "The guides show a placeholder instead of your key. Generate a key to see them filled in once."
 msgstr "Las guías muestran un marcador en lugar de tu clave. Generá una clave para verlas completas una sola vez."
 
-#: src/Admin/Screen.php:198
+#: src/Admin/Screen.php:204
 msgid "template, not verified"
 msgstr "plantilla, sin verificar"
 
-#: src/Admin/Screen.php:207
+#: src/Admin/Screen.php:213
 msgid "Official documentation"
 msgstr "Documentación oficial"
 
-#: src/Admin/Screen.php:215
+#: src/Admin/Screen.php:221
 msgid "Connected apps"
 msgstr "Aplicaciones conectadas"
 
-#: src/Admin/Screen.php:217
+#: src/Admin/Screen.php:223
 msgid "No apps are connected yet."
 msgstr "Todavía no hay aplicaciones conectadas."
 
-#: src/Admin/Screen.php:220
+#: src/Admin/Screen.php:226
 msgid "Apps that signed in with WordPress (OAuth). Disconnecting revokes their access at once; the connector key is not affected."
 msgstr "Aplicaciones que iniciaron sesión con WordPress (OAuth). Al desconectarlas se revoca su acceso de inmediato; la clave del conector no se ve afectada."
 
-#: src/Admin/Screen.php:222
+#: src/Admin/Screen.php:228
 msgid "App"
 msgstr "Aplicación"
 
-#: src/Admin/Screen.php:222
+#: src/Admin/Screen.php:228
 msgid "Source"
 msgstr "Origen"
 
-#: src/Admin/Screen.php:222
+#: src/Admin/Screen.php:228
 msgid "Approved by"
 msgstr "Aprobada por"
 
-#: src/Admin/Screen.php:222
+#: src/Admin/Screen.php:228
 msgid "Connected since"
 msgstr "Conectada desde"
 
-#: src/Admin/Screen.php:222
+#: src/Admin/Screen.php:228
 msgid "Last used"
 msgstr "Último uso"
 
-#: src/Admin/Screen.php:222
-#: src/Admin/Screen.php:343
-msgid "Actions"
-msgstr "Acciones"
-
-#: src/Admin/Screen.php:230
+#: src/Admin/Screen.php:236
 msgid "(deleted user)"
 msgstr "(usuario eliminado)"
 
-#: src/Admin/Screen.php:233
+#: src/Admin/Screen.php:239
 msgid "registered automatically"
 msgstr "registrada automáticamente"
 
-#: src/Admin/Screen.php:239
+#: src/Admin/Screen.php:245
 msgid "Never"
 msgstr "Nunca"
 
-#: src/Admin/Screen.php:244
+#: src/Admin/Screen.php:250
 msgid "Disconnect this app? It will have to sign in again."
 msgstr "¿Desconectar esta aplicación? Tendrá que iniciar sesión de nuevo."
 
-#: src/Admin/Screen.php:245
+#: src/Admin/Screen.php:251
 msgid "Disconnect"
 msgstr "Desconectar"
 
-#: src/Admin/Screen.php:253
+#: src/Admin/Screen.php:259
 msgid "Disconnect all apps? Every app will have to sign in again."
 msgstr "¿Desconectar todas las aplicaciones? Todas tendrán que iniciar sesión de nuevo."
 
-#: src/Admin/Screen.php:254
+#: src/Admin/Screen.php:260
 msgid "Disconnect all apps"
 msgstr "Desconectar todas las aplicaciones"
 
-#: src/Admin/Screen.php:267
+#: src/Admin/Screen.php:273
 msgid "AI user"
 msgstr "Usuario de IA"
 
 #. translators: %s: login of the AI user.
-#: src/Admin/Screen.php:270
+#: src/Admin/Screen.php:276
 #, php-format
 msgid "Status: user \"%s\" exists."
 msgstr "Estado: el usuario «%s» existe."
 
-#: src/Admin/Screen.php:274
+#: src/Admin/Screen.php:280
 msgid "Delete the AI user? Its content will be reassigned to you."
 msgstr "¿Eliminar el usuario de IA? Su contenido se te reasignará a vos."
 
-#: src/Admin/Screen.php:275
+#: src/Admin/Screen.php:281
 msgid "Delete AI user"
 msgstr "Eliminar usuario de IA"
 
-#: src/Admin/Screen.php:279
+#: src/Admin/Screen.php:285
 msgid "Status: there is no AI user yet."
 msgstr "Estado: todavía no hay usuario de IA."
 
-#: src/Admin/Screen.php:281
+#: src/Admin/Screen.php:287
 msgid "Create AI user"
 msgstr "Crear usuario de IA"
 
-#: src/Admin/Screen.php:285
+#: src/Admin/Screen.php:291
 msgid "AI access enabled"
 msgstr "Acceso de IA activado"
 
-#: src/Admin/Screen.php:287
+#: src/Admin/Screen.php:293
 msgid "The AI may connect and work on the site"
 msgstr "La IA puede conectarse y trabajar en el sitio"
 
-#: src/Admin/Screen.php:289
+#: src/Admin/Screen.php:295
 msgid "When off, the AI user has no permissions at all and every connection is refused."
 msgstr "Si está desactivado, el usuario de IA no tiene ningún permiso y se rechaza toda conexión."
 
-#: src/Admin/Screen.php:291
+#: src/Admin/Screen.php:297
 msgid "What the AI may do"
 msgstr "Qué puede hacer la IA"
 
-#: src/Admin/Screen.php:294
+#: src/Admin/Screen.php:300
 msgid "Apply changes directly"
 msgstr "Aplicar los cambios directamente"
 
-#: src/Admin/Screen.php:294
+#: src/Admin/Screen.php:300
 msgid "The AI creates, edits and publishes content by itself. Every change to existing content is saved as a snapshot you can restore."
 msgstr "La IA crea, edita y publica contenido por sí sola. Cada cambio en contenido existente se guarda como una instantánea que podés restaurar."
 
-#: src/Admin/Screen.php:295
+#: src/Admin/Screen.php:301
 msgid "Drafts only"
 msgstr "Solo borradores"
 
-#: src/Admin/Screen.php:295
+#: src/Admin/Screen.php:301
 msgid "The AI cannot publish, and cannot edit or delete content that is already published. It can still create and change drafts."
 msgstr "La IA no puede publicar ni editar o eliminar contenido que ya está publicado. Sí puede crear y modificar borradores."
 
-#: src/Admin/Screen.php:296
+#: src/Admin/Screen.php:302
 msgid "Everything as a proposal"
 msgstr "Todo como propuesta"
 
-#: src/Admin/Screen.php:296
+#: src/Admin/Screen.php:302
 msgid "The AI changes nothing on the site: every page it creates, edits or deletes is stored as a proposal that a person reviews first. It also cannot publish or edit published content directly."
 msgstr "La IA no cambia nada en el sitio: cada página que crea, edita o elimina se guarda como una propuesta que una persona revisa primero. Tampoco puede publicar ni editar directamente contenido publicado."
 
-#: src/Admin/Screen.php:316
+#: src/Admin/Screen.php:322
 msgid "Before an AI update"
 msgstr "Antes de un cambio de la IA"
 
-#: src/Admin/Screen.php:317
+#: src/Admin/Screen.php:323
 msgid "Before an AI deletion"
 msgstr "Antes de un borrado de la IA"
 
-#: src/Admin/Screen.php:318
+#: src/Admin/Screen.php:324
 msgid "Before a restore"
 msgstr "Antes de una restauración"
 
-#: src/Admin/Screen.php:336
+#: src/Admin/Screen.php:342
 msgid "The most recent snapshots saved before the AI changed your content. Restore one to go back; the current state is saved first."
 msgstr "Las instantáneas más recientes guardadas antes de que la IA cambiara tu contenido. Restaurá una para volver atrás; antes se guarda el estado actual."
 
-#: src/Admin/Screen.php:338
+#: src/Admin/Screen.php:344
 msgid "No snapshots yet."
 msgstr "Todavía no hay instantáneas."
 
-#: src/Admin/Screen.php:343
+#: src/Admin/Screen.php:349
 msgid "Content"
 msgstr "Contenido"
 
-#: src/Admin/Screen.php:343
-msgid "Reason"
-msgstr "Motivo"
-
-#: src/Admin/Screen.php:343
+#: src/Admin/Screen.php:349
 msgid "Author"
 msgstr "Autor"
 
-#: src/Admin/Screen.php:343
+#: src/Admin/Screen.php:349
 msgid "Date"
 msgstr "Fecha"
 
-#: src/Admin/Screen.php:354
-msgid "(no title)"
-msgstr "(sin título)"
-
-#: src/Admin/Screen.php:360
+#: src/Admin/Screen.php:366
 msgid "Pinned"
 msgstr "Fijada"
 
-#: src/Admin/Screen.php:369
+#: src/Admin/Screen.php:375
 msgid "Restore this snapshot?"
 msgstr "¿Restaurar esta instantánea?"
-
-#: src/Admin/Screen.php:370
-msgid "Restore"
-msgstr "Restaurar"
 
 #: src/Content/Abilities.php:31
 msgid "Content type: page, post or project (Divi project)."
@@ -635,10 +779,12 @@ msgid "This content is already in the trash."
 msgstr "Este contenido ya está en la papelera."
 
 #: src/Content/Abilities.php:409
+#: src/Proposals/Review.php:477
 msgid "The trash is disabled on this site, so the content was not deleted."
 msgstr "La papelera está desactivada en este sitio, así que el contenido no se eliminó."
 
 #: src/Content/Abilities.php:427
+#: src/Proposals/Review.php:484
 msgid "The content could not be moved to the trash."
 msgstr "No se pudo mover el contenido a la papelera."
 
@@ -682,11 +828,11 @@ msgstr[1] "No se guardó nada: %d valores tienen un protocolo no permitido."
 msgid "Under URL attributes (url, linkUrl, src, srcset, href, background image/video…) use http, https, mailto, tel, a /relative/path, #anchor or ?query; in other text values never start a value with javascript:, vbscript:, file:, blob:, filesystem:, view-source: or a data: URL."
 msgstr "En los atributos de URL (url, linkUrl, src, srcset, href, imagen/video de fondo…) usá http, https, mailto, tel, una /ruta/relativa, #ancla o ?consulta; en otros valores de texto nunca empieces un valor con javascript:, vbscript:, file:, blob:, filesystem:, view-source: ni una URL data:."
 
-#: src/Content/ContentWriter.php:39
+#: src/Content/ContentWriter.php:42
 msgid "The page changed after this content was prepared, so it was not applied. Prepare it again from the current page."
 msgstr "La página cambió después de preparar este contenido, así que no se aplicó. Volvé a prepararlo a partir de la página actual."
 
-#: src/Content/ContentWriter.php:52
+#: src/Content/ContentWriter.php:55
 msgid "Creating content needs its markup, type, title and status."
 msgstr "Para crear contenido hacen falta su marcado, tipo, título y estado."
 
@@ -999,10 +1145,6 @@ msgstr "Solo proponer cambios: no se publica ni se cambia nada hasta que una per
 #: src/OAuth/Authorize.php:299
 msgid "Only approve if you started this connection from an app you trust."
 msgstr "Aprobá solo si iniciaste esta conexión desde una aplicación de confianza."
-
-#: src/OAuth/Authorize.php:301
-msgid "Approve"
-msgstr "Aprobar"
 
 #: src/OAuth/Authorize.php:302
 msgid "Deny"
@@ -1333,85 +1475,155 @@ msgstr "No tenés permiso para ver la vista previa de esta propuesta."
 msgid "There is nothing to preview for this proposal anymore."
 msgstr "Ya no hay nada que previsualizar para esta propuesta."
 
-#: src/Proposals/Proposals.php:66
+#: src/Proposals/Proposals.php:76
 msgid "NexoForge proposals"
 msgstr "Propuestas de NexoForge"
 
-#: src/Proposals/Proposals.php:106
+#: src/Proposals/Proposals.php:116
 msgid "Unknown proposal operation."
 msgstr "Operación de propuesta desconocida."
 
-#: src/Proposals/Proposals.php:109
+#: src/Proposals/Proposals.php:119
 msgid "This proposal needs an existing target page."
 msgstr "Esta propuesta necesita una página de destino existente."
 
-#: src/Proposals/Proposals.php:112
+#: src/Proposals/Proposals.php:122
 msgid "Unknown status for the proposal."
 msgstr "Estado desconocido para la propuesta."
 
-#: src/Proposals/Proposals.php:115
+#: src/Proposals/Proposals.php:125
 msgid "A proposal to create content needs a type, a title, a status and prepared content."
 msgstr "Una propuesta para crear contenido necesita un tipo, un título, un estado y contenido preparado."
 
-#: src/Proposals/Proposals.php:118
+#: src/Proposals/Proposals.php:128
 msgid "An update proposal needs a title, a status or content."
 msgstr "Una propuesta de actualización necesita un título, un estado o contenido."
 
-#: src/Proposals/Proposals.php:121
+#: src/Proposals/Proposals.php:131
 msgid "A rollback proposal needs the snapshot to restore."
 msgstr "Una propuesta de restauración necesita la instantánea que se va a restaurar."
 
-#: src/Proposals/Proposals.php:226
+#: src/Proposals/Proposals.php:237
 msgid "Unknown proposal status."
 msgstr "Estado de propuesta desconocido."
 
+#: src/Proposals/Proposals.php:276
+msgid "The proposal could not be updated in the database. Check the page, then try again or reject the proposal."
+msgstr "No se pudo actualizar la propuesta en la base de datos. Revisá la página y volvé a intentarlo o rechazá la propuesta."
+
 #. translators: %d: proposal ID.
-#: src/Proposals/Proposals.php:283
+#: src/Proposals/Proposals.php:345
 #, php-format
 msgid "Saved as proposal #%1$d. Nothing was changed on the site: a person must review and approve it first. Tell the user that proposal #%1$d is waiting for approval; list-proposals shows its status and any comment from the reviewer."
 msgstr "Guardado como propuesta n.º %1$d. No se cambió nada en el sitio: una persona debe revisarla y aprobarla primero. Decile al usuario que la propuesta n.º %1$d espera aprobación; list-proposals muestra su estado y cualquier comentario de quien la revise."
 
 #. translators: 1: content type, 2: title, 3: status.
-#: src/Proposals/Proposals.php:300
+#: src/Proposals/Proposals.php:364
 #, php-format
 msgid "Create %1$s \"%2$s\" (%3$s)."
 msgstr "Crear %1$s \"%2$s\" (%3$s)."
 
 #. translators: 1: content type, 2: ID.
-#: src/Proposals/Proposals.php:303
+#: src/Proposals/Proposals.php:367
 #, php-format
 msgid "Move %1$s #%2$d to the trash."
 msgstr "Mover %1$s n.º %2$d a la papelera."
 
 #. translators: 1: content type, 2: ID, 3: snapshot ID.
-#: src/Proposals/Proposals.php:306
+#: src/Proposals/Proposals.php:370
 #, php-format
 msgid "Restore %1$s #%2$d from snapshot #%3$d."
 msgstr "Restaurar %1$s n.º %2$d desde la instantánea n.º %3$d."
 
-#: src/Proposals/Proposals.php:310
+#: src/Proposals/Proposals.php:374
 msgid "content"
 msgstr "contenido"
 
-#: src/Proposals/Proposals.php:313
+#: src/Proposals/Proposals.php:377
 msgid "title"
 msgstr "título"
 
-#: src/Proposals/Proposals.php:316
+#: src/Proposals/Proposals.php:380
 msgid "status"
 msgstr "estado"
 
 #. translators: 1: content type, 2: ID, 3: list of what changes (content, title, status).
-#: src/Proposals/Proposals.php:319
+#: src/Proposals/Proposals.php:383
 #, php-format
 msgid "Update %1$s #%2$d: %3$s."
 msgstr "Actualizar %1$s n.º %2$d: %3$s."
 
 #. translators: %d: proposal ID.
-#: src/Proposals/Proposals.php:334
+#: src/Proposals/Proposals.php:398
 #, php-format
 msgid "No proposal found with ID %d."
 msgstr "No se encontró ninguna propuesta con el ID %d."
+
+#. translators: %s: status the proposal asked for (publish, private).
+#: src/Proposals/Review.php:200
+#, php-format
+msgid "You cannot publish this type of content, so the status \"%s\" was not applied."
+msgstr "No podés publicar este tipo de contenido, así que no se aplicó el estado \"%s\"."
+
+#: src/Proposals/Review.php:202
+msgid "Scheduling needs a date, which a proposal does not carry, so the status \"future\" was not applied."
+msgstr "Programar una publicación necesita una fecha, que las propuestas no incluyen, así que no se aplicó el estado \"future\"."
+
+#: src/Proposals/Review.php:204
+msgid "The proposal asked for a status that does not exist, so it was not applied."
+msgstr "La propuesta pedía un estado que no existe, así que no se aplicó."
+
+#: src/Proposals/Review.php:336
+msgid "An earlier approval of this proposal did not finish and its page was not found, so nothing was created. Wait a minute and approve it again, or check the site and reject this proposal."
+msgstr "Una aprobación anterior de esta propuesta no terminó y no se encontró su página, así que no se creó nada. Esperá un minuto y aprobala de nuevo, o revisá el sitio y rechazá esta propuesta."
+
+#: src/Proposals/Review.php:338
+msgid "An earlier approval had already created this page, so nothing was created again; the proposal is now marked as approved."
+msgstr "Una aprobación anterior ya había creado esta página, así que no se creó otra; la propuesta ahora figura como aprobada."
+
+#: src/Proposals/Review.php:346
+msgid "An earlier approval had already applied this change, so nothing was applied again; the proposal is now marked as approved."
+msgstr "Una aprobación anterior ya había aplicado este cambio, así que no se aplicó otra vez; la propuesta ahora figura como aprobada."
+
+#: src/Proposals/Review.php:421
+msgid "This type of content is not available anymore."
+msgstr "Este tipo de contenido ya no está disponible."
+
+#: src/Proposals/Review.php:426
+msgid "It was created as a draft."
+msgstr "Se creó como borrador."
+
+#: src/Proposals/Review.php:457
+msgid "The current status was kept."
+msgstr "Se mantuvo el estado actual."
+
+#: src/Proposals/Review.php:497
+msgid "The snapshot this proposal would restore no longer exists or changed, so nothing was restored."
+msgstr "La instantánea que restauraría esta propuesta ya no existe o cambió, así que no se restauró nada."
+
+#: src/Proposals/Review.php:558
+msgid "You are not allowed to decide this proposal."
+msgstr "No tenés permiso para decidir sobre esta propuesta."
+
+#: src/Proposals/Review.php:562
+msgid "Someone else is deciding a proposal for this page right now. Wait a moment and try again; nothing was applied."
+msgstr "Otra persona está resolviendo ahora una propuesta de esta página. Esperá un momento e intentalo de nuevo; no se aplicó nada."
+
+#: src/Proposals/Review.php:566
+msgid "This proposal was already decided, so nothing was applied."
+msgstr "Esta propuesta ya se resolvió, así que no se aplicó nada."
+
+#: src/Proposals/Review.php:571
+msgid "An earlier approval of this proposal did not finish. Approve it again: if the change is already on the page it is only recorded, and if the page was not touched it is applied once. If the page changed in another way, check the page, then reject this proposal."
+msgstr "Una aprobación anterior de esta propuesta no terminó. Aprobala de nuevo: si el cambio ya está en la página solo se registra, y si la página no se tocó se aplica una vez. Si la página cambió de otra forma, revisá la página y después rechazá esta propuesta."
+
+#: src/Proposals/Review.php:575
+msgid "An earlier approval of this proposal did not finish, and the page does not show whether its change was written, so it was not applied again. Check the page, then reject this proposal."
+msgstr "Una aprobación anterior de esta propuesta no terminó, y la página no muestra si su cambio se escribió, así que no se aplicó otra vez. Revisá la página y después rechazá esta propuesta."
+
+#: src/Proposals/Review.php:579
+msgid "The page changed after this proposal was made, so it was not applied. You can reject it; ask the AI to prepare it again from the current page."
+msgstr "La página cambió después de crear esta propuesta, así que no se aplicó. Podés rechazarla; pedile a la IA que la prepare de nuevo a partir de la página actual."
 
 #: src/Skill/Abilities.php:22
 msgid "Get Divi 5 skill"
