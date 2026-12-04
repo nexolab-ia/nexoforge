@@ -51,7 +51,7 @@ final class ChecksTest extends WP_UnitTestCase {
 		$result = $this->audit( self::tree( self::heading( 'Title', 'h1' ), self::image( null ) ) );
 
 		$this->assertSame( array( 'target', 'counts', 'findings', 'checks', 'truncated' ), array_keys( $result ) );
-		$this->assertSame( array( 'target', 'counts', 'findings', 'checks', 'truncated', 'seo' ), array_keys( $this->audit_all( self::tree( self::heading( 'Title', 'h1' ) ) ) ) );
+		$this->assertSame( array( 'target', 'counts', 'findings', 'checks', 'truncated', 'seo', 'performance' ), array_keys( $this->audit_all( self::tree( self::heading( 'Title', 'h1' ) ) ) ) );
 		$this->assertSame( 'page', $result['target']['type'] );
 		$this->assertSame( 'Audited', $result['target']['title'] );
 		$this->assertSame( array( 'error' => 1, 'warning' => 0, 'notice' => 0 ), $result['counts'] );

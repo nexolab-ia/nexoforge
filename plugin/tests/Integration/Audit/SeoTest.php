@@ -78,8 +78,8 @@ final class SeoTest extends WP_UnitTestCase {
 	public function test_the_checks_are_listed_and_described(): void {
 		$result = $this->audit( $this->page() );
 
-		$this->assertSame( array( 'heading-h1', 'heading-skip', 'image-alt', 'link-text', 'button-url', 'long-text', 'seo-title', 'meta-description', 'slug', 'noindex' ), $result['checks'] );
-		$this->assertSame( array( 'target', 'counts', 'findings', 'checks', 'truncated', 'seo' ), array_keys( $result ) );
+		$this->assertSame( array( 'heading-h1', 'heading-skip', 'image-alt', 'link-text', 'button-url', 'long-text', 'image-weight', 'page-size', 'seo-title', 'meta-description', 'slug', 'noindex' ), $result['checks'] );
+		$this->assertSame( array( 'target', 'counts', 'findings', 'checks', 'truncated', 'seo', 'performance' ), array_keys( $result ) );
 		$description = wp_get_ability( 'nexoforge/audit-content' )->get_description();
 		foreach ( array( 'seo-title', 'meta-description', 'slug', 'noindex', 'title_source', 'description_source', 'yoast', 'rankmath', 'seopress' ) as $word ) {
 			$this->assertStringContainsString( $word, $description );

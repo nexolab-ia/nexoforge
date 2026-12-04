@@ -7,21 +7,24 @@ namespace NexoForge\Tests\Integration\Audit;
  */
 trait AuditFixtures {
 
+	/** Checks of the other layers: page SEO and performance (SeoTest and PerformanceTest cover them). */
+	private const NOT_LAYER1 = array( 'seo-title', 'meta-description', 'slug', 'noindex', 'image-weight', 'page-size' );
+
 	/**
-	 * A result as layer 1 alone would give it: without the page-SEO findings, checks and `seo` (the layer-1
+	 * A result as layer 1 alone would give it: without the page-SEO and performance findings, checks, `seo` and `performance` (the layer-1
 	 * tests do not depend on the title, slug or SEO plugin of the page they create; SeoTest covers layer 2).
 	 *
 	 * @param array<string,mixed> $result
 	 * @return array<string,mixed>
 	 */
 	private static function layer1( array $result ): array {
-		$result['findings'] = array_values( array_filter( $result['findings'], static fn( $f ) => ! in_array( $f['check'], \NexoForge\Audit\Engine::SEO_CHECKS, true ) ) );
+		$result['findings'] = array_values( array_filter( $result['findings'], static fn( $f ) => ! in_array( $f['check'], self::NOT_LAYER1, true ) ) );
 		$result['counts']   = array_fill_keys( array( 'error', 'warning', 'notice' ), 0 );
 		foreach ( $result['findings'] as $f ) {
 			++$result['counts'][ $f['severity'] ];
 		}
-		$result['checks'] = array_values( array_diff( $result['checks'], \NexoForge\Audit\Engine::SEO_CHECKS ) );
-		unset( $result['seo'] );
+		$result['checks'] = array_values( array_diff( $result['checks'], self::NOT_LAYER1 ) );
+		unset( $result['seo'], $result['performance'] );
 		return $result;
 	}
 

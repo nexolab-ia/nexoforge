@@ -57,6 +57,19 @@ final class Abilities {
 			'meta-description' => __( 'no meta description: notice when no SEO plugin is active (WordPress adds none), warning when one is active and it is empty; outside 70-160 characters: notice', 'nexoforge' ),
 			'slug'             => __( 'a numeric slug, a "-2" style duplicate suffix, more than 75 characters, or no slug on a published page: notice', 'nexoforge' ),
 			'noindex'          => __( 'the page set to noindex by the SEO plugin, or the site discouraging search engines: warning, saying which', 'nexoforge' ),
+			'image-weight'     => sprintf(
+				/* translators: 1: notice size in KB, 2: warning size in MB, 3: width in pixels. */
+				__( 'an image of this site\'s media library heavier than %1$d KB: notice, heavier than %2$d MB: warning; a full-size original wider than %3$d px, or a heavy large original when a smaller registered size exists: notice', 'nexoforge' ),
+				(int) ( Performance::NOTICE_BYTES / 1024 ),
+				(int) ( Performance::WARNING_BYTES / 1048576 ),
+				Performance::MAX_WIDTH
+			),
+			'page-size'        => sprintf(
+				/* translators: 1: section threshold, 2: module threshold. */
+				__( 'more than %1$d sections or more than %2$d modules on the page: notice, suggesting to split it', 'nexoforge' ),
+				Performance::MAX_SECTIONS,
+				Performance::MAX_MODULES
+			),
 			'long-text'    => sprintf(
 				/* translators: %d: word threshold of the long-text check. */
 				__( 'a body with more than %d words and no h2-h6: notice', 'nexoforge' ),
@@ -70,9 +83,10 @@ final class Abilities {
 		$parts = array(
 			__( 'Audits the structure and basic accessibility of a page, post or Divi project (send id) or of the content tree one of your proposals would apply (send proposal), without changing anything and without any outside request.', 'nexoforge' ),
 			__( 'Send exactly one of id or proposal.', 'nexoforge' ),
-			__( 'Returns {target: {type, id, title}, counts: {error, warning, notice}, findings, checks, truncated, seo}.', 'nexoforge' ),
+			__( 'Returns {target: {type, id, title}, counts: {error, warning, notice}, findings, checks, truncated, seo, performance}.', 'nexoforge' ),
 			__( 'seo says what was read for the page checks: {plugin: yoast, rankmath, seopress or none, title_source, description_source}, where a source is seo-meta (set on the page), seo-default (the plugin\'s default for the content type), excerpt, post-title, proposal-title, none or not-read, with an -unresolved suffix when the value is a template whose variables could not be replaced (its length is then not judged).', 'nexoforge' ),
 			__( 'SEO data of Yoast SEO, Rank Math and SEOPress is only read, never written, and nothing is requested from outside; a proposal that creates a page has no stored SEO data, so only its proposed title is checked.', 'nexoforge' ),
+			__( 'performance is {sections, modules, images: {total, local, external, unresolved}, image_bytes_known}: the section and module counts (rows and columns are not modules) and the images the content uses (image modules, Blurb images, images in rich text, background images), where local images are in this site\'s media library and are the only ones judged, external ones are on another site and unresolved ones are on this site but not in the media library (or beyond the first lookups); image_bytes_known is the total size of the local images whose size is known. Images are only matched to the media library (file size and dimensions from its metadata): nothing is downloaded and nothing is rendered.', 'nexoforge' ),
 			__( 'Each finding is {check, severity (error, warning or notice), path (the module path used in proposal summaries, empty for the whole page), module: {name, label}, message, fix}.', 'nexoforge' ),
 			sprintf(
 				/* translators: %d: maximum findings returned. */

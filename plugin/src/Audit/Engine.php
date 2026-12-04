@@ -6,8 +6,8 @@ use NexoForge\Divi\Gateway;
 
 /**
  * Layer-1 audit of a content tree (TreeSerializer::to_tree() shape): structure and basic
- * accessibility, read from the module attributes and the HTML of text modules. Pure: it reads
- * nothing else and changes nothing.
+ * accessibility, read from the module attributes and the HTML of text modules. It changes nothing; the
+ * only other thing it reads is the media library, through Performance (no request).
  *
  * Findings: {check, severity, path, module:{name,label}, message, fix}. The path uses the notation
  * of the proposal summary (Diff): "Section 1 › Row 1 › Column 1 › Button 2 “Buy”".
@@ -24,6 +24,9 @@ use NexoForge\Divi\Gateway;
  * mode (useIcon): the Divi default, else DEFAULT_BLURB_USE_ICON.
  * Layer 2 (page SEO: seo-title, meta-description, slug, noindex) comes from PageSeo when the caller
  * passes the page's data; its findings are page-level (empty path) and come first with heading-h1.
+ * Performance hints (Performance): the images the content uses (image module, Blurb in image mode, <img> in
+ * rich text, any module's module.decoration.background.desktop.value.image.url) are matched to the media
+ * library for weight and size, and the sections and modules are counted; the result gains `performance`.
  * Rich text (content.innerContent) of divi/text, divi/blurb and divi/cta is read for headings,
  * images, links and length.
  */
@@ -34,10 +37,12 @@ final class Engine {
 	public const LONG_TEXT_WORDS = 300;
 
 	/** Layer 1: the content tree. */
-	public const TREE_CHECKS = array( 'heading-h1', 'heading-skip', 'image-alt', 'link-text', 'button-url', 'long-text' );
+	public const TREE_CHECKS = array( 'heading-h1', 'heading-skip', 'image-alt', 'link-text', 'button-url', 'long-text', 'image-weight', 'page-size' );
 	/** Layer 2: the page's SEO (PageSeo); the findings are page-level (empty path). */
 	public const SEO_CHECKS = array( 'seo-title', 'meta-description', 'slug', 'noindex' );
-	public const CHECKS     = array( 'heading-h1', 'heading-skip', 'image-alt', 'link-text', 'button-url', 'long-text', 'seo-title', 'meta-description', 'slug', 'noindex' );
+	/** Performance hints (Performance): image weight and dimensions from the media library, page size. */
+	public const PERFORMANCE_CHECKS = array( 'image-weight', 'page-size' );
+	public const CHECKS             = array( 'heading-h1', 'heading-skip', 'image-alt', 'link-text', 'button-url', 'long-text', 'image-weight', 'page-size', 'seo-title', 'meta-description', 'slug', 'noindex' );
 
 	/** Fallback default heading level of the modules with a title: heading h1, blurb h4, cta h2. */
 	public const DEFAULT_LEVELS = array( 'divi/heading' => 1, 'divi/blurb' => 4, 'divi/cta' => 2 );
@@ -46,6 +51,8 @@ final class Engine {
 	 * (blurb/module-default-render-attributes.json in Divi 5.19.1: imageIcon.innerContent.desktop.value.useIcon).
 	 */
 	public const DEFAULT_BLURB_USE_ICON = 'off';
+	/** Structure, not content: not counted as modules of the page. */
+	private const LAYOUT_MODULES = array( 'divi/row', 'divi/column', 'divi/row-inner', 'divi/column-inner' );
 	/** Modules whose content.innerContent is HTML. */
 	private const RICH_MODULES = array( 'divi/text', 'divi/blurb', 'divi/cta' );
 
@@ -71,6 +78,9 @@ final class Engine {
 	private const BLURB_SRC      = 'imageIcon.innerContent.desktop.value.src';
 	private const BLURB_ALT      = 'imageIcon.innerContent.desktop.value.alt';
 	private const BLURB_USE_ICON = 'imageIcon.innerContent.desktop.value.useIcon';
+	/** A module's background image: module.decoration.background.*.image.url (conversion outlines of section, row, column…). */
+	private const BG_URL    = 'module.decoration.background.desktop.value.image.url';
+	private const IMAGE_SRC = 'image.innerContent.desktop.value.src';
 	private const HTML_KEY  = 'content.innerContent.desktop.value';
 	private const ALT_KEY   = 'image.innerContent.desktop.value.alt';
 	private const BTN_TEXT  = 'button.innerContent.desktop.value.text';
@@ -81,6 +91,10 @@ final class Engine {
 	/** @var list<array<string,mixed>> Headings in document order: level, text, where. */
 	private array $headings = array();
 	private int $seq = 0;
+	/** @var list<array{src:string,at:array<string,mixed>}> Image references in tree order. */
+	private array $images = array();
+	private int $sections = 0;
+	private int $modules  = 0;
 	/** @var array<string,array<string,mixed>> Divi's default attributes per module, read once per audit. */
 	private array $defaults = array();
 
@@ -90,16 +104,23 @@ final class Engine {
 	/**
 	 * @param array<int,mixed>         $tree
 	 * @param array<string,mixed>|null $page The page's SEO data (PageSeo::collect()); null skips layer 2.
-	 * @return array{counts:array<string,int>,findings:list<array<string,mixed>>,checks:list<string>,truncated:bool,seo?:array<string,string>}
+	 * @return array{counts:array<string,int>,findings:list<array<string,mixed>>,checks:list<string>,truncated:bool,seo?:array<string,string>,performance:array<string,mixed>}
 	 */
 	public function audit( array $tree, ?array $page = null ): array {
 		$this->found    = array();
 		$this->headings = array();
 		$this->seq      = 0;
 		$this->defaults = array();
+		$this->images   = array();
+		$this->sections = 0;
+		$this->modules  = 0;
 
 		$this->walk( $tree, array() );
 		$this->heading_checks();
+		$performance = ( new Performance() )->analyze( $this->images, $this->sections, $this->modules );
+		foreach ( $performance['findings'] as $f ) {
+			$this->add( $f['check'], $f['severity'], $f['at'], $f['message'], $f['fix'] );
+		}
 		foreach ( null === $page ? array() : PageSeo::findings( $page ) as $f ) {
 			$this->add( $f['check'], $f['severity'], array( 'ord' => 0, 'path' => '', 'name' => '', 'label' => '' ), $f['message'], $f['fix'] );
 		}
@@ -125,7 +146,7 @@ final class Engine {
 			'checks'    => null === $page ? self::TREE_CHECKS : self::CHECKS,
 			'truncated' => count( $this->found ) > self::MAX_FINDINGS,
 		);
-		return null === $page ? $result : $result + array( 'seo' => PageSeo::summary( $page ) );
+		return ( null === $page ? $result : $result + array( 'seo' => PageSeo::summary( $page ) ) ) + array( 'performance' => $performance['summary'] );
 	}
 
 	/**
@@ -157,6 +178,12 @@ final class Engine {
 	 * @param array<string,mixed>  $at
 	 */
 	private function module( string $name, array $flat, array $at ): void {
+		if ( 'divi/section' === $name ) {
+			++$this->sections;
+		} elseif ( ! in_array( $name, self::LAYOUT_MODULES, true ) ) {
+			++$this->modules;
+		}
+		$this->image( $flat[ self::BG_URL ] ?? '', $at );
 		$title = isset( self::TITLE_KEYS[ $name ] ) ? Text::plain( $flat[ self::TITLE_KEYS[ $name ] ] ?? '' ) : '';
 		if ( '' !== $title ) {
 			$given = strtolower( trim( $flat[ self::LEVEL_KEY ] ?? '' ) );
@@ -175,15 +202,28 @@ final class Engine {
 			if ( '' !== $src && $no_alt && $this->blurb_shows_image( $flat ) ) {
 				$this->image_alt( $at, $src );
 			}
+			if ( $this->blurb_shows_image( $flat ) ) {
+				$this->image( $src, $at );
+			}
 		}
-		if ( 'divi/image' === $name && '' === Text::squash( $flat[ self::ALT_KEY ] ?? '' ) ) {
-			$this->image_alt( $at, $flat['image.innerContent.desktop.value.src'] ?? '' );
+		if ( 'divi/image' === $name ) {
+			if ( '' === Text::squash( $flat[ self::ALT_KEY ] ?? '' ) ) {
+				$this->image_alt( $at, $flat[ self::IMAGE_SRC ] ?? '' );
+			}
+			$this->image( $flat[ self::IMAGE_SRC ] ?? '', $at );
 		}
 		if ( isset( $flat[ self::BTN_TEXT ] ) || isset( $flat[ self::BTN_URL ] ) ) {
 			$this->button( $flat, $at );
 		}
 		if ( in_array( $name, self::RICH_MODULES, true ) && isset( $flat[ self::HTML_KEY ] ) ) {
 			$this->rich_text( $flat[ self::HTML_KEY ], $at );
+		}
+	}
+
+	/** Notes an image the content uses (empty addresses are no image); Performance judges them after the walk. @param array<string,mixed> $at */
+	private function image( string $src, array $at ): void {
+		if ( '' !== trim( $src ) ) {
+			$this->images[] = array( 'src' => $src, 'at' => $at );
 		}
 	}
 
@@ -254,6 +294,7 @@ final class Engine {
 			$this->headings[] = $h + array( 'at' => $at );
 		}
 		foreach ( $scan['images'] as $img ) {
+			$this->image( $img['src'], $at );
 			if ( '' === $img['alt'] ) {
 				$this->image_alt( $at, $img['src'], true );
 			}
