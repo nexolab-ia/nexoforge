@@ -317,12 +317,13 @@ final class TreeValidator {
 	 * colour is not empty, and draws nothing with fewer than two kept stops. A stop like {"position":"0%"} is
 	 * dropped silently, the gradient disappears and the section CSS becomes `background-image:url(…),!important`,
 	 * which hides the background image too. A gradient switched off, or whose stops are a global gradient variable
-	 * (a string) or are not sent (Divi's defaults apply), is not checked.
+	 * (a string) or are not sent (Divi's defaults apply), is not checked. A null `stops` is left to check_values(), which already
+	 * reports it once as "null is not allowed (omit the key)".
 	 *
 	 * @param array<mixed> $gradient
 	 */
 	private function check_gradient( array $gradient, string $path ): void {
-		if ( 'off' === ( $gradient['enabled'] ?? null ) || ! array_key_exists( 'stops', $gradient ) || is_string( $gradient['stops'] ) ) {
+		if ( 'off' === ( $gradient['enabled'] ?? null ) || ! isset( $gradient['stops'] ) || is_string( $gradient['stops'] ) ) {
 			return;
 		}
 		$stops = $gradient['stops'];
