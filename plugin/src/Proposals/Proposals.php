@@ -2,6 +2,7 @@
 
 namespace NexoForge\Proposals;
 
+use NexoForge\Admin\ProposalsScreen;
 use NexoForge\Content\ContentPipeline;
 use NexoForge\Content\Posts;
 use NexoForge\Content\PreparedContent;
@@ -185,6 +186,7 @@ final class Proposals {
 			update_post_meta( $id, self::META . $key, wp_slash( $value ) );
 		}
 		Review::flush_cache(); // the menu counter changed
+		( new Notifier() )->notify( (int) $id ); // only a stored proposal reaches this line
 		return (int) $id;
 	}
 
@@ -340,9 +342,10 @@ final class Proposals {
 			'type'        => $data['type'],
 			'summary'     => $this->summary( $data ),
 			'preview_url' => Preview::open_url( $id ),
+			'review_url'  => ProposalsScreen::review_url( $id ),
 			'message'     => sprintf(
 				/* translators: %d: proposal ID. */
-				__( 'Saved as proposal #%1$d. Nothing was changed on the site: a person must review and approve it first. Tell the user that proposal #%1$d is waiting for approval; list-proposals shows its status and any comment from the reviewer.', 'nexoforge' ),
+				__( 'Saved as proposal #%1$d. Nothing was changed on the site: a person must review and approve it first. Tell the user that proposal #%1$d is waiting for approval and give them review_url, where they approve or reject it (preview_url shows it rendered); list-proposals shows its status and any comment from the reviewer.', 'nexoforge' ),
 				$id
 			),
 		);

@@ -38,6 +38,17 @@ final class ProposalsScreen {
 		return add_query_arg( $args, admin_url( 'admin.php' ) );
 	}
 
+	/** The link to one proposal's row, on the tab it is listed in (the AI gives it in the chat, the email carries it). */
+	public static function review_url( int $id ): string {
+		$post = ( new Proposals() )->find( $id );
+		$tab  = 'pending';
+		if ( $post ) {
+			$status = Review::effective_status( $post );
+			$tab    = Proposals::STALE === $status ? 'stale' : ( in_array( $status, array( Proposals::APPROVED, Proposals::REJECTED ), true ) ? 'decided' : 'pending' );
+		}
+		return self::url( $tab ) . '#nexoforge-proposal-' . $id;
+	}
+
 	/** The count bubble for the current user's menu item ('' when there is nothing to decide), like WordPress' comments counter. */
 	public static function bubble(): string {
 		$count = Review::pending_count();
