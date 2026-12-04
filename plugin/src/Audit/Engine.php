@@ -121,8 +121,8 @@ final class Engine {
 	 */
 	private function module( string $name, array $flat, array $at ): void {
 		if ( isset( self::DEFAULT_LEVELS[ $name ] ) && '' !== Text::plain( $flat[ self::TITLE_KEY ] ?? '' ) ) {
-			$explicit         = preg_match( '/^h([1-6])$/', $flat[ self::LEVEL_KEY ] ?? '', $m ) ? (int) $m[1] : $this->default_level( $name );
-			$this->headings[] = array( 'level' => $explicit, 'text' => Text::plain( $flat[ self::TITLE_KEY ] ), 'at' => $at );
+			$level            = preg_match( '/^h([1-6])$/', $flat[ self::LEVEL_KEY ] ?? '', $m ) ? (int) $m[1] : $this->default_level( $name );
+			$this->headings[] = array( 'level' => $level, 'text' => Text::plain( $flat[ self::TITLE_KEY ] ), 'at' => $at );
 		}
 		if ( 'divi/image' === $name && '' === Text::squash( $flat[ self::ALT_KEY ] ?? '' ) ) {
 			$this->image_alt( $at, $flat['image.innerContent.desktop.value.src'] ?? '' );
@@ -259,7 +259,13 @@ final class Engine {
 		);
 	}
 
-	/* ---------- the path notation of Proposals\Diff ---------- */
+	/*
+	 * ---------- the path notation of Proposals\Diff ----------
+	 * module_name(), leaf_text() and flatten() copy the private helpers of Proposals\Diff (wrap_list,
+	 * module_name, leaf_text, flatten) so that a finding's path is the path the proposal summary gives
+	 * the same module. Invariant, pinned by ChecksTest::test_audit_paths_equal_the_paths_of_the_proposal_summary:
+	 * change one side and the other must follow.
+	 */
 
 	private static function module_name( string $name ): string {
 		switch ( preg_replace( '#^divi/#', '', $name ) ) {

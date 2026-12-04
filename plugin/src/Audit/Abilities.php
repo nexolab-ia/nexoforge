@@ -26,12 +26,7 @@ final class Abilities {
 			'nexoforge/audit-content',
 			array(
 				'label'               => __( 'Audit content', 'nexoforge' ),
-				'description'         => sprintf(
-					/* translators: 1: maximum findings returned, 2: word threshold of the long-text check. */
-					__( 'Audits the structure and basic accessibility of a page, post or Divi project (send id) or of the content tree one of your proposals would apply (send proposal), without changing anything and without any outside request. Send exactly one of id or proposal. Returns {target: {type, id, title}, counts: {error, warning, notice}, findings, checks, truncated}. Each finding is {check, severity (error, warning or notice), path (the module path used in proposal summaries, empty for the whole page), module: {name, label}, message, fix}. Findings are in page order, then in the order of checks; at most %1$d are returned and truncated is true when there were more (counts always cover all of them). checks lists the checks that ran: heading-h1 (more than one H1 is a warning; none is only a notice, because the theme\'s page title may already be the H1), heading-skip (a heading level that skips, for example h2 to h4: warning). Headings are the titles of Heading, Blurb and Call to action modules, with their effective level (the level set on the module, or else the default Divi renders: Heading h1, Blurb h4, Call to action h2), and the h1-h6 inside rich text, image-alt (image without alt text: error, also inside the rich text of Text, Blurb and Call to action modules; decorative images cannot be detected), link-text (button or link with no text: error; generic text such as "click here" or "leer más": warning), button-url (button with text but no link: warning) and long-text (a Text, Blurb or Call to action body with more than %2$d words and no h2-h6: notice). A proposal target is {type: "proposal", id, title, operation, target_id}. A proposal that deletes content or carries no content cannot be audited and is refused. Content that is not Divi 5 comes back with no findings and a note. Fix what it finds with update-content (a proposal on sites that work with proposals), then audit again.', 'nexoforge' ),
-					Engine::MAX_FINDINGS,
-					Engine::LONG_TEXT_WORDS
-				),
+				'description'         => self::description(),
 				'category'            => Server::CATEGORY,
 				'input_schema'        => array(
 					'type'                 => 'object',
@@ -46,6 +41,47 @@ final class Abilities {
 				'meta'                => array( 'annotations' => array( 'readonly' => true, 'destructive' => false, 'idempotent' => true ) ),
 			)
 		);
+	}
+
+	/**
+	 * The tool description, in small translatable sentences; the check list comes from Engine::CHECKS.
+	 */
+	public static function description(): string {
+		$checks = array(
+			'heading-h1'   => __( 'more than one H1 is a warning; none is only a notice, because the theme\'s page title may already be the H1', 'nexoforge' ),
+			'heading-skip' => __( 'a heading level that skips, for example h2 to h4: warning', 'nexoforge' ),
+			'image-alt'    => __( 'image without alt text: error, also inside rich text; decorative images cannot be detected', 'nexoforge' ),
+			'link-text'    => __( 'button or link with no text: error; generic text such as "click here" or "leer más": warning', 'nexoforge' ),
+			'button-url'   => __( 'button with text but no link: warning', 'nexoforge' ),
+			'long-text'    => sprintf(
+				/* translators: %d: word threshold of the long-text check. */
+				__( 'a body with more than %d words and no h2-h6: notice', 'nexoforge' ),
+				Engine::LONG_TEXT_WORDS
+			),
+		);
+		$list = array();
+		foreach ( Engine::CHECKS as $check ) {
+			$list[] = $check . ' (' . ( $checks[ $check ] ?? '' ) . ')';
+		}
+		$parts = array(
+			__( 'Audits the structure and basic accessibility of a page, post or Divi project (send id) or of the content tree one of your proposals would apply (send proposal), without changing anything and without any outside request.', 'nexoforge' ),
+			__( 'Send exactly one of id or proposal.', 'nexoforge' ),
+			__( 'Returns {target: {type, id, title}, counts: {error, warning, notice}, findings, checks, truncated}.', 'nexoforge' ),
+			__( 'Each finding is {check, severity (error, warning or notice), path (the module path used in proposal summaries, empty for the whole page), module: {name, label}, message, fix}.', 'nexoforge' ),
+			sprintf(
+				/* translators: %d: maximum findings returned. */
+				__( 'Findings are in page order, then in the order of checks; at most %d are returned and truncated is true when there were more (counts always cover all of them).', 'nexoforge' ),
+				Engine::MAX_FINDINGS
+			),
+			/* translators: %s: list of checks, each with what it reports. */
+			sprintf( __( 'checks lists the checks that ran: %s.', 'nexoforge' ), implode( '; ', $list ) ),
+			__( 'Headings are the titles of Heading, Blurb and Call to action modules, with their effective level (the level set on the module, or else the default Divi renders: Heading h1, Blurb h4, Call to action h2), and the h1-h6 inside rich text; rich text is the body of Text, Blurb and Call to action modules.', 'nexoforge' ),
+			__( 'A proposal target is {type: "proposal", id, title, operation, target_id}.', 'nexoforge' ),
+			__( 'A proposal that deletes content or carries no content cannot be audited and is refused.', 'nexoforge' ),
+			__( 'Content that is not Divi 5 comes back with no findings and a note.', 'nexoforge' ),
+			__( 'Fix what it finds with update-content (a proposal on sites that work with proposals), then audit again.', 'nexoforge' ),
+		);
+		return implode( ' ', $parts );
 	}
 
 	/**

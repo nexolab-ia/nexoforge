@@ -52,6 +52,9 @@ final class AuditAbilityTest extends WP_UnitTestCase {
 			$this->assertStringContainsString( $word, $ability->get_description() );
 		}
 
+		foreach ( \NexoForge\Audit\Engine::CHECKS as $check ) {
+			$this->assertStringContainsString( $check, $ability->get_description() );
+		}
 		$this->assertStringContainsString( 'effective level', $ability->get_description() );
 		$this->assertStringNotContainsString( 'only when their level is set', $ability->get_description() );
 
