@@ -20,6 +20,22 @@
 2. Modify the returned `tree` (keep everything you do not intend to change).
 3. `nexoforge-update-content` `{id, tree}`. **A tree replaces the whole content**: never send only the part you changed. You may also send only `title` or `status`.
 
+## Audit a page
+
+`nexoforge-audit-content` `{id}` (a page, post or project) or `{proposal}` (one of your proposals) is read-only: it changes nothing and makes no outside request. Call it:
+
+- after you create or update a page, or prepare a proposal (audit it before telling the person it is ready);
+- whenever the person asks you to review or improve a page.
+
+Then:
+
+1. Explain the findings to the person in their language, by severity (`error` first, then `warning`, then `notice`), with the `module.label` and `path` so they can find the module (an empty `path` is the whole page). Do not paste the raw JSON, and do not list every notice if there are many: group the similar ones.
+2. Fix the content problems (headings, image `alt`, link and button text, button URLs, long text without headings) with `nexoforge-update-content`: `get-content`, change the tree, send it back (see "Change an existing page"). In proposal mode that becomes a proposal the person approves. Then audit again; with `proposal` you can check your new proposal before the person reviews it. Do not "fix" a notice the person does not want (for example a missing H1 when the theme prints the page title).
+3. **SEO metadata is read-only.** The SEO title, meta description and `noindex` come from Yoast SEO, Rank Math or SEOPress (`seo.plugin` says which). You cannot write them: tell the person what to write instead (a suggested title of 30-60 characters, a description of 70-160) and where (the SEO box under the page editor, or the plugin's own screen). The page title and slug are different: `update-content` `{title}` changes the title.
+4. **Performance hints are advice.** For a heavy image, suggest compressing it or replacing it with a smaller one (you can `upload-media` a smaller copy and use it in the tree); for a page with many sections or modules, suggest splitting it into several pages. Do not rebuild the page for a notice.
+
+Only Divi 5 content is audited (a page that is not returns a `note` and no findings), and a proposal that deletes content cannot be audited.
+
 ## Snapshots and rollback
 
 - Before every update, delete and rollback, NexoForge saves a snapshot of the previous version automatically. You do not need to ask.
