@@ -23,6 +23,7 @@ trait McpClient {
 		( new Role() )->ensure();
 		delete_option( AiUser::ACCESS_OPTION );
 		delete_option( AiUser::DRAFT_OPTION );
+		delete_option( \NexoForge\Access\WriteMode::OPTION );
 		( new ConnectorKey() )->revoke();
 		$this->ai_id = ( new AiUser() )->create_ai_user();
 

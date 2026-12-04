@@ -3,7 +3,9 @@
 namespace NexoForge\Content;
 
 use NexoForge\Divi\Gateway;
+use NexoForge\Access\WriteMode;
 use NexoForge\Mcp\Server;
+use NexoForge\Proposals\Proposals;
 use NexoForge\Snapshots\Snapshots;
 use WP_Error;
 use WP_Post;
@@ -16,13 +18,7 @@ use WP_Post;
  */
 final class Abilities {
 
-	/** Offending values listed in an unsafe-URL error: enough to fix by hand without flooding the reply; the rest is only counted. */
-	private const MAX_UNSAFE_LINES = 50;
-
 	private const STATUSES = array( 'publish', 'draft', 'pending', 'private', 'future' );
-
-	/** @var list<string> Third-party PHP diagnostics ignored by the last trial render. */
-	private array $render_warnings = array();
 
 	public function register(): void {
 		add_action( 'wp_abilities_api_init', array( $this, 'register_abilities' ) );
@@ -46,6 +42,10 @@ final class Abilities {
 			'type'        => 'string',
 			'enum'        => array( 'draft', 'publish' ),
 			'description' => __( 'draft or publish. Publishing may be disabled on this site.', 'nexoforge' ),
+		);
+		$reason = array(
+			'type'        => 'string',
+			'description' => __( 'Only when this site works with proposals: why you propose this change, in a sentence or two for the person who reviews it (plain text, longer text is cut at 1000 characters). Ignored otherwise.', 'nexoforge' ),
 		);
 
 		$this->add(
@@ -85,7 +85,7 @@ final class Abilities {
 		$this->add(
 			'create-content',
 			__( 'Create content', 'nexoforge' ),
-			__( 'Creates a page, post or Divi project from a content tree and saves it as valid Divi 5 content. Use status "draft" unless the user asked to publish. If PHP warnings from other plugins appeared while checking the page, the result lists them in warnings (the page is saved anyway). A link or other value with a protocol that is not allowed (javascript:, data:, file:… under URL attributes only http, https, mailto, tel, relative paths and anchors) is refused with an error that lists each path; nothing is saved.', 'nexoforge' ),
+			__( 'Creates a page, post or Divi project from a content tree and saves it as valid Divi 5 content. Use status "draft" unless the user asked to publish. If PHP warnings from other plugins appeared while checking the page, the result lists them in warnings (the page is saved anyway). A link or other value with a protocol that is not allowed (javascript:, data:, file:… under URL attributes only http, https, mailto, tel, relative paths and anchors) is refused with an error that lists each path; nothing is saved. On a site that works with proposals nothing is created: the content is checked the same way and stored as a proposal for a person to approve, and the result is {proposal_id, status: "pending", …} instead of the page.', 'nexoforge' ),
 			array(
 				'type'                 => 'object',
 				'properties'           => array(
@@ -93,6 +93,7 @@ final class Abilities {
 					'title'  => array( 'type' => 'string', 'minLength' => 1, 'description' => __( 'Title.', 'nexoforge' ) ),
 					'status' => $status,
 					'tree'   => $tree,
+					'reason' => $reason,
 				),
 				'required'             => array( 'type', 'title', 'tree' ),
 				'additionalProperties' => false,
@@ -104,7 +105,7 @@ final class Abilities {
 		$this->add(
 			'update-content',
 			__( 'Update content', 'nexoforge' ),
-			__( 'Changes the title, status and/or content tree of a page, post or project. The previous version is saved as a snapshot first, so it can be restored with rollback. A tree replaces the whole content: call get-content first and send the modified tree. Existing non-Divi content (classic editor or Gutenberg) is replaced, not merged: rebuild it in the tree (get-content shows it in legacy_html) and the page is converted to Divi 5. Update replaces the whole content and never keeps non-Divi blocks (core/paragraph, core/group…) or loose HTML: any legacy_html that should stay on the page must be carried into a text module of the tree, or it is lost (it remains recoverable from the snapshot). If PHP warnings from other plugins appeared while checking the page, the result lists them in warnings (the page is saved anyway). A link or other value with a protocol that is not allowed (javascript:, data:, file:… under URL attributes only http, https, mailto, tel, relative paths and anchors) is refused with an error that lists each path; nothing is saved and no snapshot is taken.', 'nexoforge' ),
+			__( 'Changes the title, status and/or content tree of a page, post or project. The previous version is saved as a snapshot first, so it can be restored with rollback. A tree replaces the whole content: call get-content first and send the modified tree. Existing non-Divi content (classic editor or Gutenberg) is replaced, not merged: rebuild it in the tree (get-content shows it in legacy_html) and the page is converted to Divi 5. Update replaces the whole content and never keeps non-Divi blocks (core/paragraph, core/group…) or loose HTML: any legacy_html that should stay on the page must be carried into a text module of the tree, or it is lost (it remains recoverable from the snapshot). If PHP warnings from other plugins appeared while checking the page, the result lists them in warnings (the page is saved anyway). A link or other value with a protocol that is not allowed (javascript:, data:, file:… under URL attributes only http, https, mailto, tel, relative paths and anchors) is refused with an error that lists each path; nothing is saved and no snapshot is taken. On a site that works with proposals nothing is changed: the content is checked the same way and stored as a proposal for a person to approve (this also works for published pages), and the result is {proposal_id, status: "pending", …}.', 'nexoforge' ),
 			array(
 				'type'                 => 'object',
 				'properties'           => array(
@@ -112,26 +113,27 @@ final class Abilities {
 					'title'  => array( 'type' => 'string', 'minLength' => 1, 'description' => __( 'New title.', 'nexoforge' ) ),
 					'status' => $status,
 					'tree'   => $tree,
+					'reason' => $reason,
 				),
 				'required'             => array( 'id' ),
 				'additionalProperties' => false,
 			),
 			array( $this, 'update_content' ),
-			static fn( $input = null ) => self::allowed( Posts::editable( (int) ( $input['id'] ?? 0 ) ) ),
+			static fn( $input = null ) => self::allowed( Posts::writable( (int) ( $input['id'] ?? 0 ) ) ),
 			array( false, true, true )
 		);
 		$this->add(
 			'delete-content',
 			__( 'Delete content', 'nexoforge' ),
-			__( 'Moves a page, post or project to the trash (it is never deleted permanently). A snapshot is saved first and can be restored with rollback.', 'nexoforge' ),
+			__( 'Moves a page, post or project to the trash (it is never deleted permanently). A snapshot is saved first and can be restored with rollback. On a site that works with proposals nothing is trashed: a deletion proposal is stored for a person to approve.', 'nexoforge' ),
 			array(
 				'type'                 => 'object',
-				'properties'           => array( 'id' => $id ),
+				'properties'           => array( 'id' => $id, 'reason' => $reason ),
 				'required'             => array( 'id' ),
 				'additionalProperties' => false,
 			),
 			array( $this, 'delete_content' ),
-			static fn( $input = null ) => self::allowed( Posts::deletable( (int) ( $input['id'] ?? 0 ) ) ),
+			static fn( $input = null ) => self::allowed( Posts::writable( (int) ( $input['id'] ?? 0 ), 'delete' ) ),
 			array( false, true, true )
 		);
 		$this->add(
@@ -309,32 +311,32 @@ final class Abilities {
 		if ( is_wp_error( $allowed ) ) {
 			return $allowed;
 		}
-		$markup = $this->markup( $input['tree'] ?? null );
-		if ( is_wp_error( $markup ) ) {
-			return $markup;
+		$prepared = ( new ContentPipeline() )->prepare( $input['tree'] ?? null );
+		if ( is_wp_error( $prepared ) ) {
+			return $prepared;
 		}
-		$warnings = $this->render_warnings;
+		if ( ( new WriteMode() )->proposals_active() ) {
+			return $this->propose(
+				array(
+					'operation' => Proposals::CREATE,
+					'type'      => $type->name,
+					'title'     => (string) $input['title'],
+					'status'    => $status,
+					'prepared'  => $prepared,
+					'reason'    => (string) ( $input['reason'] ?? '' ),
+				)
+			);
+		}
 
-		$id = StepTimer::measure(
-			'save',
-			static fn() => wp_insert_post(
-				wp_slash(
-					array(
-						'post_type'    => $type->name,
-						'post_title'   => (string) $input['title'],
-						'post_status'  => $status,
-						'post_content' => $markup,
-					)
-				),
-				true
+		return ( new ContentWriter() )->apply(
+			null,
+			$prepared,
+			array(
+				'type'   => $type->name,
+				'title'  => (string) $input['title'],
+				'status' => $status,
 			)
 		);
-		if ( is_wp_error( $id ) ) {
-			return $id;
-		}
-		StepTimer::measure( 'save', fn() => $this->mark_as_divi5( (int) $id ) );
-
-		return $this->saved( (int) $id, $warnings );
 	}
 
 	/**
@@ -342,7 +344,7 @@ final class Abilities {
 	 * @return array<string,mixed>|WP_Error
 	 */
 	public function update_content( $input = array() ) {
-		$post = Posts::editable( (int) ( $input['id'] ?? 0 ) );
+		$post = Posts::writable( (int) ( $input['id'] ?? 0 ) );
 		if ( is_wp_error( $post ) ) {
 			return $post;
 		}
@@ -353,41 +355,41 @@ final class Abilities {
 			return new WP_Error( 'nexoforge_in_trash', __( 'This content is in the trash. Restore it with rollback (list-snapshots shows the saved versions) before editing it.', 'nexoforge' ) );
 		}
 
-		$changes  = array( 'ID' => $post->ID );
-		$warnings = array();
+		$fields = array();
 		if ( isset( $input['title'] ) ) {
-			$changes['post_title'] = (string) $input['title'];
+			$fields['title'] = (string) $input['title'];
 		}
 		if ( isset( $input['status'] ) ) {
 			$allowed = $this->check_status( (string) $input['status'], Posts::type_object( $post->post_type ) );
 			if ( is_wp_error( $allowed ) ) {
 				return $allowed;
 			}
-			$changes['post_status'] = (string) $input['status'];
+			$fields['status'] = (string) $input['status'];
 		}
+		$prepared = null;
 		if ( isset( $input['tree'] ) ) {
-			$markup = $this->markup( $input['tree'], $post->post_content );
-			if ( is_wp_error( $markup ) ) {
-				return $markup;
+			$prepared = ( new ContentPipeline() )->prepare( $input['tree'], $post );
+			if ( is_wp_error( $prepared ) ) {
+				return $prepared;
 			}
-			$changes['post_content'] = $markup;
-			$warnings                = $this->render_warnings;
 		}
 
-		// Everything is validated: now save the previous version, then change it.
-		$snapshot = StepTimer::measure( 'snapshot', static fn() => ( new Snapshots() )->take( $post->ID, 'update' ) );
-		if ( is_wp_error( $snapshot ) ) {
-			return $snapshot;
-		}
-		$result = StepTimer::measure( 'save', static fn() => wp_update_post( wp_slash( $changes ), true ) );
-		if ( is_wp_error( $result ) ) {
-			return $result;
-		}
-		if ( isset( $changes['post_content'] ) ) {
-			StepTimer::measure( 'save', fn() => $this->mark_as_divi5( $post->ID ) );
+		if ( ( new WriteMode() )->proposals_active() ) {
+			// Posts::writable() lets the AI user through on published pages only because of this branch.
+			return $this->propose(
+				array(
+					'operation' => Proposals::UPDATE,
+					'target'    => $post,
+					'title'     => $fields['title'] ?? null,
+					'status'    => $fields['status'] ?? null,
+					'prepared'  => $prepared,
+					'reason'    => (string) ( $input['reason'] ?? '' ),
+				)
+			);
 		}
 
-		return $this->saved( $post->ID, $warnings );
+		// Everything is validated: the writer saves the previous version, then changes it.
+		return ( new ContentWriter() )->apply( $post, $prepared, $fields );
 	}
 
 	/**
@@ -395,7 +397,7 @@ final class Abilities {
 	 * @return array<string,mixed>|WP_Error
 	 */
 	public function delete_content( $input = array() ) {
-		$post = Posts::deletable( (int) ( $input['id'] ?? 0 ) );
+		$post = Posts::writable( (int) ( $input['id'] ?? 0 ), 'delete' );
 		if ( is_wp_error( $post ) ) {
 			return $post;
 		}
@@ -405,6 +407,16 @@ final class Abilities {
 		// wp_trash_post() deletes for good when the trash is disabled; the AI never may.
 		if ( ! EMPTY_TRASH_DAYS ) {
 			return new WP_Error( 'nexoforge_no_trash', __( 'The trash is disabled on this site, so the content was not deleted.', 'nexoforge' ) );
+		}
+
+		if ( ( new WriteMode() )->proposals_active() ) {
+			return $this->propose(
+				array(
+					'operation' => Proposals::DELETE,
+					'target'    => $post,
+					'reason'    => (string) ( $input['reason'] ?? '' ),
+				)
+			);
 		}
 
 		$snapshot = ( new Snapshots() )->take( $post->ID, 'delete' );
@@ -418,6 +430,18 @@ final class Abilities {
 			'id'     => $post->ID,
 			'status' => 'trash',
 		);
+	}
+
+	/**
+	 * Stores a proposal instead of writing (proposals mode); the site is not touched.
+	 *
+	 * @param array<string,mixed> $args See Proposals::create().
+	 * @return array<string,mixed>|WP_Error
+	 */
+	public function propose( array $args ) {
+		$proposals = new Proposals();
+		$id        = $proposals->create( $args );
+		return is_wp_error( $id ) ? $id : $proposals->receipt( $id );
 	}
 
 	/**
@@ -435,130 +459,10 @@ final class Abilities {
 	 * @return true|WP_Error
 	 */
 	private function check_status( string $status, \WP_Post_Type $type ) {
-		if ( 'publish' === $status && ! current_user_can( $type->cap->publish_posts ) ) {
+		// A proposal may ask to publish: the person who approves it decides, with their own capabilities.
+		if ( 'publish' === $status && ! ( new WriteMode() )->proposals_active() && ! current_user_can( $type->cap->publish_posts ) ) {
 			return new WP_Error( 'nexoforge_publish_not_allowed', __( 'Publishing is not allowed for the AI user on this site: it can only save drafts. Use status "draft".', 'nexoforge' ) );
 		}
 		return true;
-	}
-
-	/**
-	 * Validates, sanitizes and serializes a tree to Divi 5 block markup.
-	 *
-	 * @param mixed $tree
-	 * @return string|WP_Error
-	 */
-	private function markup( $tree, string $stored_content = '' ) {
-		$gateway   = new Gateway();
-		$validator = StepTimer::measure( 'setup', static fn() => TreeValidator::from_gateway( $gateway ) );
-		if ( is_wp_error( $validator ) ) {
-			return $validator;
-		}
-		// Without unfiltered_html, unsafe URLs are all reported by unsafe_urls() below (same filter as sanitize()).
-		$can_unfiltered = current_user_can( 'unfiltered_html' );
-		$errors         = StepTimer::measure( 'validate', static fn() => $validator->validate( $tree, TreeSerializer::layout_references( $stored_content ), $can_unfiltered ) );
-		if ( array() !== $errors ) {
-			return new WP_Error(
-				'nexoforge_invalid_tree',
-				sprintf(
-					/* translators: %d: number of problems. */
-					_n( 'The content tree has %d problem:', 'The content tree has %d problems:', count( $errors ), 'nexoforge' ),
-					count( $errors )
-				) . "\n- " . implode( "\n- ", $errors )
-			);
-		}
-
-		// A value the URL protocol filter would change is refused, not silently corrected. Nothing has
-		// been stored or snapshotted yet (callers save only after markup() succeeds).
-		if ( ! $can_unfiltered ) {
-			$unsafe = StepTimer::measure( 'unsafe_urls', static fn() => TreeSerializer::unsafe_urls( (array) $tree ) );
-			if ( array() !== $unsafe ) {
-				return $this->unsafe_urls_error( $unsafe );
-			}
-		}
-
-		// Block attributes are JSON-escaped, so WordPress's own kses never sees the HTML inside
-		// them; strip it here the way kses would for a user without unfiltered_html.
-		$tree   = StepTimer::measure( 'sanitize', static fn() => TreeSerializer::sanitize( TreeSerializer::global_colors( (array) $tree ), $can_unfiltered ) );
-		// A client-supplied builderVersion survives only when the page being updated already stores it.
-		$markup = StepTimer::measure( 'serialize', static fn() => TreeSerializer::serialize( $tree, $gateway->version(), TreeSerializer::builder_versions( $stored_content ) ) );
-		if ( strlen( $markup ) > TreeValidator::MAX_BYTES ) {
-			return new WP_Error( 'nexoforge_tree_too_large', __( 'The content is larger than 2 MB. Split it into several pages.', 'nexoforge' ) );
-		}
-		// Markup byte-identical to what the post stores is what the site already renders (S12.2): validation,
-		// the URL check and sanitizing above still ran, and the render is the single most expensive step.
-		// Anything that differs, and every create, is rendered below.
-		if ( '' !== $stored_content && $markup === $stored_content ) {
-			$this->render_warnings = array();
-			return $markup;
-		}
-		$trial  = new TrialRender();
-		$result = StepTimer::measure( 'trial_render', static fn() => $trial->run( $markup ) );
-		if ( is_wp_error( $result ) ) {
-			return $result;
-		}
-		// Warnings from other plugins' code are not a reason to refuse the save: pass them on.
-		$this->render_warnings = $trial->warnings();
-		return $markup;
-	}
-
-	/**
-	 * @param list<array{path:string,scheme:string}> $unsafe
-	 */
-	private function unsafe_urls_error( array $unsafe ): WP_Error {
-		$lines = array();
-		foreach ( array_slice( $unsafe, 0, self::MAX_UNSAFE_LINES ) as $item ) {
-			/* translators: %s: URL scheme such as javascript. */
-			$lines[] = $item['path'] . ': ' . sprintf( __( '%s: is not allowed', 'nexoforge' ), $item['scheme'] );
-		}
-		if ( count( $unsafe ) > self::MAX_UNSAFE_LINES ) {
-			/* translators: %d: number of values not listed. */
-			$lines[] = sprintf( __( '…and %d more', 'nexoforge' ), count( $unsafe ) - self::MAX_UNSAFE_LINES );
-		}
-		return new WP_Error(
-			'nexoforge_unsafe_url',
-			sprintf(
-				/* translators: %d: number of values. */
-				_n( 'Nothing was saved: %d value has a protocol that is not allowed.', 'Nothing was saved: %d values have a protocol that is not allowed.', count( $unsafe ), 'nexoforge' ),
-				count( $unsafe )
-			) . ' ' . __( 'Under URL attributes (url, linkUrl, src, srcset, href, background image/video…) use http, https, mailto, tel, a /relative/path, #anchor or ?query; in other text values never start a value with javascript:, vbscript:, file:, blob:, filesystem:, view-source: or a data: URL.', 'nexoforge' )
-			. "\n- " . implode( "\n- ", $lines )
-		);
-	}
-
-	/**
-	 * Meta that makes Divi treat the post as a Divi 5 layout (what Divi's own builder save writes).
-	 *
-	 * Findings (Divi 5.19.1, includes/builder-5/server/VisualBuilder/REST/SyncToServer/SyncToServerController.php
-	 * and Framework/Portability): a save from the Visual Builder writes `_et_pb_use_divi_5` = on
-	 * (marks the post as Divi 5 so the D5 Readiness migrator skips it and the page is rendered
-	 * and edited as D5), `_et_pb_use_builder` = on (legacy flag D4 components still read) and
-	 * `_et_pb_show_page_creation` = off (hides the "start building" screen). `_et_pb_built_for_post_type`
-	 * belongs to library layouts only, `_et_pb_page_layout` is an optional sidebar choice and
-	 * `_et_pb_old_content` is the Classic Editor backup: none are needed to render a page.
-	 * Verified over HTTP on the local stack: the same block markup renders (et_pb_text, et_pb_button)
-	 * with no meta, with only `_et_pb_use_builder` and with only `_et_pb_use_divi_5`; the meta is what
-	 * lets the Visual Builder open the page as Divi 5 and keeps the D5 Readiness migrator away, so we
-	 * always write all three, exactly like Divi's own save.
-	 */
-	private function mark_as_divi5( int $id ): void {
-		update_post_meta( $id, '_et_pb_use_builder', 'on' );
-		update_post_meta( $id, '_et_pb_use_divi_5', 'on' );
-		update_post_meta( $id, '_et_pb_show_page_creation', 'off' );
-	}
-
-	/**
-	 * @param list<string> $warnings
-	 * @return array{id:int,status:string,link:string,warnings?:list<string>}
-	 */
-	private function saved( int $id, array $warnings = array() ): array {
-		$result = array(
-			'id'     => $id,
-			'status' => (string) get_post_status( $id ),
-			'link'   => (string) get_permalink( $id ),
-		);
-		if ( array() !== $warnings ) {
-			$result['warnings'] = $warnings;
-		}
-		return $result;
 	}
 }

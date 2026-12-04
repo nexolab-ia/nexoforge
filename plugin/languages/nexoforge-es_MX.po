@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: \n"
 "Last-Translator: \n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-03T17:04:46+00:00\n"
+"PO-Revision-Date: 2026-12-03T18:39:37+00:00\n"
 "POT-Creation-Date: 2026-12-03T01:51:12+00:00\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Project-Id-Version: NexoForge 0.1.0\n"
@@ -32,76 +32,80 @@ msgstr "NexoLabs"
 msgid "NexoForge is missing its dependencies. Reinstall the plugin from a release package."
 msgstr "A NexoForge le faltan dependencias. Reinstala el plugin desde un paquete de versión."
 
-#: src/Access/AiUser.php:49
+#: src/Access/AiUser.php:50
 msgid "A user named \"nexoforge-ai\" already exists and was not created by NexoForge."
 msgstr "Ya existe un usuario llamado \"nexoforge-ai\" que no fue creado por NexoForge."
 
-#: src/Access/AiUser.php:61
+#: src/Access/AiUser.php:62
 msgid "NexoForge AI"
 msgstr "NexoForge IA"
 
-#: src/Access/AiUser.php:82
+#: src/Access/AiUser.php:83
 msgid "Choose an existing user, other than the AI user, to receive its content."
 msgstr "Elige un usuario existente, distinto del usuario de IA, para recibir su contenido."
 
-#: src/Access/AiUser.php:88
+#: src/Access/AiUser.php:89
 msgid "The AI user could not be deleted."
 msgstr "No se pudo eliminar el usuario de IA."
 
-#: src/Admin/Actions.php:55
+#: src/Admin/Actions.php:56
 msgid "New connector key generated. Copy it now: it is shown only once. The previous key no longer works."
 msgstr "Se generó una nueva clave del conector. Cópiala ahora: solo se muestra una vez. La clave anterior ya no funciona."
 
-#: src/Admin/Actions.php:62
+#: src/Admin/Actions.php:63
 msgid "Connector key revoked. No AI app can connect until you generate a new one."
 msgstr "Clave del conector revocada. Ninguna app de IA podrá conectarse hasta que generes una nueva."
 
-#: src/Admin/Actions.php:68
-#: src/Admin/Actions.php:105
-#: src/Admin/Actions.php:111
+#: src/Admin/Actions.php:69
+#: src/Admin/Actions.php:106
+#: src/Admin/Actions.php:115
 msgid "Setting saved."
 msgstr "Configuración guardada."
 
-#: src/Admin/Actions.php:78
+#: src/Admin/Actions.php:79
 msgid "That app is no longer connected."
 msgstr "Esa aplicación ya no está conectada."
 
 #. translators: %s: name of the app, as given by the app itself.
-#: src/Admin/Actions.php:81
+#: src/Admin/Actions.php:82
 #, php-format
 msgid "%s was disconnected. Its access is revoked."
 msgstr "%s se desconectó. Su acceso fue revocado."
 
-#: src/Admin/Actions.php:88
+#: src/Admin/Actions.php:89
 msgid "No apps were connected."
 msgstr "No había aplicaciones conectadas."
 
-#: src/Admin/Actions.php:90
+#: src/Admin/Actions.php:91
 msgid "All apps were disconnected. Their access is revoked."
 msgstr "Todas las aplicaciones se desconectaron. Su acceso fue revocado."
 
-#: src/Admin/Actions.php:99
+#: src/Admin/Actions.php:100
 msgid "AI user ready."
 msgstr "Usuario de IA listo."
 
-#: src/Admin/Actions.php:120
+#: src/Admin/Actions.php:113
+msgid "Choose one of the options. Nothing was changed."
+msgstr "Elige una de las opciones. No se cambió nada."
+
+#: src/Admin/Actions.php:124
 msgid "AI user deleted. Its content now belongs to you."
 msgstr "Usuario de IA eliminado. Su contenido ahora es tuyo."
 
-#: src/Admin/Actions.php:130
+#: src/Admin/Actions.php:134
 msgid "That snapshot no longer exists."
 msgstr "Esa instantánea ya no existe."
 
-#: src/Admin/Actions.php:133
+#: src/Admin/Actions.php:137
 msgid "You are not allowed to edit this content."
 msgstr "No tienes permiso para editar este contenido."
 
-#: src/Admin/Actions.php:140
+#: src/Admin/Actions.php:144
 msgid "Snapshot restored. The previous state was saved as a new snapshot."
 msgstr "Instantánea restaurada. El estado anterior se guardó como una nueva instantánea."
 
-#: src/Admin/Actions.php:181
-#: src/Admin/Screen.php:65
+#: src/Admin/Actions.php:185
+#: src/Admin/Screen.php:66
 msgid "You are not allowed to do this."
 msgstr "No tienes permiso para hacer esto."
 
@@ -181,309 +185,329 @@ msgstr "Gemini CLI"
 msgid "Add this to ~/.gemini/settings.json, then run /mcp auth nexoforge inside Gemini CLI and sign in with WordPress (OAuth):"
 msgstr "Agrega esto a ~/.gemini/settings.json, luego ejecuta /mcp auth nexoforge dentro de Gemini CLI e inicia sesión con WordPress (OAuth):"
 
-#: src/Admin/Screen.php:35
 #: src/Admin/Screen.php:36
-#: src/Admin/Screen.php:72
+#: src/Admin/Screen.php:37
+#: src/Admin/Screen.php:73
 #: src/Mcp/Server.php:98
 msgid "NexoForge"
 msgstr "NexoForge"
 
-#: src/Admin/Screen.php:57
-#: src/Admin/Screen.php:136
+#: src/Admin/Screen.php:58
+#: src/Admin/Screen.php:137
 msgid "Connection"
 msgstr "Conexión"
 
-#: src/Admin/Screen.php:58
-#: src/Admin/Screen.php:264
+#: src/Admin/Screen.php:59
+#: src/Admin/Screen.php:265
 msgid "AI access"
 msgstr "Acceso de IA"
 
-#: src/Admin/Screen.php:59
-#: src/Admin/Screen.php:322
+#: src/Admin/Screen.php:60
+#: src/Admin/Screen.php:335
 msgid "Activity"
 msgstr "Actividad"
 
-#: src/Admin/Screen.php:138
+#: src/Admin/Screen.php:139
 msgid "Endpoint URL"
 msgstr "URL del endpoint"
 
-#: src/Admin/Screen.php:139
+#: src/Admin/Screen.php:140
 msgid "Connector key"
 msgstr "Clave del conector"
 
-#: src/Admin/Screen.php:141
+#: src/Admin/Screen.php:142
 msgid "The new key could not be displayed. Generate a new key to connect your AI app."
 msgstr "No se pudo mostrar la nueva clave. Genera una clave nueva para conectar tu app de IA."
 
-#: src/Admin/Screen.php:144
+#: src/Admin/Screen.php:145
 msgid "Copy your key now. It is shown only once."
 msgstr "Copia tu clave ahora. Solo se muestra una vez."
 
-#: src/Admin/Screen.php:147
+#: src/Admin/Screen.php:148
 msgid "Status: a key is configured."
 msgstr "Estado: hay una clave configurada."
 
-#: src/Admin/Screen.php:147
+#: src/Admin/Screen.php:148
 msgid "Status: no key configured."
 msgstr "Estado: no hay ninguna clave configurada."
 
-#: src/Admin/Screen.php:149
+#: src/Admin/Screen.php:150
 msgid "Regenerate key"
 msgstr "Regenerar clave"
 
-#: src/Admin/Screen.php:149
+#: src/Admin/Screen.php:150
 msgid "Generate key"
 msgstr "Generar clave"
 
-#: src/Admin/Screen.php:152
+#: src/Admin/Screen.php:153
 msgid "Regenerate the key? The current key stops working immediately."
 msgstr "¿Regenerar la clave? La clave actual dejará de funcionar de inmediato."
 
-#: src/Admin/Screen.php:160
+#: src/Admin/Screen.php:161
 msgid "Revoke the key? AI apps using it will stop working."
 msgstr "¿Revocar la clave? Las apps de IA que la usan dejarán de funcionar."
 
-#: src/Admin/Screen.php:161
+#: src/Admin/Screen.php:162
 msgid "Revoke key"
 msgstr "Revocar clave"
 
-#: src/Admin/Screen.php:167
+#: src/Admin/Screen.php:168
 msgid "Allow the key in the URL"
 msgstr "Permitir la clave en la URL"
 
-#: src/Admin/Screen.php:172
+#: src/Admin/Screen.php:173
 msgid "Accept ?key=… in the endpoint URL"
 msgstr "Aceptar ?key=… en la URL del endpoint"
 
-#: src/Admin/Screen.php:174
-#: src/Admin/Screen.php:287
-#: src/Admin/Screen.php:293
+#: src/Admin/Screen.php:175
+#: src/Admin/Screen.php:288
+#: src/Admin/Screen.php:307
 msgid "Save"
 msgstr "Guardar"
 
-#: src/Admin/Screen.php:175
+#: src/Admin/Screen.php:176
 msgid "Warning:"
 msgstr "Advertencia:"
 
-#: src/Admin/Screen.php:176
+#: src/Admin/Screen.php:177
 msgid "URLs that contain the key end up in server and proxy logs and in browser history. Leave this off unless your AI app can only take a URL. Prefer OAuth (sign in with WordPress), which needs no key in the URL."
 msgstr "Las URL que contienen la clave acaban en los registros del servidor y del proxy y en el historial del navegador. Déjalo desactivado salvo que tu aplicación de IA solo pueda usar una URL. Prefiere OAuth (iniciar sesión con WordPress), que no necesita la clave en la URL."
 
-#: src/Admin/Screen.php:182
+#: src/Admin/Screen.php:183
 msgid "Connect an AI app"
 msgstr "Conectar una app de IA"
 
-#: src/Admin/Screen.php:183
+#: src/Admin/Screen.php:184
 msgid "Sign in with WordPress (OAuth) is the recommended way:"
 msgstr "Iniciar sesión con WordPress (OAuth) es la forma recomendada:"
 
-#: src/Admin/Screen.php:184
+#: src/Admin/Screen.php:185
 msgid "paste the endpoint URL in your AI app and approve the connection with your administrator account. The connector key is the alternative for apps without OAuth."
 msgstr "pega la URL del endpoint en tu aplicación de IA y aprueba la conexión con tu cuenta de administrador. La clave del conector es la alternativa para aplicaciones sin OAuth."
 
-#: src/Admin/Screen.php:187
+#: src/Admin/Screen.php:188
 msgid "Whichever way you connect, the AI acts as the limited AI user (never as you). It only works if that user exists and AI access is on; check it in the"
 msgstr "Te conectes como te conectes, la IA actúa como el usuario de IA limitado (nunca como tú). Solo funciona si ese usuario existe y el acceso de IA está activado; compruébalo en la"
 
-#: src/Admin/Screen.php:189
+#: src/Admin/Screen.php:190
 msgid "AI access tab"
 msgstr "pestaña Acceso de IA"
 
-#: src/Admin/Screen.php:192
+#: src/Admin/Screen.php:193
 msgid "The guides show a placeholder instead of your key. Generate a key to see them filled in once."
 msgstr "Las guías muestran un marcador en lugar de tu clave. Genera una clave para verlas completas una sola vez."
 
-#: src/Admin/Screen.php:197
+#: src/Admin/Screen.php:198
 msgid "template, not verified"
 msgstr "plantilla, sin verificar"
 
-#: src/Admin/Screen.php:206
+#: src/Admin/Screen.php:207
 msgid "Official documentation"
 msgstr "Documentación oficial"
 
-#: src/Admin/Screen.php:214
+#: src/Admin/Screen.php:215
 msgid "Connected apps"
 msgstr "Aplicaciones conectadas"
 
-#: src/Admin/Screen.php:216
+#: src/Admin/Screen.php:217
 msgid "No apps are connected yet."
 msgstr "Todavía no hay aplicaciones conectadas."
 
-#: src/Admin/Screen.php:219
+#: src/Admin/Screen.php:220
 msgid "Apps that signed in with WordPress (OAuth). Disconnecting revokes their access at once; the connector key is not affected."
 msgstr "Aplicaciones que iniciaron sesión con WordPress (OAuth). Al desconectarlas se revoca su acceso de inmediato; la clave del conector no se ve afectada."
 
-#: src/Admin/Screen.php:221
+#: src/Admin/Screen.php:222
 msgid "App"
 msgstr "Aplicación"
 
-#: src/Admin/Screen.php:221
+#: src/Admin/Screen.php:222
 msgid "Source"
 msgstr "Origen"
 
-#: src/Admin/Screen.php:221
+#: src/Admin/Screen.php:222
 msgid "Approved by"
 msgstr "Aprobada por"
 
-#: src/Admin/Screen.php:221
+#: src/Admin/Screen.php:222
 msgid "Connected since"
 msgstr "Conectada desde"
 
-#: src/Admin/Screen.php:221
+#: src/Admin/Screen.php:222
 msgid "Last used"
 msgstr "Último uso"
 
-#: src/Admin/Screen.php:221
-#: src/Admin/Screen.php:330
+#: src/Admin/Screen.php:222
+#: src/Admin/Screen.php:343
 msgid "Actions"
 msgstr "Acciones"
 
-#: src/Admin/Screen.php:229
+#: src/Admin/Screen.php:230
 msgid "(deleted user)"
 msgstr "(usuario eliminado)"
 
-#: src/Admin/Screen.php:232
+#: src/Admin/Screen.php:233
 msgid "registered automatically"
 msgstr "registrada automáticamente"
 
-#: src/Admin/Screen.php:238
+#: src/Admin/Screen.php:239
 msgid "Never"
 msgstr "Nunca"
 
-#: src/Admin/Screen.php:243
+#: src/Admin/Screen.php:244
 msgid "Disconnect this app? It will have to sign in again."
 msgstr "¿Desconectar esta aplicación? Tendrá que iniciar sesión de nuevo."
 
-#: src/Admin/Screen.php:244
+#: src/Admin/Screen.php:245
 msgid "Disconnect"
 msgstr "Desconectar"
 
-#: src/Admin/Screen.php:252
+#: src/Admin/Screen.php:253
 msgid "Disconnect all apps? Every app will have to sign in again."
 msgstr "¿Desconectar todas las aplicaciones? Todas tendrán que iniciar sesión de nuevo."
 
-#: src/Admin/Screen.php:253
+#: src/Admin/Screen.php:254
 msgid "Disconnect all apps"
 msgstr "Desconectar todas las aplicaciones"
 
-#: src/Admin/Screen.php:266
+#: src/Admin/Screen.php:267
 msgid "AI user"
 msgstr "Usuario de IA"
 
 #. translators: %s: login of the AI user.
-#: src/Admin/Screen.php:269
+#: src/Admin/Screen.php:270
 #, php-format
 msgid "Status: user \"%s\" exists."
 msgstr "Estado: el usuario «%s» existe."
 
-#: src/Admin/Screen.php:273
+#: src/Admin/Screen.php:274
 msgid "Delete the AI user? Its content will be reassigned to you."
 msgstr "¿Eliminar el usuario de IA? Su contenido se te reasignará a ti."
 
-#: src/Admin/Screen.php:274
+#: src/Admin/Screen.php:275
 msgid "Delete AI user"
 msgstr "Eliminar usuario de IA"
 
-#: src/Admin/Screen.php:278
+#: src/Admin/Screen.php:279
 msgid "Status: there is no AI user yet."
 msgstr "Estado: todavía no hay usuario de IA."
 
-#: src/Admin/Screen.php:280
+#: src/Admin/Screen.php:281
 msgid "Create AI user"
 msgstr "Crear usuario de IA"
 
-#: src/Admin/Screen.php:284
+#: src/Admin/Screen.php:285
 msgid "AI access enabled"
 msgstr "Acceso de IA activado"
 
-#: src/Admin/Screen.php:286
+#: src/Admin/Screen.php:287
 msgid "The AI may connect and work on the site"
 msgstr "La IA puede conectarse y trabajar en el sitio"
 
-#: src/Admin/Screen.php:288
+#: src/Admin/Screen.php:289
 msgid "When off, the AI user has no permissions at all and every connection is refused."
 msgstr "Si está desactivado, el usuario de IA no tiene ningún permiso y se rechaza toda conexión."
 
-#: src/Admin/Screen.php:290
-msgid "Require drafts"
-msgstr "Exigir borradores"
-
-#: src/Admin/Screen.php:292
-msgid "The AI may only work on drafts"
-msgstr "La IA solo puede trabajar con borradores"
+#: src/Admin/Screen.php:291
+msgid "What the AI may do"
+msgstr "Qué puede hacer la IA"
 
 #: src/Admin/Screen.php:294
-msgid "When on, the AI cannot publish, and cannot edit or delete content that is already published. It can still create and change drafts."
-msgstr "Si está activado, la IA no puede publicar ni editar o eliminar contenido ya publicado. Sí puede crear y modificar borradores."
+msgid "Apply changes directly"
+msgstr "Aplicar los cambios directamente"
 
-#: src/Admin/Screen.php:303
+#: src/Admin/Screen.php:294
+msgid "The AI creates, edits and publishes content by itself. Every change to existing content is saved as a snapshot you can restore."
+msgstr "La IA crea, edita y publica contenido por sí sola. Cada cambio en contenido existente se guarda como una instantánea que puedes restaurar."
+
+#: src/Admin/Screen.php:295
+msgid "Drafts only"
+msgstr "Solo borradores"
+
+#: src/Admin/Screen.php:295
+msgid "The AI cannot publish, and cannot edit or delete content that is already published. It can still create and change drafts."
+msgstr "La IA no puede publicar ni editar o eliminar contenido que ya está publicado. Sí puede crear y modificar borradores."
+
+#: src/Admin/Screen.php:296
+msgid "Everything as a proposal"
+msgstr "Todo como propuesta"
+
+#: src/Admin/Screen.php:296
+msgid "The AI changes nothing on the site: every page it creates, edits or deletes is stored as a proposal that a person reviews first. It also cannot publish or edit published content directly."
+msgstr "La IA no cambia nada en el sitio: cada página que crea, edita o elimina se guarda como una propuesta que una persona revisa primero. Tampoco puede publicar ni editar directamente contenido publicado."
+
+#: src/Admin/Screen.php:316
 msgid "Before an AI update"
 msgstr "Antes de un cambio de la IA"
 
-#: src/Admin/Screen.php:304
+#: src/Admin/Screen.php:317
 msgid "Before an AI deletion"
 msgstr "Antes de un borrado de la IA"
 
-#: src/Admin/Screen.php:305
+#: src/Admin/Screen.php:318
 msgid "Before a restore"
 msgstr "Antes de una restauración"
 
-#: src/Admin/Screen.php:323
+#: src/Admin/Screen.php:336
 msgid "The most recent snapshots saved before the AI changed your content. Restore one to go back; the current state is saved first."
 msgstr "Las instantáneas más recientes guardadas antes de que la IA cambiara tu contenido. Restaura una para volver atrás; antes se guarda el estado actual."
 
-#: src/Admin/Screen.php:325
+#: src/Admin/Screen.php:338
 msgid "No snapshots yet."
 msgstr "Todavía no hay instantáneas."
 
-#: src/Admin/Screen.php:330
+#: src/Admin/Screen.php:343
 msgid "Content"
 msgstr "Contenido"
 
-#: src/Admin/Screen.php:330
+#: src/Admin/Screen.php:343
 msgid "Reason"
 msgstr "Motivo"
 
-#: src/Admin/Screen.php:330
+#: src/Admin/Screen.php:343
 msgid "Author"
 msgstr "Autor"
 
-#: src/Admin/Screen.php:330
+#: src/Admin/Screen.php:343
 msgid "Date"
 msgstr "Fecha"
 
-#: src/Admin/Screen.php:341
+#: src/Admin/Screen.php:354
 msgid "(no title)"
 msgstr "(sin título)"
 
-#: src/Admin/Screen.php:347
+#: src/Admin/Screen.php:360
 msgid "Pinned"
 msgstr "Fijada"
 
-#: src/Admin/Screen.php:356
+#: src/Admin/Screen.php:369
 msgid "Restore this snapshot?"
 msgstr "¿Restaurar esta instantánea?"
 
-#: src/Admin/Screen.php:357
+#: src/Admin/Screen.php:370
 msgid "Restore"
 msgstr "Restaurar"
 
-#: src/Content/Abilities.php:35
+#: src/Content/Abilities.php:31
 msgid "Content type: page, post or project (Divi project)."
 msgstr "Tipo de contenido: página, entrada o proyecto (proyecto de Divi)."
 
-#: src/Content/Abilities.php:39
-#: src/Snapshots/Abilities.php:27
+#: src/Content/Abilities.php:35
+#: src/Snapshots/Abilities.php:29
 msgid "ID of the page, post or project."
 msgstr "ID de la página, entrada o proyecto."
 
-#: src/Content/Abilities.php:43
+#: src/Content/Abilities.php:39
 msgid "Divi 5 content: a list of top-level nodes {name, attrs, children}, normally divi/section > divi/row > divi/column > modules. name is a module such as divi/text (see list-modules), attrs an object (see get-module-schema), children a list of nodes."
 msgstr "Contenido de Divi 5: una lista de nodos de primer nivel {name, attrs, children}, normalmente divi/section > divi/row > divi/column > módulos. name es un módulo como divi/text (consulta list-modules), attrs un objeto (consulta get-module-schema) y children una lista de nodos."
 
-#: src/Content/Abilities.php:48
+#: src/Content/Abilities.php:44
 msgid "draft or publish. Publishing may be disabled on this site."
 msgstr "borrador (draft) o publicar (publish). Es posible que en este sitio no se permita publicar."
+
+#: src/Content/Abilities.php:48
+msgid "Only when this site works with proposals: why you propose this change, in a sentence or two for the person who reviews it (plain text, longer text is cut at 1000 characters). Ignored otherwise."
+msgstr "Solo cuando este sitio trabaja con propuestas: por qué propones este cambio, en una o dos frases para la persona que lo revisa (texto plano; un texto más largo se corta a 1000 caracteres). Se ignora en los demás casos."
 
 #: src/Content/Abilities.php:53
 msgid "List content"
@@ -522,141 +546,149 @@ msgid "Create content"
 msgstr "Crear contenido"
 
 #: src/Content/Abilities.php:88
-msgid "Creates a page, post or Divi project from a content tree and saves it as valid Divi 5 content. Use status \"draft\" unless the user asked to publish. If PHP warnings from other plugins appeared while checking the page, the result lists them in warnings (the page is saved anyway). A link or other value with a protocol that is not allowed (javascript:, data:, file:… under URL attributes only http, https, mailto, tel, relative paths and anchors) is refused with an error that lists each path; nothing is saved."
-msgstr "Crea una página, entrada o proyecto de Divi a partir de un árbol de contenido y lo guarda como contenido válido de Divi 5. Usa el estado \"draft\" salvo que el usuario haya pedido publicar. Si otros plugins lanzaron avisos de PHP mientras se comprobaba la página, el resultado los lista en warnings (la página se guarda igualmente). Un enlace u otro valor con un protocolo no permitido (javascript:, data:, file:… en atributos de URL solo http, https, mailto, tel, rutas relativas y anclas) se rechaza con un error que lista cada ruta; no se guarda nada."
+msgid "Creates a page, post or Divi project from a content tree and saves it as valid Divi 5 content. Use status \"draft\" unless the user asked to publish. If PHP warnings from other plugins appeared while checking the page, the result lists them in warnings (the page is saved anyway). A link or other value with a protocol that is not allowed (javascript:, data:, file:… under URL attributes only http, https, mailto, tel, relative paths and anchors) is refused with an error that lists each path; nothing is saved. On a site that works with proposals nothing is created: the content is checked the same way and stored as a proposal for a person to approve, and the result is {proposal_id, status: \"pending\", …} instead of the page."
+msgstr "Crea una página, entrada o proyecto de Divi a partir de un árbol de contenido y lo guarda como contenido válido de Divi 5. Usa el estado \"draft\" salvo que el usuario haya pedido publicar. Si al comprobar la página aparecieron avisos de PHP de otros plugins, el resultado los lista en warnings (la página se guarda igualmente). Un enlace u otro valor con un protocolo no permitido (javascript:, data:, file:… en los atributos de URL solo se admiten http, https, mailto, tel, rutas relativas y anclas) se rechaza con un error que lista cada ruta; no se guarda nada. En un sitio que trabaja con propuestas no se crea nada: el contenido se comprueba igual y se guarda como propuesta para que una persona la apruebe, y el resultado es {proposal_id, status: \"pending\", …} en lugar de la página."
 
 #: src/Content/Abilities.php:93
 msgid "Title."
 msgstr "Título."
 
-#: src/Content/Abilities.php:106
+#: src/Content/Abilities.php:107
 msgid "Update content"
 msgstr "Actualizar contenido"
 
-#: src/Content/Abilities.php:107
-msgid "Changes the title, status and/or content tree of a page, post or project. The previous version is saved as a snapshot first, so it can be restored with rollback. A tree replaces the whole content: call get-content first and send the modified tree. Existing non-Divi content (classic editor or Gutenberg) is replaced, not merged: rebuild it in the tree (get-content shows it in legacy_html) and the page is converted to Divi 5. Update replaces the whole content and never keeps non-Divi blocks (core/paragraph, core/group…) or loose HTML: any legacy_html that should stay on the page must be carried into a text module of the tree, or it is lost (it remains recoverable from the snapshot). If PHP warnings from other plugins appeared while checking the page, the result lists them in warnings (the page is saved anyway). A link or other value with a protocol that is not allowed (javascript:, data:, file:… under URL attributes only http, https, mailto, tel, relative paths and anchors) is refused with an error that lists each path; nothing is saved and no snapshot is taken."
-msgstr "Cambia el título, el estado y/o el árbol de contenido de una página, entrada o proyecto. Antes se guarda la versión anterior como instantánea, así que se puede restaurar con rollback. Un árbol reemplaza todo el contenido: llama primero a get-content y envía el árbol modificado. El contenido existente que no es de Divi (editor clásico o Gutenberg) se reemplaza, no se combina: reconstrúyelo en el árbol (get-content lo muestra en legacy_html) y la página se convierte a Divi 5. La actualización reemplaza todo el contenido y nunca conserva bloques que no son de Divi (core/paragraph, core/group…) ni HTML suelto: todo legacy_html que deba conservarse en la página tiene que pasarse a un módulo de texto del árbol, o se pierde (sigue recuperable desde la instantánea). Si otros plugins lanzaron avisos de PHP mientras se comprobaba la página, el resultado los lista en warnings (la página se guarda igualmente). Un enlace u otro valor con un protocolo no permitido (javascript:, data:, file:… en atributos de URL solo http, https, mailto, tel, rutas relativas y anclas) se rechaza con un error que lista cada ruta; no se guarda nada y no se toma ninguna instantánea."
+#: src/Content/Abilities.php:108
+msgid "Changes the title, status and/or content tree of a page, post or project. The previous version is saved as a snapshot first, so it can be restored with rollback. A tree replaces the whole content: call get-content first and send the modified tree. Existing non-Divi content (classic editor or Gutenberg) is replaced, not merged: rebuild it in the tree (get-content shows it in legacy_html) and the page is converted to Divi 5. Update replaces the whole content and never keeps non-Divi blocks (core/paragraph, core/group…) or loose HTML: any legacy_html that should stay on the page must be carried into a text module of the tree, or it is lost (it remains recoverable from the snapshot). If PHP warnings from other plugins appeared while checking the page, the result lists them in warnings (the page is saved anyway). A link or other value with a protocol that is not allowed (javascript:, data:, file:… under URL attributes only http, https, mailto, tel, relative paths and anchors) is refused with an error that lists each path; nothing is saved and no snapshot is taken. On a site that works with proposals nothing is changed: the content is checked the same way and stored as a proposal for a person to approve (this also works for published pages), and the result is {proposal_id, status: \"pending\", …}."
+msgstr "Cambia el título, el estado y/o el árbol de contenido de una página, entrada o proyecto. Antes se guarda la versión anterior como instantánea, para poder restaurarla con rollback. Un árbol reemplaza todo el contenido: llama primero a get-content y envía el árbol modificado. El contenido existente que no es de Divi (editor clásico o Gutenberg) se reemplaza, no se combina: reconstrúyelo en el árbol (get-content lo muestra en legacy_html) y la página se convierte a Divi 5. Update reemplaza todo el contenido y nunca conserva bloques que no son de Divi (core/paragraph, core/group…) ni HTML suelto: cualquier legacy_html que deba quedarse en la página tiene que pasar a un módulo de texto del árbol, o se pierde (sigue recuperable desde la instantánea). Si al comprobar la página aparecieron avisos de PHP de otros plugins, el resultado los lista en warnings (la página se guarda igualmente). Un enlace u otro valor con un protocolo no permitido (javascript:, data:, file:… en los atributos de URL solo se admiten http, https, mailto, tel, rutas relativas y anclas) se rechaza con un error que lista cada ruta; no se guarda nada y no se toma ninguna instantánea. En un sitio que trabaja con propuestas no se cambia nada: el contenido se comprueba igual y se guarda como propuesta para que una persona la apruebe (también sirve para páginas publicadas), y el resultado es {proposal_id, status: \"pending\", …}."
 
-#: src/Content/Abilities.php:112
+#: src/Content/Abilities.php:113
 msgid "New title."
 msgstr "Título nuevo."
 
-#: src/Content/Abilities.php:125
+#: src/Content/Abilities.php:127
 msgid "Delete content"
 msgstr "Eliminar contenido"
 
-#: src/Content/Abilities.php:126
-msgid "Moves a page, post or project to the trash (it is never deleted permanently). A snapshot is saved first and can be restored with rollback."
-msgstr "Mueve una página, entrada o proyecto a la papelera (nunca se elimina de forma permanente). Antes se guarda una instantánea que se puede restaurar con rollback."
+#: src/Content/Abilities.php:128
+msgid "Moves a page, post or project to the trash (it is never deleted permanently). A snapshot is saved first and can be restored with rollback. On a site that works with proposals nothing is trashed: a deletion proposal is stored for a person to approve."
+msgstr "Mueve una página, entrada o proyecto a la papelera (nunca se elimina de forma permanente). Antes se guarda una instantánea que se puede restaurar con rollback. En un sitio que trabaja con propuestas no se manda nada a la papelera: se guarda una propuesta de eliminación para que una persona la apruebe."
 
-#: src/Content/Abilities.php:139
+#: src/Content/Abilities.php:141
 msgid "Upload media"
 msgstr "Subir medios"
 
-#: src/Content/Abilities.php:140
+#: src/Content/Abilities.php:142
 msgid "Downloads an image (JPEG, PNG, GIF, WebP or AVIF, max 10 MB) from a public http(s) URL into the media library and returns its id and URL. If the URL is a media library file of this same site (also a resized variant), nothing is downloaded or duplicated: the existing item is returned with reused: true (title and alt are not changed). Any other URL of this site is refused."
 msgstr "Descarga una imagen (JPEG, PNG, GIF, WebP o AVIF, máx. 10 MB) desde una URL http(s) pública a la biblioteca de medios y devuelve su id y su URL. Si la URL es un archivo de la biblioteca de medios de este mismo sitio (también una variante redimensionada), no se descarga ni se duplica nada: se devuelve el elemento existente con reused: true (el título y el texto alternativo no cambian). Cualquier otra URL de este sitio se rechaza."
 
-#: src/Content/Abilities.php:144
+#: src/Content/Abilities.php:146
 msgid "Public http(s) URL of the image, or the URL of an existing media library item of this site."
 msgstr "URL http(s) pública de la imagen, o la URL de un elemento existente de la biblioteca de medios de este sitio."
 
-#: src/Content/Abilities.php:145
+#: src/Content/Abilities.php:147
 msgid "Media title."
 msgstr "Título del medio."
 
-#: src/Content/Abilities.php:146
+#: src/Content/Abilities.php:148
 msgid "Alternative text."
 msgstr "Texto alternativo."
 
-#: src/Content/Abilities.php:152
+#: src/Content/Abilities.php:154
 #: src/Content/MediaUploader.php:34
 msgid "You are not allowed to upload files."
 msgstr "No tienes permiso para subir archivos."
 
-#: src/Content/Abilities.php:198
-#: src/Content/Abilities.php:210
-#: src/Content/Abilities.php:306
+#: src/Content/Abilities.php:200
+#: src/Content/Abilities.php:212
+#: src/Content/Abilities.php:308
 msgid "The type must be page, post or project."
 msgstr "El tipo debe ser page, post o project."
 
-#: src/Content/Abilities.php:200
+#: src/Content/Abilities.php:202
 msgid "You are not allowed to list this content type."
 msgstr "No tienes permiso para listar este tipo de contenido."
 
-#: src/Content/Abilities.php:212
+#: src/Content/Abilities.php:214
 msgid "You are not allowed to create this content type."
 msgstr "No tienes permiso para crear este tipo de contenido."
 
-#: src/Content/Abilities.php:284
+#: src/Content/Abilities.php:286
 msgid "This content has HTML outside the Divi blocks (legacy_html). It is not part of the tree, and update-content replaces the whole content: if it should stay, add it to a text module in the tree."
 msgstr "Este contenido tiene HTML fuera de los bloques de Divi (legacy_html). No forma parte del árbol y update-content reemplaza todo el contenido: si debe conservarse, agrégalo a un módulo de texto del árbol."
 
 #. translators: %s: comma-separated block names such as core/paragraph.
-#: src/Content/Abilities.php:289
+#: src/Content/Abilities.php:291
 #, php-format
 msgid "This content has blocks that are not Divi modules (%s). They are complete in legacy_html, not part of the tree, and are lost if you send the tree to update-content without carrying their content into a text module."
 msgstr "Este contenido tiene bloques que no son módulos de Divi (%s). Están completos en legacy_html, no forman parte del árbol y se pierden si envías el árbol a update-content sin pasar su contenido a un módulo de texto."
 
-#: src/Content/Abilities.php:350
+#: src/Content/Abilities.php:352
 msgid "Nothing to update: send a title, a status or a tree."
 msgstr "No hay nada que actualizar: envía un título, un estado o un árbol."
 
-#: src/Content/Abilities.php:353
+#: src/Content/Abilities.php:355
 msgid "This content is in the trash. Restore it with rollback (list-snapshots shows the saved versions) before editing it."
 msgstr "Este contenido está en la papelera. Restáuralo con rollback (list-snapshots muestra las versiones guardadas) antes de editarlo."
 
-#: src/Content/Abilities.php:403
+#: src/Content/Abilities.php:405
 msgid "This content is already in the trash."
 msgstr "Este contenido ya está en la papelera."
 
-#: src/Content/Abilities.php:407
+#: src/Content/Abilities.php:409
 msgid "The trash is disabled on this site, so the content was not deleted."
 msgstr "La papelera está desactivada en este sitio, así que el contenido no se eliminó."
 
-#: src/Content/Abilities.php:415
+#: src/Content/Abilities.php:427
 msgid "The content could not be moved to the trash."
 msgstr "No se pudo mover el contenido a la papelera."
 
-#: src/Content/Abilities.php:439
+#: src/Content/Abilities.php:464
 msgid "Publishing is not allowed for the AI user on this site: it can only save drafts. Use status \"draft\"."
 msgstr "Publicar no está permitido para el usuario de IA en este sitio: solo puede guardar borradores. Usa el estado \"draft\"."
 
 #. translators: %d: number of problems.
-#: src/Content/Abilities.php:464
+#: src/Content/ContentPipeline.php:42
 #, php-format
 msgid "The content tree has %d problem:"
 msgid_plural "The content tree has %d problems:"
 msgstr[0] "El árbol de contenido tiene %d problema:"
 msgstr[1] "El árbol de contenido tiene %d problemas:"
 
-#: src/Content/Abilities.php:485
+#: src/Content/ContentPipeline.php:81
 msgid "The content is larger than 2 MB. Split it into several pages."
 msgstr "El contenido supera los 2 MB. Divídelo en varias páginas."
 
 #. translators: %s: URL scheme such as javascript.
-#: src/Content/Abilities.php:511
+#: src/Content/ContentPipeline.php:91
 #, php-format
 msgid "%s: is not allowed"
 msgstr "%s: no está permitido"
 
 #. translators: %d: number of values not listed.
-#: src/Content/Abilities.php:515
+#: src/Content/ContentPipeline.php:95
 #, php-format
 msgid "…and %d more"
 msgstr "…y %d más"
 
 #. translators: %d: number of values.
-#: src/Content/Abilities.php:521
+#: src/Content/ContentPipeline.php:101
 #, php-format
 msgid "Nothing was saved: %d value has a protocol that is not allowed."
 msgid_plural "Nothing was saved: %d values have a protocol that is not allowed."
 msgstr[0] "No se guardó nada: %d valor tiene un protocolo no permitido."
 msgstr[1] "No se guardó nada: %d valores tienen un protocolo no permitido."
 
-#: src/Content/Abilities.php:523
+#: src/Content/ContentPipeline.php:103
 msgid "Under URL attributes (url, linkUrl, src, srcset, href, background image/video…) use http, https, mailto, tel, a /relative/path, #anchor or ?query; in other text values never start a value with javascript:, vbscript:, file:, blob:, filesystem:, view-source: or a data: URL."
 msgstr "En los atributos de URL (url, linkUrl, src, srcset, href, imagen/video de fondo…) usa http, https, mailto, tel, una /ruta/relativa, #ancla o ?consulta; en otros valores de texto nunca empieces un valor con javascript:, vbscript:, file:, blob:, filesystem:, view-source: ni una URL data:."
+
+#: src/Content/ContentWriter.php:39
+msgid "The page changed after this content was prepared, so it was not applied. Prepare it again from the current page."
+msgstr "La página cambió después de preparar este contenido, así que no se aplicó. Vuelve a prepararlo a partir de la página actual."
+
+#: src/Content/ContentWriter.php:52
+msgid "Creating content needs its markup, type, title and status."
+msgstr "Para crear contenido hacen falta su marcado, tipo, título y estado."
 
 #: src/Content/MediaUploader.php:38
 msgid "Only http and https URLs are allowed."
@@ -681,31 +713,31 @@ msgid "The file is not a supported image (JPEG, PNG, GIF, WebP or AVIF)."
 msgstr "El archivo no es una imagen compatible (JPEG, PNG, GIF, WebP o AVIF)."
 
 #. translators: %d: post ID.
-#: src/Content/Posts.php:42
+#: src/Content/Posts.php:43
 #, php-format
 msgid "No content found with ID %d."
 msgstr "No se encontró contenido con el ID %d."
 
 #. translators: %d: post ID.
-#: src/Content/Posts.php:46
+#: src/Content/Posts.php:47
 #, php-format
 msgid "Content %d is not a page, post or project."
 msgstr "El contenido %d no es una página, entrada ni proyecto."
 
 #. translators: %d: post ID.
-#: src/Content/Posts.php:58
+#: src/Content/Posts.php:59
 #, php-format
 msgid "You are not allowed to read content %d."
 msgstr "No tienes permiso para leer el contenido %d."
 
 #. translators: %d: post ID.
-#: src/Content/Posts.php:70
+#: src/Content/Posts.php:71
 #, php-format
 msgid "You are not allowed to edit content %d."
 msgstr "No tienes permiso para editar el contenido %d."
 
 #. translators: %d: post ID.
-#: src/Content/Posts.php:82
+#: src/Content/Posts.php:83
 #, php-format
 msgid "You are not allowed to delete content %d."
 msgstr "No tienes permiso para eliminar el contenido %d."
@@ -886,93 +918,97 @@ msgstr "Obtener información del sitio"
 msgid "Returns basic information about the site: name, URL, WordPress, Divi and NexoForge versions, and the user the AI is acting as."
 msgstr "Devuelve información básica del sitio: nombre, URL, versiones de WordPress, Divi y NexoForge, y el usuario con el que actúa la IA."
 
-#: src/OAuth/Authorize.php:75
-#: src/OAuth/Authorize.php:122
+#: src/OAuth/Authorize.php:76
+#: src/OAuth/Authorize.php:123
 msgid "Only site administrators can connect apps. Ask an administrator to approve this connection."
 msgstr "Solo los administradores del sitio pueden conectar aplicaciones. Pide a un administrador que apruebe esta conexión."
 
-#: src/OAuth/Authorize.php:80
+#: src/OAuth/Authorize.php:81
 msgid "This sign-in link is not valid: the app is not registered on this site. Nothing was sent to the app."
 msgstr "Este enlace de inicio de sesión no es válido: la aplicación no está registrada en este sitio. No se envió nada a la aplicación."
 
-#: src/OAuth/Authorize.php:84
-#: src/OAuth/Authorize.php:129
+#: src/OAuth/Authorize.php:85
+#: src/OAuth/Authorize.php:130
 msgid "This sign-in link is not valid: the return address is not registered for this app. Nothing was sent to the app."
 msgstr "Este enlace de inicio de sesión no es válido: la dirección de retorno no está registrada para esta aplicación. No se envió nada a la aplicación."
 
-#: src/OAuth/Authorize.php:139
+#: src/OAuth/Authorize.php:140
 msgid "There is no AI user yet. Create it in NexoForge → AI access, then connect the app again."
 msgstr "Todavía no hay un usuario de IA. Créalo en NexoForge → Acceso de IA y vuelve a conectar la aplicación."
 
-#: src/OAuth/Authorize.php:142
+#: src/OAuth/Authorize.php:143
 msgid "AI access is switched off on this site, so no app can be connected. Switch it on in NexoForge → AI access and try again."
 msgstr "El acceso de IA está desactivado en este sitio, así que no se puede conectar ninguna aplicación. Actívalo en NexoForge → Acceso de IA e inténtalo de nuevo."
 
-#: src/OAuth/Authorize.php:164
-#: src/OAuth/Authorize.php:175
+#: src/OAuth/Authorize.php:165
+#: src/OAuth/Authorize.php:176
 msgid "This request has expired or is not valid. Go back to the app and start again."
 msgstr "Esta solicitud ha caducado o no es válida. Vuelve a la aplicación y empieza de nuevo."
 
-#: src/OAuth/Authorize.php:247
-#: src/OAuth/Authorize.php:300
+#: src/OAuth/Authorize.php:248
+#: src/OAuth/Authorize.php:304
 msgid "NexoForge sign-in"
 msgstr "Inicio de sesión de NexoForge"
 
 #. translators: %s: app name.
-#: src/OAuth/Authorize.php:272
+#: src/OAuth/Authorize.php:273
 #, php-format
 msgid "Connect %s to this site?"
 msgstr "¿Conectar %s a este sitio?"
 
 #. translators: 1: user login, 2: host of the app's return address.
-#: src/OAuth/Authorize.php:277
+#: src/OAuth/Authorize.php:278
 #, php-format
 msgid "You are signed in as %1$s. If you approve, you will be sent back to %2$s."
 msgstr "Iniciaste sesión como %1$s. Si apruebas, volverás a %2$s."
 
 #. translators: %s: host of the app's client ID address.
-#: src/OAuth/Authorize.php:284
+#: src/OAuth/Authorize.php:285
 #, php-format
 msgid "The name and identity of this app come from %s (the address of its client ID), not from this site."
 msgstr "El nombre y la identidad de esta app proceden de %s (la dirección de su ID de cliente), no de este sitio."
 
-#: src/OAuth/Authorize.php:288
+#: src/OAuth/Authorize.php:289
 msgid "This app will be able to:"
 msgstr "Esta aplicación podrá:"
 
-#: src/OAuth/Authorize.php:289
+#: src/OAuth/Authorize.php:290
 msgid "Act on this site as the limited “NexoForge AI” user: never as you, and never as an administrator."
 msgstr "Actuar en este sitio como el usuario limitado «NexoForge IA»: nunca como tú y nunca como administrador."
 
-#: src/OAuth/Authorize.php:290
+#: src/OAuth/Authorize.php:291
 msgid "Read your design system and work on pages, posts and Divi projects, and upload images, within what that AI user is allowed to do."
 msgstr "Leer tu sistema de diseño, trabajar en páginas, entradas y proyectos de Divi y subir imágenes, dentro de lo que ese usuario de IA tiene permitido."
 
-#: src/OAuth/Authorize.php:291
+#: src/OAuth/Authorize.php:292
 msgid "Respect your AI access setting: you can switch it off at any time in NexoForge → AI access."
 msgstr "Respetar tu configuración de acceso de IA: puedes desactivarlo en cualquier momento en NexoForge → Acceso de IA."
 
-#: src/OAuth/Authorize.php:293
+#: src/OAuth/Authorize.php:294
+msgid "Publish content, unless you restrict it in NexoForge → AI access."
+msgstr "Publicar contenido, salvo que lo restrinjas en NexoForge → Acceso de IA."
+
+#: src/OAuth/Authorize.php:295
 msgid "Save drafts only: publishing is currently not allowed for the AI user."
 msgstr "Guardar solo borradores: ahora mismo el usuario de IA no puede publicar."
 
-#: src/OAuth/Authorize.php:294
-msgid "Publish content, unless you require drafts in NexoForge → AI access."
-msgstr "Publicar contenido, salvo que exijas borradores en NexoForge → Acceso de IA."
+#: src/OAuth/Authorize.php:296
+msgid "Propose changes only: nothing is published or changed until a person approves it."
+msgstr "Solo proponer cambios: no se publica ni se cambia nada hasta que una persona lo apruebe."
 
-#: src/OAuth/Authorize.php:295
+#: src/OAuth/Authorize.php:299
 msgid "Only approve if you started this connection from an app you trust."
 msgstr "Aprueba solo si iniciaste esta conexión desde una aplicación de confianza."
 
-#: src/OAuth/Authorize.php:297
+#: src/OAuth/Authorize.php:301
 msgid "Approve"
 msgstr "Aprobar"
 
-#: src/OAuth/Authorize.php:298
+#: src/OAuth/Authorize.php:302
 msgid "Deny"
 msgstr "Denegar"
 
-#: src/OAuth/Registration.php:111
+#: src/OAuth/Registration.php:112
 msgid "Unnamed app"
 msgstr "App sin nombre"
 
@@ -980,9 +1016,121 @@ msgstr "App sin nombre"
 msgid "NexoForge could not create its sign-in (OAuth) database tables, so “Sign in with WordPress” will not work. Check that the database user may create tables; NexoForge will try again on the next page load."
 msgstr "NexoForge no pudo crear las tablas de la base de datos para el inicio de sesión (OAuth), así que «Iniciar sesión con WordPress» no funcionará. Comprueba que el usuario de la base de datos pueda crear tablas; NexoForge lo volverá a intentar en la próxima carga de página."
 
-#: src/Plugin.php:80
+#: src/Plugin.php:84
 msgid "NexoForge needs the Divi 5 theme (or a child theme of it) to be active."
 msgstr "NexoForge necesita que el tema Divi 5 (o un tema hijo de Divi 5) esté activo."
+
+#: src/Proposals/Abilities.php:29
+msgid "List proposals"
+msgstr "Listar propuestas"
+
+#: src/Proposals/Abilities.php:30
+msgid "Lists the proposals you made (newest first, up to 50) with their status (pending, approved, rejected or stale: the page changed before it was reviewed), what each one does and the reviewer's comment. Use it to learn whether a proposal was approved and to read why one was rejected, then send a corrected proposal."
+msgstr "Lista las propuestas que hiciste (las más recientes primero, hasta 50) con su estado (pending, approved, rejected o stale: la página cambió antes de revisarla), lo que hace cada una y el comentario de quien la revisó. Úsalo para saber si una propuesta fue aprobada y para leer por qué se rechazó una, y luego envía una propuesta corregida."
+
+#: src/Proposals/Abilities.php:35
+msgid "Only proposals with this status."
+msgstr "Solo las propuestas con este estado."
+
+#: src/Proposals/Abilities.php:36
+msgid "Only proposals about this page, post or project ID."
+msgstr "Solo las propuestas sobre este ID de página, entrada o proyecto."
+
+#: src/Proposals/Abilities.php:48
+msgid "Get proposal"
+msgstr "Obtener propuesta"
+
+#: src/Proposals/Abilities.php:49
+msgid "Returns one of your proposals: status, what it does, your reason, the reviewer and their comment, and the content tree you proposed (to correct it and send again)."
+msgstr "Devuelve una de tus propuestas: estado, lo que hace, tu motivo, quién la revisó y su comentario, y el árbol de contenido que propusiste (para corregirlo y enviarlo de nuevo)."
+
+#: src/Proposals/Abilities.php:53
+msgid "Proposal ID."
+msgstr "ID de la propuesta."
+
+#: src/Proposals/Abilities.php:69
+msgid "Only the AI user can read proposals."
+msgstr "Solo el usuario de la IA puede leer propuestas."
+
+#: src/Proposals/Proposals.php:65
+msgid "NexoForge proposals"
+msgstr "Propuestas de NexoForge"
+
+#: src/Proposals/Proposals.php:105
+msgid "Unknown proposal operation."
+msgstr "Operación de propuesta desconocida."
+
+#: src/Proposals/Proposals.php:108
+msgid "This proposal needs an existing target page."
+msgstr "Esta propuesta necesita una página de destino existente."
+
+#: src/Proposals/Proposals.php:111
+msgid "Unknown status for the proposal."
+msgstr "Estado desconocido para la propuesta."
+
+#: src/Proposals/Proposals.php:114
+msgid "A proposal to create content needs a type, a title, a status and prepared content."
+msgstr "Una propuesta para crear contenido necesita un tipo, un título, un estado y contenido preparado."
+
+#: src/Proposals/Proposals.php:117
+msgid "An update proposal needs a title, a status or content."
+msgstr "Una propuesta de actualización necesita un título, un estado o contenido."
+
+#: src/Proposals/Proposals.php:120
+msgid "A rollback proposal needs the snapshot to restore."
+msgstr "Una propuesta de restauración necesita la instantánea que se va a restaurar."
+
+#: src/Proposals/Proposals.php:225
+msgid "Unknown proposal status."
+msgstr "Estado de propuesta desconocido."
+
+#. translators: %d: proposal ID.
+#: src/Proposals/Proposals.php:281
+#, php-format
+msgid "Saved as proposal #%1$d. Nothing was changed on the site: a person must review and approve it first. Tell the user that proposal #%1$d is waiting for approval; list-proposals shows its status and any comment from the reviewer."
+msgstr "Guardado como propuesta n.º %1$d. No se cambió nada en el sitio: una persona debe revisarla y aprobarla primero. Dile al usuario que la propuesta n.º %1$d espera aprobación; list-proposals muestra su estado y cualquier comentario de quien la revise."
+
+#. translators: 1: content type, 2: title, 3: status.
+#: src/Proposals/Proposals.php:298
+#, php-format
+msgid "Create %1$s \"%2$s\" (%3$s)."
+msgstr "Crear %1$s \"%2$s\" (%3$s)."
+
+#. translators: 1: content type, 2: ID.
+#: src/Proposals/Proposals.php:301
+#, php-format
+msgid "Move %1$s #%2$d to the trash."
+msgstr "Mover %1$s n.º %2$d a la papelera."
+
+#. translators: 1: content type, 2: ID, 3: snapshot ID.
+#: src/Proposals/Proposals.php:304
+#, php-format
+msgid "Restore %1$s #%2$d from snapshot #%3$d."
+msgstr "Restaurar %1$s n.º %2$d desde la instantánea n.º %3$d."
+
+#: src/Proposals/Proposals.php:308
+msgid "content"
+msgstr "contenido"
+
+#: src/Proposals/Proposals.php:311
+msgid "title"
+msgstr "título"
+
+#: src/Proposals/Proposals.php:314
+msgid "status"
+msgstr "estado"
+
+#. translators: 1: content type, 2: ID, 3: list of what changes (content, title, status).
+#: src/Proposals/Proposals.php:317
+#, php-format
+msgid "Update %1$s #%2$d: %3$s."
+msgstr "Actualizar %1$s n.º %2$d: %3$s."
+
+#. translators: %d: proposal ID.
+#: src/Proposals/Proposals.php:332
+#, php-format
+msgid "No proposal found with ID %d."
+msgstr "No se encontró ninguna propuesta con el ID %d."
 
 #: src/Skill/Abilities.php:22
 msgid "Get Divi 5 skill"
@@ -1002,28 +1150,32 @@ msgstr "Nombre del tema del índice (por ejemplo workflow). Déjalo vacío para 
 msgid "Unknown skill topic \"%1$s\". Available topics: %2$s."
 msgstr "Tema de la guía desconocido «%1$s». Temas disponibles: %2$s."
 
-#: src/Snapshots/Abilities.php:22
+#: src/Snapshots/Abilities.php:24
 msgid "List snapshots"
 msgstr "Listar instantáneas"
 
-#: src/Snapshots/Abilities.php:23
+#: src/Snapshots/Abilities.php:25
 msgid "Lists the saved snapshots of a page, post or project, newest first (up to 20, plus the pinned original version from before the AI first changed it). A snapshot is taken automatically before every update, delete and rollback."
 msgstr "Lista las instantáneas guardadas de una página, entrada o proyecto, de más reciente a más antigua (hasta 20, más la versión original fijada de antes de que la IA la modificara por primera vez). Se crea una instantánea automáticamente antes de cada actualización, eliminación y restauración."
 
-#: src/Snapshots/Abilities.php:39
+#: src/Snapshots/Abilities.php:41
 msgid "Roll back to a snapshot"
 msgstr "Restaurar una instantánea"
 
-#: src/Snapshots/Abilities.php:40
-msgid "Restores the title, content, status and Divi settings of a page, post or project from a snapshot. The current state is snapshotted first, so a rollback can be undone."
-msgstr "Restaura el título, el contenido, el estado y la configuración de Divi de una página, entrada o proyecto a partir de una instantánea. Primero se guarda una instantánea del estado actual, así que una restauración se puede deshacer."
+#: src/Snapshots/Abilities.php:42
+msgid "Restores the title, content, status and Divi settings of a page, post or project from a snapshot. The current state is snapshotted first, so a rollback can be undone. On a site that works with proposals nothing is restored: a rollback proposal is stored for a person to approve."
+msgstr "Restaura el título, el contenido, el estado y los ajustes de Divi de una página, entrada o proyecto desde una instantánea. Antes se guarda una instantánea del estado actual, así que una restauración se puede deshacer. En un sitio que trabaja con propuestas no se restaura nada: se guarda una propuesta de restauración para que una persona la apruebe."
 
-#: src/Snapshots/Abilities.php:44
+#: src/Snapshots/Abilities.php:47
 msgid "Snapshot ID from list-snapshots."
 msgstr "ID de la instantánea obtenido con list-snapshots."
 
+#: src/Snapshots/Abilities.php:48
+msgid "Only when this site works with proposals: why you propose this restore, for the person who reviews it (plain text, cut at 1000 characters). Ignored otherwise."
+msgstr "Solo cuando este sitio trabaja con propuestas: por qué propones esta restauración, para la persona que la revisa (texto plano, se corta a 1000 caracteres). Se ignora en los demás casos."
+
 #. translators: %d: snapshot ID.
-#: src/Snapshots/Abilities.php:137
+#: src/Snapshots/Abilities.php:155
 #, php-format
 msgid "No snapshot found with ID %d."
 msgstr "No se encontró ninguna instantánea con el ID %d."

@@ -27,9 +27,21 @@
 - `nexoforge-rollback` `{snapshot_id}` restores title, content, status and Divi settings. The state before the rollback is snapshotted too, so a rollback can be undone.
 - `nexoforge-delete-content` only moves the item to the trash (it can be restored with a rollback). It is never permanent.
 
+## Proposal mode
+
+An administrator can set the AI to **"Everything as a proposal"** (AI access tab). You cannot tell from the tools list: you find out when a write tool answers with `proposal_id` and `status: "pending"` instead of the usual result. Then:
+
+- `create-content`, `update-content`, `delete-content` and `rollback` **do not change the site**. Your tree goes through the same checks as always (the same errors come back immediately: fix them and resend), and the result is stored as a proposal: `{proposal_id, status: "pending", target, operation, type, summary, message}`. `target` is the page id (0 for a new page); `operation` is `create`, `update`, `delete` or `rollback`. Nothing is published, trashed, restored or snapshotted until a person approves it.
+- Tell the person plainly: "I prepared proposal #N, it is waiting for your approval". Never say the page was created, changed or deleted. Do not send the same change twice.
+- Send a short `reason` (one or two sentences, plain text) with every proposal: it is shown to the person who reviews it.
+- Updates to **published pages are allowed**: that is the point of the mode. Build the tree from `get-content` as usual. `upload-media` still works directly (images are not page content), so the media library may gain files even if the proposal is later rejected.
+- `status: "publish"` is accepted as a proposal too; the person who approves decides whether it goes live. Still prefer `"draft"` unless they asked to publish.
+- `nexoforge-list-proposals` `{status?, target?}` lists **your** proposals (newest first) with their status and the reviewer's comment: `pending` (waiting), `approved` (applied), `rejected` (read `reviewer_comment`, fix the tree and send a new proposal) or `stale` (the page changed after you prepared it: call `get-content` again and send a new proposal built on the current page). `nexoforge-get-proposal` `{id}` returns one with the tree you proposed. Use them when the person asks what happened to a proposal; you cannot approve or reject anything yourself.
+- A proposal about a page does not change what `get-content` returns: it still shows the live page until the proposal is approved. Several pending proposals on the same page are not merged: once one is approved the others become `stale`. Prefer one complete proposal per page.
+
 ## Things to know
 
-- **Draft-only sites.** An administrator can restrict the AI to drafts. Then `status: "publish"` fails with "Publishing is not allowed"; do not retry, tell the person. A page that is already published cannot be edited either in that mode.
+- **Draft-only sites.** An administrator can restrict the AI to drafts ("Drafts only"). Then `status: "publish"` fails with "Publishing is not allowed"; do not retry, tell the person. A page that is already published cannot be edited either in that mode. (Proposal mode is different: see above.)
 - **Pages not built with Divi 5.** `get-content` returns `is_divi5: false`, an empty `tree` and the old HTML in `legacy_html`. `update-content` with a tree **replaces** the old content (it is converted to Divi 5, not merged). Rebuild the old content in the tree first, and tell the person.
 - **Stray HTML between Divi blocks.** If a Divi page has HTML outside its blocks (for example a note a person typed), `get-content` returns it in `legacy_html` with a `warnings` entry even though `is_divi5` is true. It is not in the `tree`, and `update-content` replaces the whole content, so it would disappear (the snapshot keeps it). If it should stay, put it into a `divi/text` module in the tree you send; otherwise tell the person.
 - **Blocks that are not Divi modules.** Pages that mix Divi with the block editor (`core/paragraph`, `core/group`…) are reported the same way: the full block markup is in `legacy_html`, the block names in a `warnings` entry, and none of it is in the `tree`. NexoForge does not keep or merge them: `update-content` replaces the whole content (the snapshot keeps the original).

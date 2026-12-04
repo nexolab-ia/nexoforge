@@ -128,6 +128,22 @@ final class LocalesTest extends WP_UnitTestCase {
 		$this->assertSame( 'Alternativa sin iniciar sesión, con la clave del conector:', $strings[3] );
 	}
 
+	/** @dataProvider all_locales */
+	public function test_the_proposal_mode_strings_are_translated_with_the_right_register( string $locale ): void {
+		$strings = $this->in_locale(
+			$locale,
+			static fn() => array(
+				__( 'Everything as a proposal', 'nexoforge' ),
+				__( 'Choose one of the options. Nothing was changed.', 'nexoforge' ),
+				__( 'No proposal found with ID %d.', 'nexoforge' ),
+			)
+		);
+
+		$this->assertSame( 'Todo como propuesta', $strings[0] );
+		$this->assertSame( in_array( $locale, self::VOSEO_LOCALES, true ) ? 'Elegí una de las opciones. No se cambió nada.' : 'Elige una de las opciones. No se cambió nada.', $strings[1] );
+		$this->assertSame( 'No se encontró ninguna propuesta con el ID %d.', $strings[2] );
+	}
+
 	public function test_es_es_is_unchanged_and_keeps_tu_and_spain_wording(): void {
 		$denied = $this->in_locale( 'es_ES', static fn() => __( self::MSGID_DENIED, 'nexoforge' ) ); // phpcs:ignore WordPress.WP.I18n
 		$this->assertSame( 'No tienes permiso para editar este contenido.', $denied );

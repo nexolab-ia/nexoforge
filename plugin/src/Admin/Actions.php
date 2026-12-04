@@ -3,6 +3,7 @@
 namespace NexoForge\Admin;
 
 use NexoForge\Access\AiUser;
+use NexoForge\Access\WriteMode;
 use NexoForge\Mcp\Authenticator;
 use NexoForge\Mcp\ConnectorKey;
 use NexoForge\OAuth\ConnectedApps;
@@ -28,7 +29,7 @@ final class Actions {
 		'disconnect_all_apps' => 'connection',
 		'create_ai_user'   => 'ai',
 		'set_ai_access'    => 'ai',
-		'set_require_draft' => 'ai',
+		'set_write_mode'   => 'ai',
 		'delete_ai_user'   => 'ai',
 		'restore_snapshot' => 'activity',
 	);
@@ -105,10 +106,13 @@ final class Actions {
 		$this->finish( 'set_ai_access', 'success', __( 'Setting saved.', 'nexoforge' ) );
 	}
 
-	public function handle_set_require_draft(): void {
-		$this->guard( 'set_require_draft' );
-		update_option( AiUser::DRAFT_OPTION, $this->flag() );
-		$this->finish( 'set_require_draft', 'success', __( 'Setting saved.', 'nexoforge' ) );
+	public function handle_set_write_mode(): void {
+		$this->guard( 'set_write_mode' );
+		$mode = isset( $_POST['mode'] ) && is_string( $_POST['mode'] ) ? wp_unslash( $_POST['mode'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked in guard(); compared with the known levels.
+		if ( ! ( new WriteMode() )->set( $mode ) ) {
+			$this->finish( 'set_write_mode', 'error', __( 'Choose one of the options. Nothing was changed.', 'nexoforge' ) );
+		}
+		$this->finish( 'set_write_mode', 'success', __( 'Setting saved.', 'nexoforge' ) );
 	}
 
 	public function handle_delete_ai_user(): void {

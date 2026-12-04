@@ -3,7 +3,9 @@
 namespace NexoForge\Snapshots;
 
 use NexoForge\Content\Posts;
+use NexoForge\Access\WriteMode;
 use NexoForge\Mcp\Server;
+use NexoForge\Proposals\Proposals;
 use WP_Error;
 
 /**
@@ -37,11 +39,14 @@ final class Abilities {
 			'nexoforge/rollback',
 			array(
 				'label'               => __( 'Roll back to a snapshot', 'nexoforge' ),
-				'description'         => __( 'Restores the title, content, status and Divi settings of a page, post or project from a snapshot. The current state is snapshotted first, so a rollback can be undone.', 'nexoforge' ),
+				'description'         => __( 'Restores the title, content, status and Divi settings of a page, post or project from a snapshot. The current state is snapshotted first, so a rollback can be undone. On a site that works with proposals nothing is restored: a rollback proposal is stored for a person to approve.', 'nexoforge' ),
 				'category'            => Server::CATEGORY,
 				'input_schema'        => array(
 					'type'                 => 'object',
-					'properties'           => array( 'snapshot_id' => array( 'type' => 'integer', 'description' => __( 'Snapshot ID from list-snapshots.', 'nexoforge' ) ) ),
+					'properties'           => array(
+						'snapshot_id' => array( 'type' => 'integer', 'description' => __( 'Snapshot ID from list-snapshots.', 'nexoforge' ) ),
+						'reason'      => array( 'type' => 'string', 'description' => __( 'Only when this site works with proposals: why you propose this restore, for the person who reviews it (plain text, cut at 1000 characters). Ignored otherwise.', 'nexoforge' ) ),
+					),
 					'required'             => array( 'snapshot_id' ),
 					'additionalProperties' => false,
 				),
@@ -57,7 +62,7 @@ final class Abilities {
 	 * @return true|WP_Error
 	 */
 	public function can_list( $input = null ) {
-		$post = Posts::editable( (int) ( $input['id'] ?? 0 ) );
+		$post = Posts::writable( (int) ( $input['id'] ?? 0 ) );
 		return is_wp_error( $post ) ? $post : true;
 	}
 
@@ -75,7 +80,7 @@ final class Abilities {
 	 * @return array{snapshots:list<array<string,mixed>>}|WP_Error
 	 */
 	public function list_snapshots( $input = array() ) {
-		$post = Posts::editable( (int) ( $input['id'] ?? 0 ) );
+		$post = Posts::writable( (int) ( $input['id'] ?? 0 ) );
 		if ( is_wp_error( $post ) ) {
 			return $post;
 		}
@@ -104,6 +109,19 @@ final class Abilities {
 		$snapshot = $this->snapshot_for( (int) ( $input['snapshot_id'] ?? 0 ) );
 		if ( is_wp_error( $snapshot ) ) {
 			return $snapshot;
+		}
+
+		if ( ( new WriteMode() )->proposals_active() ) {
+			$proposals = new Proposals();
+			$id        = $proposals->create(
+				array(
+					'operation'   => Proposals::ROLLBACK,
+					'target'      => get_post( (int) $snapshot->post_parent ),
+					'snapshot_id' => $snapshot->ID,
+					'reason'      => (string) ( $input['reason'] ?? '' ),
+				)
+			);
+			return is_wp_error( $id ) ? $id : $proposals->receipt( $id );
 		}
 
 		$rolled = ( new Snapshots() )->rollback_to( $snapshot );
@@ -136,7 +154,7 @@ final class Abilities {
 			/* translators: %d: snapshot ID. */
 			return new WP_Error( 'nexoforge_snapshot_not_found', sprintf( __( 'No snapshot found with ID %d.', 'nexoforge' ), $snapshot_id ) );
 		}
-		$post = Posts::editable( (int) $snapshot->post_parent );
+		$post = Posts::writable( (int) $snapshot->post_parent );
 		return is_wp_error( $post ) ? $post : $snapshot;
 	}
 }

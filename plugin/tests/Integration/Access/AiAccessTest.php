@@ -34,6 +34,7 @@ final class AiAccessTest extends WP_UnitTestCase {
 		( new Role() )->ensure();
 		delete_option( 'nexoforge_ai_access' );
 		delete_option( 'nexoforge_require_draft' );
+		delete_option( 'nexoforge_ai_write_mode' );
 	}
 
 	private function ai_user_id(): int {
