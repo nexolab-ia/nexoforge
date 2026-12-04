@@ -20,7 +20,7 @@ Branch: feat/content-audit (from main 6878175). Origin: odd/tasks/nexoforge-mvp.
 - T1 — S1.1, S2 — worker — Audit engine and `nexoforge/audit-content` ability (read-only; target page or proposal; same read rights as get-content/get-proposal). Findings model: id, severity, check, module path, message, fix hint. Layer 1 checks on the content tree. Risk: item 2 (new tool's permission check) — done (5f08eea, ddeb838, 24f071c, c3986ef, a78c240, 7efaa23, ea1e2fa, 2130def, be00111, 25ffbdb, abe7501, dfe685b, adb60ff)
 - T2 — S1.2, S3 — worker — Layer 2 page-SEO checks; read-only adapters for Yoast, Rank Math and SEOPress meta (spike their storage first). Risk: none (read-only) — done (48f1cdb, f369f9b)
 - T3 — S1.3 — worker — Performance hints (image weight and dimensions from attachment metadata; section/module counts). Risk: item 2 (AI-written URLs mapped to local files for filesize(); escalated) — done (abadd0c, d047f04)
-- T4 — S2 — inline/worker — Tool description, skill workflow (audit → explain → propose fixes), README, translations (9 locales). — pending
+- T4 — S2 — inline/worker — Tool description, skill workflow (audit → explain → propose fixes), README, translations (9 locales). Risk: item 3 (skill consumed by AI clients; independent verify folded into T5) — done (f4c7542, 07de48a, 4856b08, README fix)
 - T5 — all — verify — Independent verification + end-to-end test with Claude on the user's test server. — pending
 
 ## Log
