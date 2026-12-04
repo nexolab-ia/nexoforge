@@ -37,8 +37,8 @@ final class Proposals {
 	/**
 	 * An approval started: written (under the lock) before anything is applied and replaced by `approved` once
 	 * it is applied and recorded. A proposal found in this state may already have been applied (the request died
-	 * or could not record it), so it is never applied again: a person checks the page and rejects it, or, for a
-	 * new page, approving it again finalizes it with the page that carries its marker.
+	 * or could not record it), so it is never applied blindly: approving it again settles it from what the page
+	 * shows (Review::resume), and otherwise a person checks the page and rejects it.
 	 */
 	public const APPLYING = 'applying';
 	/** @var list<string> */
@@ -240,7 +240,12 @@ final class Proposals {
 		if ( true !== $stored ) {
 			return $stored;
 		}
-		if ( $reviewer > 0 || '' !== $comment ) {
+		if ( self::PENDING === $status ) {
+			// Back to pending after an attempt that wrote nothing: that attempt was not a decision.
+			foreach ( array( 'reviewer', 'reviewed_at', 'comment' ) as $key ) {
+				delete_post_meta( $id, self::META . $key );
+			}
+		} elseif ( $reviewer > 0 || '' !== $comment ) {
 			update_post_meta( $id, self::META . 'reviewer', (string) max( 0, $reviewer ) );
 			update_post_meta( $id, self::META . 'reviewed_at', gmdate( 'c' ) );
 			update_post_meta( $id, self::META . 'comment', wp_slash( self::text( $comment, self::MAX_COMMENT ) ) );
@@ -277,7 +282,7 @@ final class Proposals {
 	public function created_page( int $id ): int {
 		$found = get_posts(
 			array(
-				'post_type'        => 'any',
+				'post_type'        => array_values( get_post_types() ), // not 'any': that skips types excluded from search
 				'post_status'      => array_merge( array_keys( get_post_stati() ), array( 'trash' ) ),
 				'numberposts'      => 1,
 				'fields'           => 'ids',

@@ -300,7 +300,7 @@ final class ProposalsScreenTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'Create page', $this->row( $html, $create ) );
 	}
 
-	public function test_a_row_in_the_applying_state_says_it_may_already_have_been_applied_and_can_be_rejected(): void {
+	public function test_a_row_in_the_applying_state_explains_it_and_can_be_approved_again_or_rejected(): void {
 		$page = $this->page();
 		$id   = $this->update_for( $page );
 		( new Proposals() )->set_status( $id, Proposals::APPLYING, $this->editor );
@@ -308,9 +308,9 @@ final class ProposalsScreenTest extends WP_UnitTestCase {
 		$row = $this->row( $this->render( $this->editor ), $id );
 
 		$this->assertNotSame( '', $row, 'listed under Pending: it needs a person' );
-		$this->assertStringContainsString( 'may already have been applied', $row );
+		$this->assertStringContainsString( 'did not finish', $row );
 		$this->assertStringContainsString( 'check the page', strtolower( $row ) );
-		$this->assertStringNotContainsString( 'nexoforge_approve_proposal', $row, 'an update is never approved twice' );
+		$this->assertStringContainsString( 'nexoforge_approve_proposal', $row, 'approving again records it, or applies it once when the page was not touched' );
 		$this->assertStringContainsString( 'nexoforge_reject_proposal', $row );
 		$this->assertSame( '', $this->row( $this->render( $this->editor, array( 'status' => 'stale' ) ), $id ) );
 	}

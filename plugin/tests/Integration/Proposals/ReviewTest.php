@@ -490,10 +490,11 @@ final class ReviewTest extends WP_UnitTestCase {
 		$this->assertSame( 'nexoforge_proposal_decided', $this->approve_as( $this->editor, $id )->get_error_code() );
 		$this->assertLockFree( $page->ID, 'an already decided refusal' );
 
-		// applying state
+		// applying state that cannot be settled (the page changed in another way)
 		$page = $this->page();
 		$id   = $this->update_for( $page );
 		( new Proposals() )->set_status( $id, Proposals::APPLYING, $this->editor );
+		wp_update_post( wp_slash( array( 'ID' => $page->ID, 'post_content' => 'edited meanwhile' ) ) );
 		$this->assertSame( 'nexoforge_proposal_applying', $this->approve_as( $this->editor, $id )->get_error_code() );
 		$this->assertLockFree( $page->ID, 'an applying-state refusal' );
 
@@ -585,9 +586,10 @@ final class ReviewTest extends WP_UnitTestCase {
 		$this->assertSame( 'approved', $this->status( $id ) );
 	}
 
-	public function test_a_failure_recording_an_update_refuses_the_retry_and_never_applies_it_twice(): void {
+	public function test_a_failure_recording_an_update_lets_a_retry_finalize_it_without_applying_it_twice(): void {
 		$page    = $this->page();
 		$id      = $this->update_for( $page );
+		$sibling = $this->update_for( $page );
 		$restore = $this->fail_meta( 'status', 'approved' );
 
 		$first = $this->approve_as( $this->editor, $id );
@@ -595,16 +597,113 @@ final class ReviewTest extends WP_UnitTestCase {
 
 		$this->assertSame( 'nexoforge_proposal_not_recorded', $first->get_error_code() );
 		$this->assertSame( self::PROPOSED, $this->fresh( $page->ID )->post_content, 'it was applied' );
+		$this->assertSame( 'applying', $this->status( $id ) );
+
 		$retry = $this->approve_as( $this->editor2, $id );
-		$this->assertWPError( $retry );
-		$this->assertSame( 'nexoforge_proposal_applying', $retry->get_error_code() );
-		$this->assertStringContainsString( 'may already have been applied', $retry->get_error_message() );
+
+		$this->assertNotWPError( $retry, 'the change is on the page, so the retry only records it' );
+		$this->assertSame( $page->ID, $retry['id'] );
+		$this->assertStringContainsString( 'already applied this change', $retry['note'] );
 		$this->assertCount( 1, ( new Snapshots() )->for_post( $page->ID ), 'not applied (or snapshotted) again' );
+		$data = ( new Proposals() )->data( $this->fresh( $id ) );
+		$this->assertSame( array( 'approved', $page->ID, $this->editor ), array( $data['status'], $data['applied'], $data['reviewer'] ), 'the reviewer is the one whose approval wrote the page' );
+		$this->assertSame( 'stale', $this->status( $sibling ), 'the other proposals of the page are stale, as after a normal approval' );
+	}
+
+	public function test_an_update_stuck_applying_whose_page_was_not_touched_is_applied_once_on_approval(): void {
+		$page = $this->page();
+		$id   = $this->update_for( $page );
+		( new Proposals() )->set_status( $id, Proposals::APPLYING, $this->editor );
+
+		$result = $this->approve_as( $this->editor2, $id );
+
+		$this->assertNotWPError( $result );
+		$this->assertSame( self::PROPOSED, $this->fresh( $page->ID )->post_content );
+		$this->assertCount( 1, ( new Snapshots() )->for_post( $page->ID ) );
+		$data = ( new Proposals() )->data( $this->fresh( $id ) );
+		$this->assertSame( array( 'approved', $this->editor2 ), array( $data['status'], $data['reviewer'] ) );
+	}
+
+	public function test_an_update_stuck_applying_whose_page_changed_otherwise_is_refused_and_left_alone(): void {
+		$page = $this->page();
+		$id   = $this->update_for( $page );
+		( new Proposals() )->set_status( $id, Proposals::APPLYING, $this->editor );
+		wp_update_post( wp_slash( array( 'ID' => $page->ID, 'post_content' => 'someone else' ) ) );
+
+		$result = $this->approve_as( $this->editor2, $id );
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'nexoforge_proposal_applying', $result->get_error_code() );
+		$this->assertStringContainsString( 'Check the page, then reject', $result->get_error_message() );
+		$this->assertSame( 'someone else', $this->fresh( $page->ID )->post_content );
+		$this->assertCount( 0, ( new Snapshots() )->for_post( $page->ID ) );
 		$this->assertSame( 'applying', $this->status( $id ) );
 
 		wp_set_current_user( $this->editor );
 		$this->assertTrue( ( new Review() )->reject( $id, 'checked' ), 'a reviewer can still close it' );
 		$this->assertSame( 'rejected', $this->status( $id ) );
+	}
+
+	public function test_a_title_only_update_stuck_applying_after_its_write_is_finalized(): void {
+		$page    = $this->page();
+		$id      = $this->update_for( $page, array( 'title' => 'New title', 'no_body' => true ) );
+		$restore = $this->fail_meta( 'status', 'approved' );
+		$this->approve_as( $this->editor, $id );
+		$restore();
+		$this->assertSame( 'New title', $this->fresh( $page->ID )->post_title );
+
+		$this->assertNotWPError( $this->approve_as( $this->editor, $id ) );
+
+		$this->assertSame( 'approved', $this->status( $id ) );
+		$this->assertSame( self::LIVE, $this->fresh( $page->ID )->post_content );
+	}
+
+	public function test_a_deletion_stuck_applying_after_the_trash_is_finalized_and_one_not_applied_is_applied(): void {
+		$page    = $this->page();
+		$id      = $this->proposal( array( 'operation' => 'delete', 'target' => $page ) );
+		$restore = $this->fail_meta( 'status', 'approved' );
+		$this->approve_as( $this->editor, $id );
+		$restore();
+		$this->assertSame( 'trash', $this->fresh( $page->ID )->post_status );
+
+		$this->assertNotWPError( $this->approve_as( $this->editor, $id ) );
+		$this->assertSame( 'approved', $this->status( $id ) );
+		$this->assertCount( 1, ( new Snapshots() )->for_post( $page->ID ), 'not trashed (or snapshotted) again' );
+
+		$other = $this->page( 'page', 0, self::LIVE, 'publish', 'Other' );
+		$stuck = $this->proposal( array( 'operation' => 'delete', 'target' => $other ) );
+		( new Proposals() )->set_status( $stuck, Proposals::APPLYING, $this->editor );
+
+		$this->assertNotWPError( $this->approve_as( $this->editor, $stuck ) );
+		$this->assertSame( 'trash', $this->fresh( $other->ID )->post_status, 'nothing was written before, so it is applied now' );
+		$this->assertSame( 'approved', $this->status( $stuck ) );
+	}
+
+	public function test_a_rollback_stuck_applying_after_the_restore_is_finalized(): void {
+		$page = $this->page();
+		wp_set_current_user( $this->admin );
+		$snapshot = ( new Snapshots() )->take( $page->ID, 'update' );
+		wp_update_post( wp_slash( array( 'ID' => $page->ID, 'post_content' => 'later' ) ) );
+		$id      = $this->proposal( array( 'operation' => 'rollback', 'target' => $this->fresh( $page->ID ), 'snapshot_id' => $snapshot ) );
+		$restore = $this->fail_meta( 'status', 'approved' );
+		$this->approve_as( $this->editor, $id );
+		$restore();
+		$this->assertSame( self::LIVE, $this->fresh( $page->ID )->post_content );
+		$count = count( ( new Snapshots() )->for_post( $page->ID ) );
+
+		$this->assertNotWPError( $this->approve_as( $this->editor, $id ) );
+
+		$this->assertSame( 'approved', $this->status( $id ) );
+		$this->assertCount( $count, ( new Snapshots() )->for_post( $page->ID ), 'not restored again' );
+	}
+
+	public function test_the_page_a_proposal_created_is_found_whatever_its_type(): void {
+		register_post_type( 'nf_hidden', array( 'public' => true, 'exclude_from_search' => true ) );
+		$page = self::factory()->post->create( array( 'post_type' => 'nf_hidden', 'post_status' => 'draft' ) );
+		update_post_meta( $page, Proposals::ORIGIN_META, '4242' );
+
+		$this->assertSame( $page, ( new Proposals() )->created_page( 4242 ) );
+		unregister_post_type( 'nf_hidden' );
 	}
 
 	public function test_a_failure_recording_the_applied_page_is_reported(): void {
@@ -657,6 +756,8 @@ final class ReviewTest extends WP_UnitTestCase {
 		$this->assertWPError( $this->approve_as( $this->editor, $id ) );
 
 		$this->assertSame( 'pending', $this->status( $id ), 'nothing was applied, so it can be tried again' );
+		$data = ( new Proposals() )->data( $this->fresh( $id ) );
+		$this->assertSame( array( 0, '', '' ), array( $data['reviewer'], $data['reviewed_at'], $data['comment'] ), 'a pending proposal has no reviewer: the attempt is not a decision' );
 	}
 
 	/* ---------- a lock taken over during a slow apply ---------- */
@@ -863,7 +964,7 @@ final class ReviewTest extends WP_UnitTestCase {
 		( new Proposals() )->set_status( $decided, Proposals::REJECTED, $this->admin );
 		Review::flush_cache();
 
-		$this->assertSame( 2, Review::pending_count( $this->editor ), 'the pending one, and the one whose page changed: the bubble does not hash content, the list page tells them apart' );
+		$this->assertSame( 1, Review::pending_count( $this->editor ), 'only the pending one: the one whose page changed is listed under Stale, so the bubble leaves it out too' );
 		$this->assertSame( 'pending', Review::effective_status( ( new Proposals() )->find( $pending ) ) );
 		$this->assertSame( 'stale', Review::effective_status( ( new Proposals() )->find( $changed ) ) );
 	}

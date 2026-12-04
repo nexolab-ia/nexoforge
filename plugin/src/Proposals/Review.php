@@ -34,11 +34,14 @@ use WP_Post_Type;
  * An approval never applies twice. Under the lock, right before anything is written, the proposal is set to
  * `applying` (with the reviewer and the time); after the write and once the applied page is recorded it
  * becomes `approved`. Every one of those writes is checked and a failure surfaces as an error. If the
- * request dies or cannot record the result, the proposal stays `applying` and is refused for approval
- * ("may already have been applied"): a person checks the page and rejects it. A new page carries the
- * proposal id as meta, written in the same insert, so approving that proposal again finds the page,
- * finalizes the proposal as approved with its id and creates nothing. A clean failure of the apply (the
- * writer, the trash or the rollback returned an error, so nothing was written) puts it back to `pending`.
+ * request dies or cannot record the result, the proposal stays `applying`. Approving it again never applies
+ * blindly; it settles it from what the page shows (see resume()): a new page carries the proposal id as meta,
+ * written in the same insert, and is found; an update, deletion or rollback whose result is on the target
+ * (the proposed content or title, the trash, the snapshot's content) is finalized as approved without writing;
+ * a target still as it was when the proposal was made was not written, so it goes back to `pending` and is
+ * applied once. Anything else is refused: a person checks the page and rejects it. A clean failure of the
+ * apply (the writer, the trash or the rollback returned an error, so nothing was written) puts it back to
+ * `pending`, without the reviewer of the failed attempt.
  *
  * What is stored when a new page or update is applied is the markup the update-content pipeline produced,
  * i.e. already sanitised for the AI user (which has no `unfiltered_html`: wp_kses_post() over every HTML
@@ -130,9 +133,10 @@ final class Review {
 
 	/**
 	 * Proposals waiting for the user (pending, or stuck while applying) the user may decide: the bubble on the
-	 * menu. It does NOT compare content hashes (that is the list page's job and approve's): a pending
-	 * proposal whose page changed still counts until it is marked stale. Kept per user for COUNT_TTL seconds
-	 * and invalidated by flush_cache(). When the scan limit was hit the number is a lower bound; see pending_capped().
+	 * menu. A pending proposal whose page changed is left out, as the Pending tab lists it under Stale
+	 * (effective_status()). Kept per user for COUNT_TTL seconds and invalidated by flush_cache(); an edit of a
+	 * page does not invalidate it, so after one the bubble may lag by up to COUNT_TTL. When the scan limit was
+	 * hit the number is a lower bound; see pending_capped().
 	 *
 	 * @param int|null $user Defaults to the current user.
 	 */
@@ -165,7 +169,7 @@ final class Review {
 			$found  = ( new Proposals() )->list( array( 'status' => $status, 'limit' => $limit ) );
 			$capped = $capped || count( $found ) >= $limit;
 			foreach ( $found as $proposal ) {
-				if ( $review->can_decide( $proposal, $user ) ) {
+				if ( $review->can_decide( $proposal, $user ) && ( Proposals::APPLYING === $status || ! self::is_stale( $proposal ) ) ) {
 					++$count;
 				}
 			}
@@ -285,9 +289,20 @@ final class Review {
 		}
 
 		// A failure below leaves `applying`: the page changed, so it must not be applied again.
-		$recorded = $proposals->set_applied( $id, $result['id'] );
+		return $this->finish( $id, $result, $target, get_current_user_id() );
+	}
+
+	/**
+	 * Records an applied proposal as approved and makes the other pending proposals of its page stale.
+	 *
+	 * @param array{id:int,note:string} $result
+	 * @return array{id:int,note:string}|WP_Error
+	 */
+	private function finish( int $id, array $result, ?WP_Post $target, int $reviewer ) {
+		$proposals = new Proposals();
+		$recorded  = $proposals->set_applied( $id, $result['id'] );
 		if ( ! is_wp_error( $recorded ) ) {
-			$recorded = $proposals->set_status( $id, Proposals::APPROVED, get_current_user_id() );
+			$recorded = $proposals->set_status( $id, Proposals::APPROVED, $reviewer );
 		}
 		if ( is_wp_error( $recorded ) ) {
 			return $recorded;
@@ -304,26 +319,59 @@ final class Review {
 	}
 
 	/**
-	 * A proposal found while `applying`: an earlier approval started and did not finish recording. Never applied
-	 * again. A new page is the one case that can be settled: the page carries the proposal id.
+	 * A proposal found while `applying`: an earlier approval started and did not finish recording. Settled from
+	 * what the page shows, never by applying blindly: its result is there → approved (credited to the earlier
+	 * reviewer), nothing written; the target is as it was when the proposal was made → back to `pending` and
+	 * applied once now; anything else → refused, a person checks the page.
 	 *
 	 * @param array<string,mixed> $data
 	 * @return array{id:int,note:string}|WP_Error
 	 */
 	private function resume( int $id, array $data ) {
-		$proposals = new Proposals();
-		$page      = Proposals::CREATE === $data['operation'] ? $proposals->created_page( $id ) : 0;
-		if ( $page <= 0 ) {
+		$reviewer = (int) $data['reviewer'] > 0 ? (int) $data['reviewer'] : get_current_user_id();
+		if ( Proposals::CREATE === $data['operation'] ) {
+			$page = ( new Proposals() )->created_page( $id );
+			if ( $page <= 0 ) {
+				// No page carries the marker; the earlier request may still be running, so nothing is created now.
+				return new WP_Error( 'nexoforge_proposal_applying', __( 'An earlier approval of this proposal did not finish and its page was not found, so nothing was created. Wait a minute and approve it again, or check the site and reject this proposal.', 'nexoforge' ) );
+			}
+			return $this->finish( $id, array( 'id' => $page, 'note' => __( 'An earlier approval had already created this page, so nothing was created again; the proposal is now marked as approved.', 'nexoforge' ) ), null, $reviewer );
+		}
+		$proposal = self::fresh( $id );
+		$target   = self::fresh( (int) $data['target'] );
+		if ( ! $proposal || ! $target ) {
 			return self::applying();
 		}
-		$recorded = $proposals->set_applied( $id, $page );
-		if ( ! is_wp_error( $recorded ) ) {
-			$recorded = $proposals->set_status( $id, Proposals::APPROVED, (int) $data['reviewer'] > 0 ? (int) $data['reviewer'] : get_current_user_id() );
+		if ( self::was_applied( $proposal, $data, $target ) ) {
+			return $this->finish( $id, array( 'id' => $target->ID, 'note' => __( 'An earlier approval had already applied this change, so nothing was applied again; the proposal is now marked as approved.', 'nexoforge' ) ), $target, $reviewer );
 		}
-		if ( is_wp_error( $recorded ) ) {
-			return $recorded;
+		if ( self::is_stale( $proposal ) ) {
+			return self::applying();
 		}
-		return array( 'id' => $page, 'note' => __( 'An earlier approval had already created this page, so nothing was created again; the proposal is now marked as approved.', 'nexoforge' ) );
+		// The target is as it was when the proposal was made, so the earlier approval wrote nothing.
+		$back = ( new Proposals() )->set_status( $id, Proposals::PENDING );
+		return is_wp_error( $back ) ? $back : $this->approve_locked( $id );
+	}
+
+	/**
+	 * True when the target shows the result of this (update, delete or rollback) proposal. A status-only update
+	 * leaves no trace that tells it apart, and is not stale either way: it is applied again, which sets the same status.
+	 *
+	 * @param array<string,mixed> $data
+	 */
+	private static function was_applied( WP_Post $proposal, array $data, WP_Post $target ): bool {
+		switch ( $data['operation'] ) {
+			case Proposals::DELETE:
+				return 'trash' === $target->post_status;
+			case Proposals::ROLLBACK:
+				return $target->post_content === $proposal->post_content;
+			case Proposals::UPDATE:
+				if ( $data['has_content'] ) {
+					return hash_equals( PreparedContent::fingerprint( (string) $proposal->post_content ), PreparedContent::fingerprint( (string) $target->post_content ) );
+				}
+				return null !== $data['title'] && (string) $data['title'] === $target->post_title;
+		}
+		return false;
 	}
 
 	/**
@@ -483,11 +531,11 @@ final class Review {
 
 	/** The message for a proposal stuck in `applying` (also shown on its row in the screen). */
 	public static function applying_message(): string {
-		return __( 'This approval may already have been applied, so it was not applied again. Check the page, then reject this proposal; for a new page you can approve it again to finish recording it.', 'nexoforge' );
+		return __( 'An earlier approval of this proposal did not finish. Approve it again: if the change is already on the page it is only recorded, and if the page was not touched it is applied once. If the page changed in another way, check the page, then reject this proposal.', 'nexoforge' );
 	}
 
 	private static function applying(): WP_Error {
-		return new WP_Error( 'nexoforge_proposal_applying', self::applying_message() );
+		return new WP_Error( 'nexoforge_proposal_applying', __( 'An earlier approval of this proposal did not finish, and the page does not show its change but changed since, so it was not applied again. Check the page, then reject this proposal.', 'nexoforge' ) );
 	}
 
 	private static function stale(): WP_Error {

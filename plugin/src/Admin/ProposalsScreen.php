@@ -235,9 +235,7 @@ final class ProposalsScreen {
 		$this->render_links( $data, true, $id );
 		if ( Proposals::APPLYING === $status ) {
 			echo '<p class="description">' . esc_html( Review::applying_message() ) . '</p>';
-			if ( Proposals::CREATE === $data['operation'] ) {
-				$this->render_approve( $id, $data ); // looks for the page this proposal made and finishes recording it; never creates another
-			}
+			$this->render_approve( $id, $data ); // settles it from what the page shows; never applies it twice (Review::resume)
 		} elseif ( Proposals::STALE === $status ) {
 			echo '<p class="description">' . esc_html__( 'The page changed after this proposal was made, so it cannot be approved. Reject it and ask the AI to prepare it again.', 'nexoforge' ) . '</p>';
 		} else {
