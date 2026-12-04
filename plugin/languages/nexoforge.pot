@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-04T01:09:59+00:00\n"
+"POT-Creation-Date: 2026-12-04T01:37:10+00:00\n"
 "Project-Id-Version: NexoForge – AI connector for Divi 5 0.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nexoforge\n"
 "X-Domain: nexoforge\n"
@@ -115,7 +115,7 @@ msgstr ""
 
 #: src/Admin/Actions.php:186
 #: src/Admin/Actions.php:230
-#: src/Admin/ProposalsScreen.php:93
+#: src/Admin/ProposalsScreen.php:102
 #: src/Admin/Screen.php:72
 msgid "You are not allowed to do this."
 msgstr ""
@@ -196,153 +196,153 @@ msgstr ""
 msgid "Add this to ~/.gemini/settings.json, then run /mcp auth nexoforge inside Gemini CLI and sign in with WordPress (OAuth):"
 msgstr ""
 
-#: src/Admin/ProposalsScreen.php:67
-#: src/Admin/ProposalsScreen.php:69
-#: src/Admin/ProposalsScreen.php:72
-#: src/Admin/ProposalsScreen.php:98
+#: src/Admin/ProposalsScreen.php:76
+#: src/Admin/ProposalsScreen.php:78
+#: src/Admin/ProposalsScreen.php:81
+#: src/Admin/ProposalsScreen.php:107
 msgid "Proposals"
 msgstr ""
 
-#: src/Admin/ProposalsScreen.php:85
+#: src/Admin/ProposalsScreen.php:94
 msgid "Pending"
 msgstr ""
 
-#: src/Admin/ProposalsScreen.php:86
+#: src/Admin/ProposalsScreen.php:95
 msgid "Stale"
 msgstr ""
 
-#: src/Admin/ProposalsScreen.php:87
+#: src/Admin/ProposalsScreen.php:96
 msgid "Decided"
 msgstr ""
 
-#: src/Admin/ProposalsScreen.php:100
+#: src/Admin/ProposalsScreen.php:109
 msgid "Changes the AI prepared. Nothing reaches your site until you approve it. Preview a proposal to see it rendered with Divi."
 msgstr ""
 
-#: src/Admin/ProposalsScreen.php:109
+#: src/Admin/ProposalsScreen.php:118
 msgid "No proposals here."
 msgstr ""
 
-#: src/Admin/ProposalsScreen.php:113
+#: src/Admin/ProposalsScreen.php:122
 msgid "Page"
 msgstr ""
 
-#: src/Admin/ProposalsScreen.php:113
+#: src/Admin/ProposalsScreen.php:122
 msgid "Change"
 msgstr ""
 
-#: src/Admin/ProposalsScreen.php:113
+#: src/Admin/ProposalsScreen.php:122
 #: src/Admin/Screen.php:349
 msgid "Reason"
 msgstr ""
 
-#: src/Admin/ProposalsScreen.php:113
+#: src/Admin/ProposalsScreen.php:122
 msgid "Created"
 msgstr ""
 
-#: src/Admin/ProposalsScreen.php:113
+#: src/Admin/ProposalsScreen.php:122
 #: src/Admin/Screen.php:228
 #: src/Admin/Screen.php:349
 msgid "Actions"
 msgstr ""
 
 #. translators: %d: number of changes that are not listed.
-#: src/Admin/ProposalsScreen.php:177
+#: src/Admin/ProposalsScreen.php:182
 #, php-format
 msgid "…and %d more change."
 msgid_plural "…and %d more changes."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/ProposalsScreen.php:182
+#: src/Admin/ProposalsScreen.php:187
 msgid "The check found warnings from other plugins; the page still renders."
 msgstr ""
 
-#: src/Admin/ProposalsScreen.php:200
-#: src/Admin/ProposalsScreen.php:209
+#: src/Admin/ProposalsScreen.php:205
+#: src/Admin/ProposalsScreen.php:214
 #: src/Admin/Screen.php:360
 msgid "(no title)"
 msgstr ""
 
 #. translators: %s: type of content, for example Page.
-#: src/Admin/ProposalsScreen.php:202
+#: src/Admin/ProposalsScreen.php:207
 #, php-format
 msgid "New %s"
 msgstr ""
 
 #. translators: %d: ID of a page that no longer exists.
-#: src/Admin/ProposalsScreen.php:207
+#: src/Admin/ProposalsScreen.php:212
 #, php-format
 msgid "#%d (no longer exists)"
 msgstr ""
 
-#: src/Admin/ProposalsScreen.php:215
+#: src/Admin/ProposalsScreen.php:220
 msgid "Create"
 msgstr ""
 
-#: src/Admin/ProposalsScreen.php:216
+#: src/Admin/ProposalsScreen.php:221
 msgid "Update"
 msgstr ""
 
-#: src/Admin/ProposalsScreen.php:217
+#: src/Admin/ProposalsScreen.php:222
 msgid "Move to the trash"
 msgstr ""
 
-#: src/Admin/ProposalsScreen.php:218
+#: src/Admin/ProposalsScreen.php:223
 #: src/Admin/Screen.php:376
 msgid "Restore"
 msgstr ""
 
-#: src/Admin/ProposalsScreen.php:226
+#: src/Admin/ProposalsScreen.php:231
 msgid "(unknown)"
 msgstr ""
 
 #. translators: 1: name of the reviewer, 2: date.
-#: src/Admin/ProposalsScreen.php:230
+#: src/Admin/ProposalsScreen.php:235
 #, php-format
 msgid "Approved by %1$s on %2$s."
 msgstr ""
 
 #. translators: 1: name of the reviewer, 2: date.
-#: src/Admin/ProposalsScreen.php:233
+#: src/Admin/ProposalsScreen.php:238
 #, php-format
 msgid "Rejected by %1$s on %2$s."
 msgstr ""
 
-#: src/Admin/ProposalsScreen.php:251
+#: src/Admin/ProposalsScreen.php:256
 msgid "The page changed after this proposal was made, so it cannot be approved. Reject it and ask the AI to prepare it again."
 msgstr ""
 
-#: src/Admin/ProposalsScreen.php:255
+#: src/Admin/ProposalsScreen.php:260
 msgid "Reject…"
 msgstr ""
 
-#: src/Admin/ProposalsScreen.php:257
+#: src/Admin/ProposalsScreen.php:262
 msgid "Comment for the AI (optional)"
 msgstr ""
 
-#: src/Admin/ProposalsScreen.php:259
+#: src/Admin/ProposalsScreen.php:264
 msgid "Reject"
 msgstr ""
 
-#: src/Admin/ProposalsScreen.php:265
+#: src/Admin/ProposalsScreen.php:270
 msgid "Move this page to the trash?"
 msgstr ""
 
-#: src/Admin/ProposalsScreen.php:266
+#: src/Admin/ProposalsScreen.php:271
 #: src/OAuth/Authorize.php:301
 msgid "Approve"
 msgstr ""
 
-#: src/Admin/ProposalsScreen.php:279
+#: src/Admin/ProposalsScreen.php:284
 msgid "Preview"
 msgstr ""
 
-#: src/Admin/ProposalsScreen.php:286
+#: src/Admin/ProposalsScreen.php:291
 msgid "Open in editor"
 msgstr ""
 
-#: src/Admin/ProposalsScreen.php:290
+#: src/Admin/ProposalsScreen.php:295
 msgid "Open in Divi builder"
 msgstr ""
 
@@ -1403,29 +1403,51 @@ msgid "global variable %s"
 msgstr ""
 
 #. translators: 1: site name, 2: proposal ID.
-#: src/Proposals/Notifier.php:89
+#: src/Proposals/Notifier.php:253
 #, php-format
 msgid "[%1$s] Proposal #%2$d is waiting for your approval"
 msgstr ""
 
 #. translators: %d: proposal ID.
-#: src/Proposals/Notifier.php:92
+#: src/Proposals/Notifier.php:255
 #, php-format
 msgid "The AI prepared proposal #%d. Nothing has changed on the site: it only changes if you approve it."
 msgstr ""
 
-#. translators: %s: the reason the AI gave.
-#: src/Proposals/Notifier.php:98
+#. translators: 1: site name, 2: number of proposals.
+#: src/Proposals/Notifier.php:258
 #, php-format
-msgid "Reason: %s"
+msgid "[%1$s] %2$d proposal is waiting for your approval"
+msgid_plural "[%1$s] %2$d proposals are waiting for your approval"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of proposals.
+#: src/Proposals/Notifier.php:260
+#, php-format
+msgid "The AI prepared %d proposal. Nothing has changed on the site: it only changes if you approve it."
+msgid_plural "The AI prepared %d proposals. Nothing has changed on the site: they only change if you approve them."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: proposal ID, 2: what the proposal does.
+#: src/Proposals/Notifier.php:268
+#, php-format
+msgid "Proposal #%1$d: %2$s"
 msgstr ""
 
-#: src/Proposals/Notifier.php:101
+#: src/Proposals/Notifier.php:269
 msgid "Review, approve or reject it:"
 msgstr ""
 
-#: src/Proposals/Notifier.php:106
+#: src/Proposals/Notifier.php:273
 msgid "Preview it without applying anything:"
+msgstr ""
+
+#. translators: 1: proposal ID, 2: the reason the AI gave (text written by the AI, not by this site).
+#: src/Proposals/Notifier.php:284
+#, php-format
+msgid "#%1$d — The AI wrote: \"%2$s\""
 msgstr ""
 
 #: src/Proposals/Preview.php:160
@@ -1502,86 +1524,86 @@ msgstr ""
 msgid "There is nothing to preview for this proposal anymore."
 msgstr ""
 
-#: src/Proposals/Proposals.php:77
+#: src/Proposals/Proposals.php:78
 msgid "NexoForge proposals"
 msgstr ""
 
-#: src/Proposals/Proposals.php:117
+#: src/Proposals/Proposals.php:118
 msgid "Unknown proposal operation."
 msgstr ""
 
-#: src/Proposals/Proposals.php:120
+#: src/Proposals/Proposals.php:121
 msgid "This proposal needs an existing target page."
 msgstr ""
 
-#: src/Proposals/Proposals.php:123
+#: src/Proposals/Proposals.php:124
 msgid "Unknown status for the proposal."
 msgstr ""
 
-#: src/Proposals/Proposals.php:126
+#: src/Proposals/Proposals.php:127
 msgid "A proposal to create content needs a type, a title, a status and prepared content."
 msgstr ""
 
-#: src/Proposals/Proposals.php:129
+#: src/Proposals/Proposals.php:130
 msgid "An update proposal needs a title, a status or content."
 msgstr ""
 
-#: src/Proposals/Proposals.php:132
+#: src/Proposals/Proposals.php:133
 msgid "A rollback proposal needs the snapshot to restore."
 msgstr ""
 
-#: src/Proposals/Proposals.php:239
+#: src/Proposals/Proposals.php:240
 msgid "Unknown proposal status."
 msgstr ""
 
-#: src/Proposals/Proposals.php:278
+#: src/Proposals/Proposals.php:279
 msgid "The proposal could not be updated in the database. Check the page, then try again or reject the proposal."
 msgstr ""
 
 #. translators: %d: proposal ID.
-#: src/Proposals/Proposals.php:348
+#: src/Proposals/Proposals.php:349
 #, php-format
 msgid "Saved as proposal #%1$d. Nothing was changed on the site: a person must review and approve it first. Tell the user that proposal #%1$d is waiting for approval and give them review_url, where they approve or reject it (preview_url shows it rendered); list-proposals shows its status and any comment from the reviewer."
 msgstr ""
 
 #. translators: 1: content type, 2: title, 3: status.
-#: src/Proposals/Proposals.php:367
+#: src/Proposals/Proposals.php:368
 #, php-format
 msgid "Create %1$s \"%2$s\" (%3$s)."
 msgstr ""
 
 #. translators: 1: content type, 2: ID.
-#: src/Proposals/Proposals.php:370
+#: src/Proposals/Proposals.php:371
 #, php-format
 msgid "Move %1$s #%2$d to the trash."
 msgstr ""
 
 #. translators: 1: content type, 2: ID, 3: snapshot ID.
-#: src/Proposals/Proposals.php:373
+#: src/Proposals/Proposals.php:374
 #, php-format
 msgid "Restore %1$s #%2$d from snapshot #%3$d."
 msgstr ""
 
-#: src/Proposals/Proposals.php:377
+#: src/Proposals/Proposals.php:378
 msgid "content"
 msgstr ""
 
-#: src/Proposals/Proposals.php:380
+#: src/Proposals/Proposals.php:381
 msgid "title"
 msgstr ""
 
-#: src/Proposals/Proposals.php:383
+#: src/Proposals/Proposals.php:384
 msgid "status"
 msgstr ""
 
 #. translators: 1: content type, 2: ID, 3: list of what changes (content, title, status).
-#: src/Proposals/Proposals.php:386
+#: src/Proposals/Proposals.php:387
 #, php-format
 msgid "Update %1$s #%2$d: %3$s."
 msgstr ""
 
 #. translators: %d: proposal ID.
-#: src/Proposals/Proposals.php:401
+#: src/Proposals/Proposals.php:402
 #, php-format
 msgid "No proposal found with ID %d."
 msgstr ""
