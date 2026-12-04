@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-04T15:58:30+00:00\n"
+"POT-Creation-Date: 2026-12-04T17:29:36+00:00\n"
 "Project-Id-Version: NexoForge – AI connector for Divi 5 0.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nexoforge\n"
 "X-Domain: nexoforge\n"
@@ -1490,8 +1490,30 @@ msgstr ""
 msgid "innerContent must be an object keyed by breakpoint, e.g. {\"desktop\":{\"value\":…}}"
 msgstr ""
 
-#: src/Content/TreeValidator.php:306
+#: src/Content/TreeValidator.php:309
 msgid "unsafe URL scheme"
+msgstr ""
+
+#: src/Content/TreeValidator.php:330
+msgid "a gradient needs at least 2 stops, e.g. [{\"position\":\"0\",\"color\":\"#000000\"},{\"position\":\"100\",\"color\":\"#ffffff\"}]"
+msgstr ""
+
+#: src/Content/TreeValidator.php:335
+msgid "a stop must be an object like {\"position\":\"0\",\"color\":\"#000000\"}"
+msgstr ""
+
+#: src/Content/TreeValidator.php:340
+msgid "a stop needs a position, a plain number such as \"0\" or \"100\""
+msgstr ""
+
+#. translators: %s: the stop position that was sent, e.g. 0%.
+#: src/Content/TreeValidator.php:343
+#, php-format
+msgid "\"%s\" is not a valid stop position; use a plain number without a unit, e.g. \"0\" or \"100\" (the unit comes from gradient.length)"
+msgstr ""
+
+#: src/Content/TreeValidator.php:347
+msgid "a stop needs a colour string such as \"#000000\" or \"rgba(0,0,0,0.5)\""
 msgstr ""
 
 #: src/Content/TrialRender.php:182
