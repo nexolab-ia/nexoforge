@@ -1,0 +1,267 @@
+<?php
+
+namespace NexoForge\Tests\Integration\Audit;
+
+use NexoForge\Access\AiUser;
+use WP_UnitTestCase;
+
+/** S1.1: layer-1 checks, read from the content tree through the audit-content ability. */
+final class ChecksTest extends WP_UnitTestCase {
+
+	use AuditFixtures;
+
+	private int $ai = 0;
+
+	public function set_up(): void {
+		parent::set_up();
+		delete_option( AiUser::ACCESS_OPTION );
+		$this->ai = ( new AiUser() )->create_ai_user();
+		wp_set_current_user( $this->ai );
+	}
+
+	public function tear_down(): void {
+		wp_set_current_user( 0 );
+		parent::tear_down();
+	}
+
+	/** @return array<string,mixed> */
+	private function audit( array $tree ): array {
+		$id     = self::factory()->post->create( array( 'post_type' => 'page', 'post_title' => 'Audited', 'post_status' => 'publish', 'post_content' => wp_slash( self::markup( $tree ) ) ) );
+		$result = wp_get_ability( 'nexoforge/audit-content' )->execute( array( 'id' => $id ) );
+		$this->assertNotWPError( $result );
+		return $result;
+	}
+
+	/** @return list<array<string,mixed>> */
+	private static function of( array $result, string $check ): array {
+		return array_values( array_filter( $result['findings'], static fn( $f ) => $f['check'] === $check ) );
+	}
+
+	/** @return list<array{0:string,1:string,2:string}> check, severity, path of every finding. */
+	private static function brief( array $result ): array {
+		return array_map( static fn( $f ) => array( $f['check'], $f['severity'], $f['path'] ), $result['findings'] );
+	}
+
+	public function test_the_result_shape_is_stable(): void {
+		$result = $this->audit( self::tree( self::heading( 'Title', 'h1' ), self::image( null ) ) );
+
+		$this->assertSame( array( 'target', 'counts', 'findings', 'checks', 'truncated' ), array_keys( $result ) );
+		$this->assertSame( 'page', $result['target']['type'] );
+		$this->assertSame( 'Audited', $result['target']['title'] );
+		$this->assertSame( array( 'error' => 1, 'warning' => 0, 'notice' => 0 ), $result['counts'] );
+		$this->assertSame( array( 'heading-h1', 'heading-skip', 'image-alt', 'link-text', 'button-url', 'long-text' ), $result['checks'] );
+		$this->assertFalse( $result['truncated'] );
+		$finding = $result['findings'][0];
+		$this->assertSame( array( 'check', 'severity', 'path', 'module', 'message', 'fix' ), array_keys( $finding ) );
+		$this->assertSame( array( 'name' => 'divi/image', 'label' => '' ), $finding['module'] );
+	}
+
+	public function test_a_clean_page_has_no_findings(): void {
+		$result = $this->audit( self::tree( self::heading( 'Title', 'h1' ), self::html( '<h2>Sub</h2><p>Text <a href="/a">Pricing</a></p>' ), self::image( 'A cat' ), self::button( 'Buy now' ) ) );
+
+		$this->assertSame( array(), $result['findings'] );
+		$this->assertSame( array( 'error' => 0, 'warning' => 0, 'notice' => 0 ), $result['counts'] );
+	}
+
+	public function test_two_h1_is_a_warning_on_the_second_one(): void {
+		$result = $this->audit( self::tree( self::heading( 'One', 'h1' ), self::heading( 'Two', 'h1' ) ) );
+
+		$this->assertSame( array( array( 'heading-h1', 'warning', self::in_column( 'Heading 2 “Two”' ) ) ), self::brief( $result ) );
+	}
+
+	public function test_an_h1_inside_rich_text_counts_with_the_heading_modules(): void {
+		$result = $this->audit( self::tree( self::heading( 'One', 'h1' ), self::html( '<h1>Another</h1>' ) ) );
+
+		$this->assertSame( array( array( 'heading-h1', 'warning', self::in_column( 'Text 1 “Another”' ) ) ), self::brief( $result ) );
+	}
+
+	public function test_no_h1_is_only_a_notice_that_the_theme_title_may_be_the_h1(): void {
+		$result = $this->audit( self::tree( self::heading( 'Sub', 'h2' ) ) );
+
+		$this->assertSame( array( array( 'heading-h1', 'notice', '' ) ), self::brief( $result ) );
+		$text = $result['findings'][0]['message'] . ' ' . $result['findings'][0]['fix'];
+		$this->assertStringContainsString( "theme's page title may already be the H1", $text );
+		$this->assertSame( array( 'error' => 0, 'warning' => 0, 'notice' => 1 ), $result['counts'] );
+	}
+
+	public function test_a_heading_module_without_a_level_is_not_counted(): void {
+		$result = $this->audit( self::tree( self::heading( 'Unknown level', null ), self::heading( 'Title', 'h1' ) ) );
+
+		$this->assertSame( array(), $result['findings'] );
+	}
+
+	public function test_a_skipped_heading_level_is_a_warning_at_the_deeper_heading(): void {
+		$result = $this->audit( self::tree( self::heading( 'Title', 'h1' ), self::heading( 'A', 'h2' ), self::heading( 'Deep', 'h4' ), self::heading( 'Back', 'h2' ), self::heading( 'Next', 'h3' ) ) );
+
+		$this->assertSame( array( array( 'heading-skip', 'warning', self::in_column( 'Heading 3 “Deep”' ) ) ), self::brief( $result ) );
+		$this->assertStringContainsString( 'h2', $result['findings'][0]['message'] );
+		$this->assertStringContainsString( 'h4', $result['findings'][0]['message'] );
+	}
+
+	public function test_heading_levels_are_followed_across_modules_and_rich_text(): void {
+		$result = $this->audit( self::tree( self::heading( 'Title', 'h1' ), self::html( '<h2>A</h2><h4>Jump</h4>' ), self::heading( 'Last', 'h6' ) ) );
+
+		$this->assertSame(
+			array(
+				array( 'heading-skip', 'warning', self::in_column( 'Text 1 “AJump”' ) ),
+				array( 'heading-skip', 'warning', self::in_column( 'Heading 2 “Last”' ) ),
+			),
+			self::brief( $result )
+		);
+	}
+
+	public function test_going_deeper_by_one_level_or_back_up_is_fine(): void {
+		$result = $this->audit( self::tree( self::heading( 'T', 'h1' ), self::heading( 'A', 'h2' ), self::heading( 'B', 'h3' ), self::heading( 'C', 'h4' ), self::heading( 'D', 'h2' ), self::heading( 'E', 'h3' ) ) );
+
+		$this->assertSame( array(), self::of( $result, 'heading-skip' ) );
+	}
+
+	public function test_an_image_without_alt_is_an_error_and_the_fix_mentions_decorative_images(): void {
+		foreach ( array( null, '', '   ' ) as $alt ) {
+			$result = $this->audit( self::tree( self::heading( 'T', 'h1' ), self::image( $alt ) ) );
+
+			$this->assertSame( array( array( 'image-alt', 'error', self::in_column( 'Image 1' ) ) ), self::brief( $result ), (string) wp_json_encode( $alt ) );
+			$this->assertStringContainsString( 'decorative', $result['findings'][0]['fix'] );
+		}
+	}
+
+	public function test_an_image_with_alt_is_fine(): void {
+		$this->assertSame( array(), self::of( $this->audit( self::tree( self::image( 'Team photo' ) ) ), 'image-alt' ) );
+	}
+
+	public function test_a_button_without_text_is_an_error(): void {
+		foreach ( array( '', '   ' ) as $text ) {
+			$result = $this->audit( self::tree( self::heading( 'T', 'h1' ), self::button( $text, '/x', 'Hero button' ) ) );
+
+			$this->assertSame( array( array( 'link-text', 'error', self::in_column( 'Button 1 “Hero button”' ) ) ), self::brief( $result ) );
+			$this->assertSame( array( 'name' => 'divi/button', 'label' => 'Hero button' ), $result['findings'][0]['module'] );
+		}
+	}
+
+	public function test_generic_link_text_is_normalised_before_comparing(): void {
+		$generic = array( 'click aquí', 'Haz clic aquí', 'AQUÍ', 'aqui', 'Leer más', 'leer mas.', 'Más', 'ver más…', 'Click here', 'HERE!', ' Read   more ', 'more', 'Learn more', '¡Aquí!' );
+		foreach ( $generic as $text ) {
+			$result = $this->audit( self::tree( self::heading( 'T', 'h1' ), self::button( $text ) ) );
+
+			$this->assertSame( array( 'link-text' ), array_column( $result['findings'], 'check' ), $text );
+			$this->assertSame( 'warning', $result['findings'][0]['severity'], $text );
+			$this->assertStringStartsWith( self::in_column( 'Button 1' ), $result['findings'][0]['path'], $text );
+		}
+	}
+
+	public function test_text_that_merely_contains_a_generic_word_is_fine(): void {
+		foreach ( array( 'Read more about pricing', 'Learn more here today', 'Más información' ) as $text ) {
+			$this->assertSame( array(), self::of( $this->audit( self::tree( self::heading( 'T', 'h1' ), self::button( $text ) ) ), 'link-text' ), $text );
+		}
+	}
+
+	public function test_a_button_with_text_but_no_url_is_a_warning(): void {
+		foreach ( array( null, '', '  ' ) as $url ) {
+			$result = $this->audit( self::tree( self::heading( 'T', 'h1' ), self::button( 'Buy now', $url ) ) );
+
+			$this->assertSame( array( array( 'button-url', 'warning', self::in_column( 'Button 1 “Buy now”' ) ) ), self::brief( $result ) );
+		}
+		$this->assertSame( array(), self::of( $this->audit( self::tree( self::button( 'Buy now', '#top' ) ) ), 'button-url' ) );
+	}
+
+	public function test_a_button_without_text_and_url_is_only_a_link_text_error(): void {
+		$result = $this->audit( self::tree( self::heading( 'T', 'h1' ), self::button( '', null ) ) );
+
+		$this->assertSame( array( array( 'link-text', 'error', self::in_column( 'Button 1' ) ) ), self::brief( $result ) );
+	}
+
+	public function test_long_text_without_subheadings_is_a_notice_above_the_threshold(): void {
+		$words = static fn( int $n ) => '<p>' . implode( ' ', array_fill( 0, $n, 'word' ) ) . '</p>';
+
+		$over = $this->audit( self::tree( self::heading( 'T', 'h1' ), self::html( $words( 301 ) ) ) );
+		$this->assertSame( 'long-text', $over['findings'][0]['check'] );
+		$this->assertSame( 'notice', $over['findings'][0]['severity'] );
+		$this->assertStringStartsWith( self::in_column( 'Text 1' ), $over['findings'][0]['path'] );
+		$this->assertStringContainsString( '300', $over['findings'][0]['message'] );
+
+		$this->assertSame( array(), self::of( $this->audit( self::tree( self::heading( 'T', 'h1' ), self::html( $words( 300 ) ) ) ), 'long-text' ), 'exactly the threshold' );
+		$this->assertSame( array(), self::of( $this->audit( self::tree( self::heading( 'T', 'h1' ), self::html( '<h3>Part</h3>' . $words( 400 ) ) ) ), 'long-text' ), 'has an h3' );
+		$this->assertCount( 1, self::of( $this->audit( self::tree( self::heading( 'T', 'h1' ), self::html( '<h1>x</h1>' . $words( 400 ) ) ) ), 'long-text' ), 'an h1 does not break the text up' );
+	}
+
+	public function test_rich_text_images_without_alt_are_errors_at_the_module_path(): void {
+		$result = $this->audit( self::tree( self::heading( 'T', 'h1' ), self::html( '<p>See</p><img src="/a.jpg"><img src="/b.jpg" alt=""><img src="/c.jpg" alt="Fine">' ) ) );
+
+		$this->assertSame( 2, count( self::of( $result, 'image-alt' ) ) );
+		$this->assertSame( array( 'image-alt', 'error', self::in_column( 'Text 1 “See”' ) ), self::brief( $result )[0] );
+		$this->assertSame( 'divi/text', $result['findings'][0]['module']['name'] );
+	}
+
+	public function test_rich_text_links_with_empty_or_generic_text(): void {
+		$result = $this->audit( self::tree( self::heading( 'T', 'h1' ), self::html( '<p>Go <a href="/a"></a> <a href="/b">&nbsp;</a> <a href="/c">Haz clic aquí</a> <a href="/d">Pricing</a> <a name="anchor"></a></p>' ) ) );
+
+		$links = self::of( $result, 'link-text' );
+		$this->assertSame( array( 'error', 'error', 'warning' ), array_column( $links, 'severity' ) );
+	}
+
+	public function test_a_link_around_an_image_takes_its_text_from_the_alt(): void {
+		$ok  = $this->audit( self::tree( self::heading( 'T', 'h1' ), self::html( '<a href="/a"><img src="/a.jpg" alt="Our shop"></a>' ) ) );
+		$bad = $this->audit( self::tree( self::heading( 'T', 'h1' ), self::html( '<a href="/a"><img src="/a.jpg"></a>' ) ) );
+
+		$this->assertSame( array(), $ok['findings'] );
+		$this->assertSame( array( 'image-alt', 'link-text' ), array_column( $bad['findings'], 'check' ) );
+	}
+
+	public function test_rich_text_survives_broken_html_and_utf8(): void {
+		$result = $this->audit( self::tree( self::heading( 'T', 'h1' ), self::html( '<h2>Título ñandú</h2><p>Sin cerrar <a href="/x">leer más</a><b>negrita<img src="/z.png">' ) ) );
+
+		$this->assertSame( array( 'image-alt', 'link-text' ), array_column( $result['findings'], 'check' ) );
+		$this->assertSame( array( 'error', 'warning' ), array_column( $result['findings'], 'severity' ) );
+		$this->assertStringContainsString( 'Título ñandú', $result['findings'][0]['path'] );
+	}
+
+	public function test_rich_text_is_parsed_not_executed_and_nothing_is_fetched(): void {
+		$requests = 0;
+		add_filter(
+			'pre_http_request',
+			static function () use ( &$requests ) {
+				++$requests;
+				return new \WP_Error( 'blocked', 'no requests' );
+			}
+		);
+		$result = $this->audit( self::tree( self::heading( 'T', 'h1' ), self::html( '<script>document.write(1)</script><!DOCTYPE html><?php echo 1; ?><img src="http://example.com/x.png"><iframe src="http://example.com/"></iframe><a href="javascript:alert(1)">x</a>' ) ) );
+		remove_all_filters( 'pre_http_request' );
+
+		$this->assertSame( 0, $requests );
+		$this->assertSame( array( 'image-alt' ), array_column( $result['findings'], 'check' ) );
+	}
+
+	public function test_findings_come_in_tree_order_then_check_order(): void {
+		$long   = '<p>' . implode( ' ', array_fill( 0, 305, 'word' ) ) . '</p>';
+		$result = $this->audit( self::tree( self::html( $long . '<a href="/a">click here</a><img src="/a.png">' ), self::image( null ), self::button( '', null ) ) );
+
+		$this->assertSame(
+			array( 'heading-h1', 'image-alt', 'link-text', 'long-text', 'image-alt', 'link-text' ),
+			array_column( $result['findings'], 'check' )
+		);
+		$this->assertSame( '', $result['findings'][0]['path'], 'the page-level notice comes first' );
+		$this->assertSame( $result['findings'], $this->audit( self::tree( self::html( $long . '<a href="/a">click here</a><img src="/a.png">' ), self::image( null ), self::button( '', null ) ) )['findings'], 'deterministic' );
+	}
+
+	public function test_findings_are_capped_but_counts_are_complete(): void {
+		$images = array_fill( 0, 105, null );
+		$result = $this->audit( self::tree( self::heading( 'T', 'h1' ), ...array_map( static fn( $a ) => self::image( $a ), $images ) ) );
+
+		$this->assertSame( \NexoForge\Audit\Engine::MAX_FINDINGS, count( $result['findings'] ) );
+		$this->assertSame( 100, \NexoForge\Audit\Engine::MAX_FINDINGS );
+		$this->assertTrue( $result['truncated'] );
+		$this->assertSame( 105, $result['counts']['error'] );
+		$this->assertSame( self::in_column( 'Image 1' ), $result['findings'][0]['path'] );
+		$this->assertSame( self::in_column( 'Image 100' ), $result['findings'][99]['path'] );
+	}
+
+	public function test_a_page_without_divi_content_is_noted_and_not_audited(): void {
+		$id     = self::factory()->post->create( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_content' => '<h1>One</h1><h1>Two</h1><img src="a.png">' ) );
+		$result = wp_get_ability( 'nexoforge/audit-content' )->execute( array( 'id' => $id ) );
+
+		$this->assertNotWPError( $result );
+		$this->assertSame( array(), $result['findings'] );
+		$this->assertSame( array(), $result['checks'] );
+		$this->assertStringContainsString( 'not Divi 5', $result['note'] );
+	}
+}
