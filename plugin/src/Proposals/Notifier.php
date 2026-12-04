@@ -27,7 +27,8 @@ use WP_User;
  * more editors than that, or a person with another role who may decide, e.g. a custom role, is not found
  * by default: add them with the filter). The AI user is never mailed. At most MAX_RECIPIENTS people are
  * mailed per proposal, so one proposal cannot trigger an unbounded send; the cap also applies to what the
- * filter returns. A run sends at most MAX_PER_RUN mails and reschedules itself for the rest.
+ * filter returns. A run attempts at most MAX_PER_RUN mails (sent or failed; the filter
+ * `nexoforge_proposal_mail_per_run( int $max )` changes it, minimum 1) and reschedules itself for the rest.
  *
  * Filter `nexoforge_proposal_recipients( list<int> $user_ids, int $proposal_id )`: return the user IDs to
  * mail (return array() to send nothing). Duplicates, unknown users, users without an address, users who may
@@ -37,16 +38,25 @@ use WP_User;
  * State (two non-autoloaded options, removed by uninstall.php): QUEUE_OPTION maps a waiting proposal ID to
  * the user IDs already mailed about it (at most MAX_QUEUE entries, the oldest are dropped first);
  * SENT_OPTION maps "user|group" to the time of the last mail (entries older than the throttle are pruned).
+ * process() never writes back the copy it read at the start: after every mail it re-reads both options and
+ * changes only its own entries, so a proposal queued during the run survives and a PHP timeout mid-run does
+ * not mail anybody twice. The follow-up event is scheduled before the first mail and cleared at the end only
+ * when the freshly read queue is empty. WordPress options have no compare-and-swap, so a read-modify-write
+ * still has a window of a few milliseconds (queue() and record()): two writers inside it can lose one entry.
+ * That is accepted for a notification queue; the proposal itself is always stored.
  *
  * One plain-text mail per person, in their own language, so addresses are not shared. A mail that cannot be
  * sent is not retried and never fails anything. There is no per-user opt-out: the filter is the switch.
  *
  * The AI writes the reason and the titles, so the mail puts the review and preview links first and shows
- * what the AI wrote after them, on one line, quoted and attributed.
+ * everything the AI wrote (what it proposes, its reason) after them, each on one line, quoted and attributed.
+ * When another plugin makes the mail HTML (`wp_mail_content_type`), all text is escaped with esc_html and the
+ * links with esc_url.
  */
 final class Notifier {
 
 	public const FILTER         = 'nexoforge_proposal_recipients';
+	public const PER_RUN_FILTER = 'nexoforge_proposal_mail_per_run';
 	public const HOOK           = 'nexoforge_send_proposal_mail';
 	public const QUEUE_OPTION   = 'nexoforge_proposal_mail_queue';
 	public const SENT_OPTION    = 'nexoforge_proposal_mail_sent';
@@ -73,10 +83,10 @@ final class Notifier {
 		}
 	}
 
-	/** Puts a stored proposal in the mail queue. Cheap, sends nothing, never throws. */
+	/** Puts a stored proposal in the mail queue. Cheap, sends nothing, never throws. Re-reads the queue right before writing it. */
 	public function queue( int $proposal_id ): void {
 		try {
-			$queue                 = $this->queue_state();
+			$queue                 = $this->queue_state(); // read and write back to back: the only window left is the one between these two lines
 			$queue[ $proposal_id ] = array();
 			$this->save( self::QUEUE_OPTION, array_slice( $queue, -self::MAX_QUEUE, null, true ) );
 			$this->schedule( time() );
@@ -92,28 +102,34 @@ final class Notifier {
 	 * @return int Mails sent.
 	 */
 	public function process( ?int $now = null ): int {
-		$now   = is_int( $now ) ? $now : time();
-		$queue = $this->queue_state();
-		$sent  = array_filter( $this->sent_state(), static fn( $at ): bool => is_int( $at ) && $now - $at < self::THROTTLE );
-		$repo  = new Proposals();
+		$now      = is_int( $now ) ? $now : time();
+		$snapshot = $this->queue_state();
+		$sent     = $this->fresh_sent( $now );
+		$repo     = new Proposals();
+		$cap      = max( 1, (int) apply_filters( self::PER_RUN_FILTER, self::MAX_PER_RUN ) );
+
+		// Before any mail: if this run is cut short, another event picks up what is left.
+		$this->schedule( max( $now, time() ) + 5 * MINUTE_IN_SECONDS );
 
 		// Group what waits by person and page.
 		$batches = array();
-		foreach ( array_keys( $queue ) as $id ) {
+		$drop    = array(); // proposals that need no mail any more
+		foreach ( $snapshot as $id => $mailed ) {
 			$proposal = $repo->find( (int) $id );
 			$status   = $proposal ? $repo->data( $proposal )['status'] : '';
 			if ( ! $proposal || ! in_array( $status, array( Proposals::PENDING, Proposals::APPLYING ), true ) ) {
-				unset( $queue[ $id ] );
+				$drop[ $id ] = true;
 				continue;
 			}
 			try {
 				$users = $this->recipients( $proposal );
 			} catch ( Throwable $e ) {
-				unset( $queue[ $id ], $e );
+				unset( $e );
+				$drop[ $id ] = true;
 				continue;
 			}
 			foreach ( $users as $user ) {
-				if ( in_array( $user->ID, $queue[ $id ], true ) ) {
+				if ( in_array( $user->ID, $mailed, true ) ) {
 					continue;
 				}
 				$key = $user->ID . '|' . $this->group( $proposal );
@@ -122,12 +138,13 @@ final class Notifier {
 			}
 		}
 
-		$count = 0;
-		$retry = null;
-		$keep  = array(); // proposal IDs still owed a mail to someone
+		$count    = 0;
+		$attempts = 0;
+		$retry    = null;
+		$keep     = array(); // proposal IDs still owed a mail to someone
 		foreach ( $batches as $key => $batch ) {
 			$wait = isset( $sent[ $key ] ) ? $sent[ $key ] + self::THROTTLE : $now;
-			if ( $wait <= $now && $count >= self::MAX_PER_RUN ) {
+			if ( $wait <= $now && $attempts >= $cap ) {
 				$wait = $now + MINUTE_IN_SECONDS;
 			}
 			if ( $wait > $now ) {
@@ -137,26 +154,56 @@ final class Notifier {
 				}
 				continue;
 			}
+			++$attempts;
 			try {
 				$count += $this->send( $batch['user'], $batch['proposals'] ) ? 1 : 0;
 			} catch ( Throwable $e ) {
 				unset( $e ); // not retried: one broken mail must not block the others
 			}
 			$sent[ $key ] = $now;
-			foreach ( $batch['proposals'] as $proposal ) {
-				$queue[ $proposal->ID ][] = $batch['user']->ID;
-			}
+			$this->record( $key, $now, $batch['user']->ID, $batch['proposals'] );
 		}
 
-		$queue = array_intersect_key( $queue, $keep );
-		arsort( $sent );
+		// Remove only what this run settled, from the queue as it is now.
+		$queue = $this->queue_state();
+		foreach ( array_keys( $snapshot ) as $id ) {
+			if ( ! isset( $keep[ $id ] ) ) {
+				unset( $queue[ $id ] );
+			}
+		}
 		$this->save( self::QUEUE_OPTION, $queue );
-		$this->save( self::SENT_OPTION, array_slice( $sent, 0, self::MAX_SENT, true ) );
 		wp_clear_scheduled_hook( self::HOOK ); // this run consumed the event (WP-Cron has already removed it; a manual call may not have)
-		if ( null !== $retry ) {
-			$this->schedule( $retry );
+		if ( array() !== $queue ) {
+			$arrived = array() !== array_diff_key( $queue, $snapshot ); // queued while this run was sending: not looked at yet
+			$this->schedule( $arrived || null === $retry ? time() : $retry );
 		}
 		return $count;
+	}
+
+	/**
+	 * Saves one finished mail: the throttle time and who has been mailed about each proposal, merged into the
+	 * options as they are now.
+	 *
+	 * @param list<WP_Post> $proposals
+	 */
+	private function record( string $key, int $now, int $user_id, array $proposals ): void {
+		$sent         = $this->fresh_sent( $now );
+		$sent[ $key ] = $now;
+		arsort( $sent );
+		$this->save( self::SENT_OPTION, array_slice( $sent, 0, self::MAX_SENT, true ) );
+
+		$queue = $this->queue_state();
+		foreach ( $proposals as $proposal ) {
+			if ( isset( $queue[ $proposal->ID ] ) ) {
+				$queue[ $proposal->ID ][] = $user_id;
+			}
+		}
+		$this->save( self::QUEUE_OPTION, $queue );
+	}
+
+	/** @return array<string,int> The throttle state without the entries whose window has ended. */
+	private function fresh_sent( int $now ): array {
+		return array_filter( $this->sent_state(), static fn( $at ): bool => is_int( $at ) && $now - $at < self::THROTTLE );
 	}
 
 	/** Schedules the single event at `$at`, or earlier when one is already waiting for a later time. */
@@ -260,12 +307,13 @@ final class Notifier {
 				$intro = sprintf( _n( 'The AI prepared %d proposal. Nothing has changed on the site: it only changes if you approve it.', 'The AI prepared %d proposals. Nothing has changed on the site: they only change if you approve them.', $count, 'nexoforge' ), $count );
 			}
 
-			// Links first: they are the part of this mail that can be trusted.
+			// Trusted part first: the site's own text and links.
+			$html  = 'text/plain' !== apply_filters( 'wp_mail_content_type', 'text/plain' );
 			$lines = array( $intro );
 			foreach ( $proposals as $proposal ) {
 				$lines[] = '';
-				/* translators: 1: proposal ID, 2: what the proposal does. */
-				$lines[] = sprintf( __( 'Proposal #%1$d: %2$s', 'nexoforge' ), $proposal->ID, self::one_line( $repo->summary( $repo->data( $proposal ) ) ) );
+				/* translators: %d: proposal ID. */
+				$lines[] = sprintf( __( 'Proposal #%d', 'nexoforge' ), $proposal->ID );
 				$lines[] = __( 'Review, approve or reject it:', 'nexoforge' );
 				$lines[] = ProposalsScreen::review_url( $proposal->ID, $proposal );
 				$preview = Preview::open_url( $proposal->ID );
@@ -275,18 +323,27 @@ final class Notifier {
 				}
 			}
 
-			// Then what the AI wrote, as one quoted line each, so it cannot pass for the site's own text.
+			// Then what the AI wrote, as one quoted, attributed line each, so it cannot pass for the site's own text.
 			$quotes = array();
 			foreach ( $proposals as $proposal ) {
-				$reason = self::one_line( (string) $repo->data( $proposal )['reason'] );
+				$data = $repo->data( $proposal );
+				/* translators: 1: proposal ID, 2: what the proposal does (text that may contain titles written by the AI, not by this site). */
+				$quotes[] = sprintf( __( '#%1$d — The AI proposed: "%2$s"', 'nexoforge' ), $proposal->ID, self::one_line( $repo->summary( $data ) ) );
+				$reason   = self::one_line( (string) $data['reason'] );
 				if ( '' !== $reason ) {
 					/* translators: 1: proposal ID, 2: the reason the AI gave (text written by the AI, not by this site). */
 					$quotes[] = sprintf( __( '#%1$d — The AI wrote: "%2$s"', 'nexoforge' ), $proposal->ID, $reason );
 				}
 			}
-			if ( array() !== $quotes ) {
-				$lines[] = '';
-				$lines   = array_merge( $lines, $quotes );
+			$lines[] = '';
+			$lines   = array_merge( $lines, $quotes );
+
+			if ( $html ) {
+				$lines = array_map(
+					static fn( string $line ): string => preg_match( '#^https?://#i', $line ) ? esc_url( $line ) : esc_html( $line ),
+					$lines
+				);
+				return (bool) wp_mail( $user->user_email, $subject, implode( "<br>\n", $lines ) );
 			}
 			return (bool) wp_mail( $user->user_email, $subject, implode( "\n", $lines ) );
 		} finally {

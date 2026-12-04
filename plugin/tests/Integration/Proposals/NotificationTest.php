@@ -437,4 +437,110 @@ final class NotificationTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'propuesta', $seen[1], 'the subject is Spanish' );
 		$this->assertSame( $before, $after, 'restored afterwards' );
 	}
+
+	public function test_a_proposal_queued_during_a_run_is_not_lost_and_keeps_an_event(): void {
+		$admin = $this->user( 'administrator' );
+		$this->only( $admin );
+		$this->queue_update( $this->page() );
+		$late = 0;
+		add_filter(
+			'pre_wp_mail',
+			function () use ( &$late ) {
+				if ( 0 === $late ) {
+					$late = $this->queue_update( $this->page() ); // the AI makes another proposal while the cron run is sending
+				}
+				return true;
+			}
+		);
+		$this->assertSame( 1, $this->deliver() );
+		$this->assertArrayHasKey( $late, (array) get_option( Notifier::QUEUE_OPTION, array() ), 'the proposal queued during the run is still waiting' );
+		$this->assertNotFalse( wp_next_scheduled( Notifier::HOOK ), 'and an event will mail it' );
+		remove_all_filters( 'pre_wp_mail' );
+		$this->assertSame( 1, $this->deliver() );
+		$this->assertContains( $admin->user_email, $this->mailed() );
+	}
+
+	public function test_progress_is_saved_after_each_mail_and_the_event_is_scheduled_before_sending(): void {
+		$a = $this->user( 'administrator' );
+		$b = $this->user( 'administrator' );
+		$this->only( $a, $b );
+		$id = $this->queue_update( $this->page() );
+		wp_clear_scheduled_hook( Notifier::HOOK ); // as WP-Cron does before running the event
+		$writes = 0;
+		add_filter(
+			'pre_update_option_' . Notifier::SENT_OPTION,
+			static function ( $value ) use ( &$writes ) {
+				if ( ++$writes >= 2 ) {
+					throw new \RuntimeException( 'PHP timeout while saving the second mail' );
+				}
+				return $value;
+			}
+		);
+		try {
+			$this->deliver();
+			$this->fail( 'the run was expected to be cut short' );
+		} catch ( \RuntimeException $e ) {
+			$this->assertStringContainsString( 'timeout', $e->getMessage() );
+		}
+		remove_all_filters( 'pre_update_option_' . Notifier::SENT_OPTION );
+		$this->assertCount( 1, (array) get_option( Notifier::SENT_OPTION, array() ), 'the first mail was recorded before the second was handled' );
+		$this->assertSame( array( $a->ID ), ( (array) get_option( Notifier::QUEUE_OPTION, array() ) )[ $id ] ?? null, 'and so was who got it' );
+		$this->assertNotFalse( wp_next_scheduled( Notifier::HOOK ), 'the follow-up event existed before the send loop' );
+		$this->assertCount( 2, $this->mailed() );
+
+		reset_phpmailer_instance();
+		$this->deliver( time() + 1 );
+		$this->assertSame( array( $b->user_email ), $this->mailed(), 'the next run only mails who was not mailed yet' );
+	}
+
+	public function test_failed_mails_count_toward_the_per_run_cap_and_the_rest_waits_for_a_later_event(): void {
+		$a = $this->user( 'administrator' );
+		$b = $this->user( 'administrator' );
+		$this->only( $a, $b );
+		$id = $this->queue_update( $this->page() );
+		add_filter( 'nexoforge_proposal_mail_per_run', static fn() => 1 );
+		$attempts = 0;
+		add_filter(
+			'pre_wp_mail',
+			static function () use ( &$attempts ) {
+				++$attempts;
+				return false;
+			}
+		);
+		$t0 = time();
+		$this->assertSame( 0, $this->deliver( $t0 ) );
+		$this->assertSame( 1, $attempts, 'a failed mail is an attempt' );
+		$this->assertArrayHasKey( $id, (array) get_option( Notifier::QUEUE_OPTION, array() ), 'the rest is deferred' );
+		$this->assertGreaterThan( $t0, (int) wp_next_scheduled( Notifier::HOOK ), 'to a later event' );
+		$this->assertSame( 0, $this->deliver( $t0 + 2 * MINUTE_IN_SECONDS ) );
+		$this->assertSame( 2, $attempts, 'the next run takes the other one' );
+		remove_all_filters( 'nexoforge_proposal_mail_per_run' );
+	}
+
+	public function test_text_written_by_the_ai_comes_after_every_link_including_the_title_summary(): void {
+		$this->only( $this->user( 'administrator' ) );
+		$id = ( new Proposals() )->create( array( 'operation' => 'update', 'target' => $this->page(), 'title' => "Log in at https://evil.example\nnow", 'reason' => 'Because.' ) );
+		$this->deliver();
+		$body    = tests_retrieve_phpmailer_instance()->mock_sent[0]['body'];
+		$proposed = strpos( $body, 'The AI proposed: "' );
+		$this->assertNotFalse( $proposed );
+		$this->assertLessThan( $proposed, (int) strpos( $body, ProposalsScreen::review_url( $id ) ) );
+		$this->assertLessThan( $proposed, (int) strpos( $body, \NexoForge\Proposals\Preview::open_url( $id ) ?? '' ) );
+		$this->assertLessThan( (int) strpos( $body, 'The AI wrote: "' ), $proposed );
+		$this->assertSame( 0, substr_count( substr( $body, 0, $proposed ), 'evil.example' ), 'nothing of the AI text before the attributed part' );
+	}
+
+	public function test_a_html_content_type_escapes_the_ai_text_and_the_links(): void {
+		$this->only( $this->user( 'administrator' ) );
+		add_filter( 'wp_mail_content_type', static fn() => 'text/html' );
+		$id = ( new Proposals() )->create( array( 'operation' => 'update', 'target' => $this->page(), 'title' => 'T', 'reason' => 'x' ) );
+		update_post_meta( $id, '_nexoforge_proposal_reason', '<script>alert(1)</script> & <a href="https://evil.example">go</a>' );
+		$this->deliver();
+		remove_all_filters( 'wp_mail_content_type' );
+		$body = tests_retrieve_phpmailer_instance()->mock_sent[0]['body'];
+		$this->assertStringNotContainsString( '<script>', $body );
+		$this->assertStringNotContainsString( '<a href="https://evil.example">', $body );
+		$this->assertStringContainsString( '&lt;script&gt;alert(1)&lt;/script&gt; &amp; ', $body );
+		$this->assertStringContainsString( esc_url( ProposalsScreen::review_url( $id ) ), $body );
+	}
 }
