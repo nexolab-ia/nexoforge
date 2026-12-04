@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-04T00:46:34+00:00\n"
+"POT-Creation-Date: 2026-12-04T01:04:09+00:00\n"
 "Project-Id-Version: NexoForge – AI connector for Divi 5 0.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nexoforge\n"
 "X-Domain: nexoforge\n"
@@ -780,12 +780,12 @@ msgid "This content is already in the trash."
 msgstr ""
 
 #: src/Content/Abilities.php:409
-#: src/Proposals/Review.php:440
+#: src/Proposals/Review.php:477
 msgid "The trash is disabled on this site, so the content was not deleted."
 msgstr ""
 
 #: src/Content/Abilities.php:427
-#: src/Proposals/Review.php:447
+#: src/Proposals/Review.php:484
 msgid "The content could not be moved to the trash."
 msgstr ""
 
@@ -1586,43 +1586,43 @@ msgstr ""
 msgid "An earlier approval had already applied this change, so nothing was applied again; the proposal is now marked as approved."
 msgstr ""
 
-#: src/Proposals/Review.php:384
+#: src/Proposals/Review.php:421
 msgid "This type of content is not available anymore."
 msgstr ""
 
-#: src/Proposals/Review.php:389
+#: src/Proposals/Review.php:426
 msgid "It was created as a draft."
 msgstr ""
 
-#: src/Proposals/Review.php:420
+#: src/Proposals/Review.php:457
 msgid "The current status was kept."
 msgstr ""
 
-#: src/Proposals/Review.php:460
+#: src/Proposals/Review.php:497
 msgid "The snapshot this proposal would restore no longer exists or changed, so nothing was restored."
 msgstr ""
 
-#: src/Proposals/Review.php:521
+#: src/Proposals/Review.php:558
 msgid "You are not allowed to decide this proposal."
 msgstr ""
 
-#: src/Proposals/Review.php:525
+#: src/Proposals/Review.php:562
 msgid "Someone else is deciding a proposal for this page right now. Wait a moment and try again; nothing was applied."
 msgstr ""
 
-#: src/Proposals/Review.php:529
+#: src/Proposals/Review.php:566
 msgid "This proposal was already decided, so nothing was applied."
 msgstr ""
 
-#: src/Proposals/Review.php:534
+#: src/Proposals/Review.php:571
 msgid "An earlier approval of this proposal did not finish. Approve it again: if the change is already on the page it is only recorded, and if the page was not touched it is applied once. If the page changed in another way, check the page, then reject this proposal."
 msgstr ""
 
-#: src/Proposals/Review.php:538
-msgid "An earlier approval of this proposal did not finish, and the page does not show its change but changed since, so it was not applied again. Check the page, then reject this proposal."
+#: src/Proposals/Review.php:575
+msgid "An earlier approval of this proposal did not finish, and the page does not show whether its change was written, so it was not applied again. Check the page, then reject this proposal."
 msgstr ""
 
-#: src/Proposals/Review.php:542
+#: src/Proposals/Review.php:579
 msgid "The page changed after this proposal was made, so it was not applied. You can reject it; ask the AI to prepare it again from the current page."
 msgstr ""
 

@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: \n"
 "Last-Translator: \n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-04T00:46:36+00:00\n"
+"PO-Revision-Date: 2026-12-04T01:04:10+00:00\n"
 "POT-Creation-Date: 2026-12-03T01:51:12+00:00\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Project-Id-Version: NexoForge 0.1.0\n"
@@ -779,12 +779,12 @@ msgid "This content is already in the trash."
 msgstr "Este contenido ya está en la papelera."
 
 #: src/Content/Abilities.php:409
-#: src/Proposals/Review.php:440
+#: src/Proposals/Review.php:477
 msgid "The trash is disabled on this site, so the content was not deleted."
 msgstr "La papelera está desactivada en este sitio, así que el contenido no se eliminó."
 
 #: src/Content/Abilities.php:427
-#: src/Proposals/Review.php:447
+#: src/Proposals/Review.php:484
 msgid "The content could not be moved to the trash."
 msgstr "No se pudo mover el contenido a la papelera."
 
@@ -1585,43 +1585,43 @@ msgstr "Una aprobación anterior ya había creado esta página, así que no se c
 msgid "An earlier approval had already applied this change, so nothing was applied again; the proposal is now marked as approved."
 msgstr "Una aprobación anterior ya había aplicado este cambio, así que no se aplicó otra vez; la propuesta ahora figura como aprobada."
 
-#: src/Proposals/Review.php:384
+#: src/Proposals/Review.php:421
 msgid "This type of content is not available anymore."
 msgstr "Este tipo de contenido ya no está disponible."
 
-#: src/Proposals/Review.php:389
+#: src/Proposals/Review.php:426
 msgid "It was created as a draft."
 msgstr "Se creó como borrador."
 
-#: src/Proposals/Review.php:420
+#: src/Proposals/Review.php:457
 msgid "The current status was kept."
 msgstr "Se mantuvo el estado actual."
 
-#: src/Proposals/Review.php:460
+#: src/Proposals/Review.php:497
 msgid "The snapshot this proposal would restore no longer exists or changed, so nothing was restored."
 msgstr "La instantánea que restauraría esta propuesta ya no existe o cambió, así que no se restauró nada."
 
-#: src/Proposals/Review.php:521
+#: src/Proposals/Review.php:558
 msgid "You are not allowed to decide this proposal."
 msgstr "No tienes permiso para decidir sobre esta propuesta."
 
-#: src/Proposals/Review.php:525
+#: src/Proposals/Review.php:562
 msgid "Someone else is deciding a proposal for this page right now. Wait a moment and try again; nothing was applied."
 msgstr "Otra persona está resolviendo ahora una propuesta de esta página. Espera un momento e inténtalo de nuevo; no se aplicó nada."
 
-#: src/Proposals/Review.php:529
+#: src/Proposals/Review.php:566
 msgid "This proposal was already decided, so nothing was applied."
 msgstr "Esta propuesta ya se resolvió, así que no se aplicó nada."
 
-#: src/Proposals/Review.php:534
+#: src/Proposals/Review.php:571
 msgid "An earlier approval of this proposal did not finish. Approve it again: if the change is already on the page it is only recorded, and if the page was not touched it is applied once. If the page changed in another way, check the page, then reject this proposal."
 msgstr "Una aprobación anterior de esta propuesta no terminó. Apruébala de nuevo: si el cambio ya está en la página solo se registra, y si la página no se tocó se aplica una vez. Si la página cambió de otra forma, revisa la página y después rechaza esta propuesta."
 
-#: src/Proposals/Review.php:538
-msgid "An earlier approval of this proposal did not finish, and the page does not show its change but changed since, so it was not applied again. Check the page, then reject this proposal."
-msgstr "Una aprobación anterior de esta propuesta no terminó, y la página no muestra su cambio pero cambió desde entonces, así que no se aplicó otra vez. Revisa la página y después rechaza esta propuesta."
+#: src/Proposals/Review.php:575
+msgid "An earlier approval of this proposal did not finish, and the page does not show whether its change was written, so it was not applied again. Check the page, then reject this proposal."
+msgstr "Una aprobación anterior de esta propuesta no terminó, y la página no muestra si su cambio se escribió, así que no se aplicó otra vez. Revisa la página y después rechaza esta propuesta."
 
-#: src/Proposals/Review.php:542
+#: src/Proposals/Review.php:579
 msgid "The page changed after this proposal was made, so it was not applied. You can reject it; ask the AI to prepare it again from the current page."
 msgstr "La página cambió después de crear esta propuesta, así que no se aplicó. Puedes rechazarla; pide a la IA que la prepare de nuevo a partir de la página actual."
 
