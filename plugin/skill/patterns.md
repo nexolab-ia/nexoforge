@@ -80,7 +80,7 @@ Section title above three blurbs that stack on phones.
           "advanced": { "type": { "desktop": { "value": "1_3" } } },
           "decoration": { "sizing": { "desktop": { "value": { "flexType": "8_24" } }, "phone": { "value": { "flexType": "24_24" } } } } } }, "children": [
         { "name": "divi/blurb", "attrs": {
-            "title": { "innerContent": { "desktop": { "value": "Fast" } } },
+            "title": { "innerContent": { "desktop": { "value": { "text": "Fast" } } } },
             "content": { "innerContent": { "desktop": { "value": "<p>Your site live in two weeks.</p>" } } },
             "imageIcon": { "innerContent": { "desktop": { "value": { "useIcon": "on", "icon": { "unicode": "&#x21;", "type": "divi", "weight": "400" } } } } }
           }, "children": [] }
@@ -89,7 +89,7 @@ Section title above three blurbs that stack on phones.
           "advanced": { "type": { "desktop": { "value": "1_3" } } },
           "decoration": { "sizing": { "desktop": { "value": { "flexType": "8_24" } }, "phone": { "value": { "flexType": "24_24" } } } } } }, "children": [
         { "name": "divi/blurb", "attrs": {
-            "title": { "innerContent": { "desktop": { "value": "Reliable" } } },
+            "title": { "innerContent": { "desktop": { "value": { "text": "Reliable" } } } },
             "content": { "innerContent": { "desktop": { "value": "<p>Monitoring and backups included.</p>" } } },
             "imageIcon": { "innerContent": { "desktop": { "value": { "useIcon": "on", "icon": { "unicode": "&#x21;", "type": "divi", "weight": "400" } } } } }
           }, "children": [] }
@@ -98,7 +98,7 @@ Section title above three blurbs that stack on phones.
           "advanced": { "type": { "desktop": { "value": "1_3" } } },
           "decoration": { "sizing": { "desktop": { "value": { "flexType": "8_24" } }, "phone": { "value": { "flexType": "24_24" } } } } } }, "children": [
         { "name": "divi/blurb", "attrs": {
-            "title": { "innerContent": { "desktop": { "value": "Personal" } } },
+            "title": { "innerContent": { "desktop": { "value": { "text": "Personal" } } } },
             "content": { "innerContent": { "desktop": { "value": "<p>One contact person, always.</p>" } } },
             "imageIcon": { "innerContent": { "desktop": { "value": { "useIcon": "on", "icon": { "unicode": "&#x21;", "type": "divi", "weight": "400" } } } } }
           }, "children": [] }
