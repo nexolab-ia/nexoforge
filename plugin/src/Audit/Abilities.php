@@ -52,7 +52,24 @@ final class Abilities {
 			'heading-skip' => __( 'a heading level that skips, for example h2 to h4: warning', 'nexoforge' ),
 			'image-alt'    => __( 'image without alt text: error, also inside rich text; decorative images cannot be detected', 'nexoforge' ),
 			'link-text'    => __( 'button or link with no text: error; generic text such as "click here" or "leer más": warning', 'nexoforge' ),
-			'button-url'   => __( 'button with text but no link: warning', 'nexoforge' ),
+			'button-url'   => __( 'button with text but no link: warning; the submit button of a contact form is exempt, it has no link', 'nexoforge' ),
+			'seo-title'        => __( 'the SEO title (the SEO plugin\'s title when it has one, else the page title) missing: error; outside 30-60 characters: notice when short, warning when long', 'nexoforge' ),
+			'meta-description' => __( 'no meta description: notice when no SEO plugin is active (WordPress adds none), warning when one is active and it is empty; outside 70-160 characters: notice', 'nexoforge' ),
+			'slug'             => __( 'a numeric slug, a "-2" style duplicate suffix, more than 75 characters, or no slug on a published page: notice', 'nexoforge' ),
+			'noindex'          => __( 'the page set to noindex by the SEO plugin, or the site discouraging search engines: warning, saying which', 'nexoforge' ),
+			'image-weight'     => sprintf(
+				/* translators: 1: notice size in KB, 2: warning size in MB, 3: width in pixels. */
+				__( 'an image of this site\'s media library heavier than %1$d KB: notice, heavier than %2$d MB: warning; a full-size original wider than %3$d px, or a heavy large original when a smaller registered size exists: notice', 'nexoforge' ),
+				(int) ( Performance::NOTICE_BYTES / 1024 ),
+				(int) ( Performance::WARNING_BYTES / 1048576 ),
+				Performance::MAX_WIDTH
+			),
+			'page-size'        => sprintf(
+				/* translators: 1: section threshold, 2: module threshold. */
+				__( 'more than %1$d sections or more than %2$d modules on the page: notice, suggesting to split it', 'nexoforge' ),
+				Performance::MAX_SECTIONS,
+				Performance::MAX_MODULES
+			),
 			'long-text'    => sprintf(
 				/* translators: %d: word threshold of the long-text check. */
 				__( 'a body with more than %d words and no h2-h6: notice', 'nexoforge' ),
@@ -66,7 +83,10 @@ final class Abilities {
 		$parts = array(
 			__( 'Audits the structure and basic accessibility of a page, post or Divi project (send id) or of the content tree one of your proposals would apply (send proposal), without changing anything and without any outside request.', 'nexoforge' ),
 			__( 'Send exactly one of id or proposal.', 'nexoforge' ),
-			__( 'Returns {target: {type, id, title}, counts: {error, warning, notice}, findings, checks, truncated}.', 'nexoforge' ),
+			__( 'Returns {target: {type, id, title}, counts: {error, warning, notice}, findings, checks, truncated, seo, performance}.', 'nexoforge' ),
+			__( 'seo says what was read for the page checks: {plugin: yoast, rankmath, seopress or none, title_source, description_source}, where a source is seo-meta (set on the page), seo-default (the plugin\'s default for the content type), excerpt, post-title, proposal-title, none or not-read, with an -unresolved suffix when the value is a template whose variables could not be replaced (its length is then not judged).', 'nexoforge' ),
+			__( 'SEO data of Yoast SEO, Rank Math and SEOPress is only read, never written, and nothing is requested from outside; a proposal that creates a page has no stored SEO data, so only its proposed title is checked.', 'nexoforge' ),
+			__( 'performance is {sections, modules, images: {total, local, external, unresolved}, image_bytes_known}: the section and module counts (rows and columns are not modules) and the images the content uses (image modules, Blurb images, images in rich text, background images), where local images are in this site\'s media library and are the only ones judged, external ones are http or https addresses on another site, and unresolved ones are everything else (on this site but not in the media library, beyond the first lookups, or not an http or https address such as data: or file:, or a path that does not start with /; a root-relative path such as /wp-content/uploads/… is looked up in the media library like a full address); image_bytes_known is the total size of the distinct local image files whose size is known (a file used several times counts once, and gets one finding at its first use that says how many times it is used; the images counts are per use). Images are only matched to the media library (file size and dimensions from its metadata): nothing is downloaded and nothing is rendered.', 'nexoforge' ),
 			__( 'Each finding is {check, severity (error, warning or notice), path (the module path used in proposal summaries, empty for the whole page), module: {name, label}, message, fix}.', 'nexoforge' ),
 			sprintf(
 				/* translators: %d: maximum findings returned. */
@@ -122,7 +142,7 @@ final class Abilities {
 		if ( ! Posts::is_divi5( $post ) ) {
 			return $this->not_audited( $target );
 		}
-		return array( 'target' => $target ) + ( new Engine() )->audit( TreeSerializer::to_tree( $post->post_content, ( new Gateway() )->version() ) );
+		return array( 'target' => $target ) + ( new Engine() )->audit( TreeSerializer::to_tree( $post->post_content, ( new Gateway() )->version() ), PageSeo::collect( $post, null ) );
 	}
 
 	/** @return array<string,mixed>|WP_Error */
@@ -139,6 +159,14 @@ final class Abilities {
 		$page  = $data['target'] > 0 ? get_post( $data['target'] ) : null;
 		$title = $data['title'] ?? ( $page ? $page->post_title : '' );
 		$tree  = TreeSerializer::to_tree( $proposal->post_content, ( new Gateway() )->version() );
+		$page  = $page instanceof \WP_Post ? $page : null;
+		$seo   = PageSeo::collect( $page, null !== $data['title'] || ! $page ? (string) $title : null );
+		$audit = ( new Engine() )->audit( $tree, $seo );
+		if ( $data['target'] > 0 && null === $page ) {
+			$audit['note'] = __( 'The page this proposal updates no longer exists, so there is no stored SEO data, slug or visibility to read: only the proposed title was audited for SEO.', 'nexoforge' );
+		} elseif ( $seo['create'] ) {
+			$audit['note'] = __( 'This proposal creates a page that does not exist yet, so there is no stored SEO data, slug or visibility to read: only the proposed title was audited for SEO. Audit the page itself after the proposal is applied for the full SEO check.', 'nexoforge' );
+		}
 		return array(
 			'target' => array(
 				'type'      => 'proposal',
@@ -147,7 +175,7 @@ final class Abilities {
 				'operation' => $data['operation'],
 				'target_id' => $data['target'],
 			),
-		) + ( new Engine() )->audit( $tree );
+		) + $audit;
 	}
 
 	/**

@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-04T14:03:57+00:00\n"
+"POT-Creation-Date: 2026-12-04T15:58:30+00:00\n"
 "Project-Id-Version: NexoForge – AI connector for Divi 5 0.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nexoforge\n"
 "X-Domain: nexoforge\n"
@@ -633,6 +633,529 @@ msgstr ""
 msgid "Restore this snapshot?"
 msgstr ""
 
+#: src/Audit/Abilities.php:28
+msgid "Audit content"
+msgstr ""
+
+#: src/Audit/Abilities.php:34
+msgid "ID of the page, post or project to audit."
+msgstr ""
+
+#: src/Audit/Abilities.php:35
+msgid "ID of one of your proposals: audits the content it proposes."
+msgstr ""
+
+#: src/Audit/Abilities.php:51
+msgid "more than one H1 is a warning; none is only a notice, because the theme's page title may already be the H1"
+msgstr ""
+
+#: src/Audit/Abilities.php:52
+msgid "a heading level that skips, for example h2 to h4: warning"
+msgstr ""
+
+#: src/Audit/Abilities.php:53
+msgid "image without alt text: error, also inside rich text; decorative images cannot be detected"
+msgstr ""
+
+#: src/Audit/Abilities.php:54
+msgid "button or link with no text: error; generic text such as \"click here\" or \"leer más\": warning"
+msgstr ""
+
+#: src/Audit/Abilities.php:55
+msgid "button with text but no link: warning; the submit button of a contact form is exempt, it has no link"
+msgstr ""
+
+#: src/Audit/Abilities.php:56
+msgid "the SEO title (the SEO plugin's title when it has one, else the page title) missing: error; outside 30-60 characters: notice when short, warning when long"
+msgstr ""
+
+#: src/Audit/Abilities.php:57
+msgid "no meta description: notice when no SEO plugin is active (WordPress adds none), warning when one is active and it is empty; outside 70-160 characters: notice"
+msgstr ""
+
+#: src/Audit/Abilities.php:58
+msgid "a numeric slug, a \"-2\" style duplicate suffix, more than 75 characters, or no slug on a published page: notice"
+msgstr ""
+
+#: src/Audit/Abilities.php:59
+msgid "the page set to noindex by the SEO plugin, or the site discouraging search engines: warning, saying which"
+msgstr ""
+
+#. translators: 1: notice size in KB, 2: warning size in MB, 3: width in pixels.
+#: src/Audit/Abilities.php:62
+#, php-format
+msgid "an image of this site's media library heavier than %1$d KB: notice, heavier than %2$d MB: warning; a full-size original wider than %3$d px, or a heavy large original when a smaller registered size exists: notice"
+msgstr ""
+
+#. translators: 1: section threshold, 2: module threshold.
+#: src/Audit/Abilities.php:69
+#, php-format
+msgid "more than %1$d sections or more than %2$d modules on the page: notice, suggesting to split it"
+msgstr ""
+
+#. translators: %d: word threshold of the long-text check.
+#: src/Audit/Abilities.php:75
+#, php-format
+msgid "a body with more than %d words and no h2-h6: notice"
+msgstr ""
+
+#: src/Audit/Abilities.php:84
+msgid "Audits the structure and basic accessibility of a page, post or Divi project (send id) or of the content tree one of your proposals would apply (send proposal), without changing anything and without any outside request."
+msgstr ""
+
+#: src/Audit/Abilities.php:85
+msgid "Send exactly one of id or proposal."
+msgstr ""
+
+#: src/Audit/Abilities.php:86
+msgid "Returns {target: {type, id, title}, counts: {error, warning, notice}, findings, checks, truncated, seo, performance}."
+msgstr ""
+
+#: src/Audit/Abilities.php:87
+msgid "seo says what was read for the page checks: {plugin: yoast, rankmath, seopress or none, title_source, description_source}, where a source is seo-meta (set on the page), seo-default (the plugin's default for the content type), excerpt, post-title, proposal-title, none or not-read, with an -unresolved suffix when the value is a template whose variables could not be replaced (its length is then not judged)."
+msgstr ""
+
+#: src/Audit/Abilities.php:88
+msgid "SEO data of Yoast SEO, Rank Math and SEOPress is only read, never written, and nothing is requested from outside; a proposal that creates a page has no stored SEO data, so only its proposed title is checked."
+msgstr ""
+
+#: src/Audit/Abilities.php:89
+msgid "performance is {sections, modules, images: {total, local, external, unresolved}, image_bytes_known}: the section and module counts (rows and columns are not modules) and the images the content uses (image modules, Blurb images, images in rich text, background images), where local images are in this site's media library and are the only ones judged, external ones are http or https addresses on another site, and unresolved ones are everything else (on this site but not in the media library, beyond the first lookups, or not an http or https address such as data: or file:, or a path that does not start with /; a root-relative path such as /wp-content/uploads/… is looked up in the media library like a full address); image_bytes_known is the total size of the distinct local image files whose size is known (a file used several times counts once, and gets one finding at its first use that says how many times it is used; the images counts are per use). Images are only matched to the media library (file size and dimensions from its metadata): nothing is downloaded and nothing is rendered."
+msgstr ""
+
+#: src/Audit/Abilities.php:90
+msgid "Each finding is {check, severity (error, warning or notice), path (the module path used in proposal summaries, empty for the whole page), module: {name, label}, message, fix}."
+msgstr ""
+
+#. translators: %d: maximum findings returned.
+#: src/Audit/Abilities.php:93
+#, php-format
+msgid "Findings are in page order, then in the order of checks; at most %d are returned and truncated is true when there were more (counts always cover all of them)."
+msgstr ""
+
+#. translators: %s: list of checks, each with what it reports.
+#: src/Audit/Abilities.php:97
+#, php-format
+msgid "checks lists the checks that ran: %s."
+msgstr ""
+
+#: src/Audit/Abilities.php:98
+msgid "Headings are the titles of Heading, Blurb and Call to action modules, with their effective level (the level set on the module, or else the default Divi renders: Heading h1, Blurb h4, Call to action h2), and the h1-h6 inside rich text; rich text is the body of Text, Blurb and Call to action modules."
+msgstr ""
+
+#: src/Audit/Abilities.php:99
+msgid "A proposal target is {type: \"proposal\", id, title, operation, target_id}."
+msgstr ""
+
+#: src/Audit/Abilities.php:100
+msgid "A proposal that deletes content or carries no content cannot be audited and is refused."
+msgstr ""
+
+#: src/Audit/Abilities.php:101
+msgid "Content that is not Divi 5 comes back with no findings and a note."
+msgstr ""
+
+#: src/Audit/Abilities.php:102
+msgid "Fix what it finds with update-content (a proposal on sites that work with proposals), then audit again."
+msgstr ""
+
+#: src/Audit/Abilities.php:117
+msgid "Send exactly one of id (a page, post or project) or proposal (a proposal ID)."
+msgstr ""
+
+#: src/Audit/Abilities.php:154
+msgid "This proposal deletes the content, so there is nothing to audit. Audit the page itself with id instead."
+msgstr ""
+
+#: src/Audit/Abilities.php:157
+msgid "This proposal carries no content tree (it only changes the title or status), so there is nothing to audit."
+msgstr ""
+
+#: src/Audit/Abilities.php:166
+msgid "The page this proposal updates no longer exists, so there is no stored SEO data, slug or visibility to read: only the proposed title was audited for SEO."
+msgstr ""
+
+#: src/Audit/Abilities.php:168
+msgid "This proposal creates a page that does not exist yet, so there is no stored SEO data, slug or visibility to read: only the proposed title was audited for SEO. Audit the page itself after the proposal is applied for the full SEO check."
+msgstr ""
+
+#: src/Audit/Abilities.php:192
+msgid "This content is not Divi 5 content (classic editor or Gutenberg), so it has no module tree to audit."
+msgstr ""
+
+#: src/Audit/Engine.php:263
+msgid "This button has no text."
+msgstr ""
+
+#: src/Audit/Engine.php:263
+msgid "Give the button a text that says where it goes or what it does (for example \"Get a free quote\")."
+msgstr ""
+
+#. translators: %s: the button text.
+#: src/Audit/Engine.php:266
+#, php-format
+msgid "The button text \"%s\" says nothing out of context."
+msgstr ""
+
+#: src/Audit/Engine.php:266
+msgid "Use a text that describes the destination or the action instead of a generic one."
+msgstr ""
+
+#: src/Audit/Engine.php:270
+msgid "This button has text but no link."
+msgstr ""
+
+#: src/Audit/Engine.php:270
+msgid "Set the button link (an https:// URL, a /relative path, an #anchor, mailto: or tel:)."
+msgstr ""
+
+#: src/Audit/Engine.php:277
+msgid "Describe the image in its alt text. If the image is purely decorative, that cannot be detected from the content: keep a short neutral description or mark it decorative in Divi."
+msgstr ""
+
+#: src/Audit/Engine.php:284
+#, php-format
+msgid "An image inside the text has no alt text%s."
+msgstr ""
+
+#: src/Audit/Engine.php:286
+#, php-format
+msgid "This image has no alt text%s."
+msgstr ""
+
+#. translators: %s: link address.
+#: src/Audit/Engine.php:307
+#, php-format
+msgid "A link inside the text has no text (%s)."
+msgstr ""
+
+#: src/Audit/Engine.php:307
+msgid "Give the link a text that says where it goes, or remove the empty link."
+msgstr ""
+
+#. translators: 1: link text, 2: link address.
+#: src/Audit/Engine.php:310
+#, php-format
+msgid "The link text \"%1$s\" says nothing out of context (%2$s)."
+msgstr ""
+
+#: src/Audit/Engine.php:310
+msgid "Use a text that describes the destination instead of a generic one."
+msgstr ""
+
+#. translators: 1: number of words, 2: word threshold.
+#: src/Audit/Engine.php:320
+#, php-format
+msgid "This text has %1$d words and no sub-headings (more than %2$d)."
+msgstr ""
+
+#: src/Audit/Engine.php:321
+msgid "Split it with h2–h6 sub-headings so readers and screen readers can scan it."
+msgstr ""
+
+#: src/Audit/Engine.php:333
+msgid "This content has no H1 heading. The theme's page title may already be the H1 of the page."
+msgstr ""
+
+#: src/Audit/Engine.php:334
+msgid "If the theme's page title is shown on the page, nothing is needed. Otherwise make the main heading an H1."
+msgstr ""
+
+#. translators: %d: number of H1 headings in the content.
+#: src/Audit/Engine.php:339
+#, php-format
+msgid "This content has %d H1 headings; a page should have one."
+msgstr ""
+
+#: src/Audit/Engine.php:339
+msgid "Keep one H1 for the main title and turn the others into H2 or lower."
+msgstr ""
+
+#. translators: 1: previous heading level number, 2: this heading level number.
+#: src/Audit/Engine.php:345
+#, php-format
+msgid "The heading level jumps from h%1$d to h%2$d."
+msgstr ""
+
+#: src/Audit/Engine.php:345
+msgid "Use the next level down (one step at a time) so the outline has no gaps."
+msgstr ""
+
+#: src/Audit/Engine.php:376
+#: src/Proposals/Diff.php:648
+msgid "Section"
+msgstr ""
+
+#: src/Audit/Engine.php:378
+#: src/Proposals/Diff.php:650
+msgid "Row"
+msgstr ""
+
+#: src/Audit/Engine.php:380
+#: src/Proposals/Diff.php:652
+msgid "Column"
+msgstr ""
+
+#: src/Audit/Engine.php:382
+#: src/Proposals/Diff.php:654
+msgid "Text"
+msgstr ""
+
+#: src/Audit/Engine.php:384
+#: src/Proposals/Diff.php:656
+msgid "Button"
+msgstr ""
+
+#: src/Audit/Engine.php:386
+#: src/Proposals/Diff.php:658
+msgid "Heading"
+msgstr ""
+
+#: src/Audit/Engine.php:388
+#: src/Proposals/Diff.php:660
+msgid "Blurb"
+msgstr ""
+
+#: src/Audit/Engine.php:390
+#: src/Proposals/Diff.php:662
+msgid "Image"
+msgstr ""
+
+#: src/Audit/Engine.php:392
+#: src/Proposals/Diff.php:664
+msgid "Testimonial"
+msgstr ""
+
+#: src/Audit/Engine.php:394
+#: src/Proposals/Diff.php:666
+msgid "Accordion"
+msgstr ""
+
+#: src/Audit/Engine.php:396
+#: src/Proposals/Diff.php:668
+msgid "Accordion item"
+msgstr ""
+
+#: src/Audit/Engine.php:398
+#: src/Proposals/Diff.php:670
+msgid "Call to action"
+msgstr ""
+
+#: src/Audit/Engine.php:400
+#: src/Proposals/Diff.php:672
+msgid "Divider"
+msgstr ""
+
+#: src/Audit/Engine.php:402
+#: src/Proposals/Diff.php:674
+msgid "Video"
+msgstr ""
+
+#: src/Audit/Engine.php:404
+#: src/Proposals/Diff.php:676
+msgid "Code"
+msgstr ""
+
+#. translators: %s: SEO plugin name.
+#: src/Audit/PageSeo.php:141
+#, php-format
+msgid "%s, set on this page"
+msgstr ""
+
+#. translators: %s: SEO plugin name.
+#: src/Audit/PageSeo.php:144
+#, php-format
+msgid "%s, default for this content type"
+msgstr ""
+
+#: src/Audit/PageSeo.php:146
+msgid "the page excerpt"
+msgstr ""
+
+#: src/Audit/PageSeo.php:148
+msgid "the proposed page title"
+msgstr ""
+
+#: src/Audit/PageSeo.php:150
+msgid "the page title"
+msgstr ""
+
+#. translators: %s: SEO plugin name.
+#: src/Audit/PageSeo.php:157
+#, php-format
+msgid "This lives in %s and this tool does not change SEO plugin data: ask the site owner to edit it there."
+msgstr ""
+
+#: src/Audit/PageSeo.php:159
+msgid "Change the page title with update-content (a proposal on sites that work with proposals), then audit again."
+msgstr ""
+
+#: src/Audit/PageSeo.php:167
+msgid "This page has no title (no SEO title and no page title), so search results have nothing meaningful to show."
+msgstr ""
+
+#: src/Audit/PageSeo.php:167
+msgid "Give the page a title that says what it is about, in about 30–60 characters."
+msgstr ""
+
+#: src/Audit/PageSeo.php:176
+msgid "Without an SEO plugin the theme builds the browser title, usually adding the site name."
+msgstr ""
+
+#. translators: 1: number of characters, 2: where the title comes from, 3: minimum, 4: maximum.
+#: src/Audit/PageSeo.php:180
+#, php-format
+msgid "The SEO title has %1$d characters (source: %2$s); it is short, titles of %3$d–%4$d characters use the space search results give."
+msgstr ""
+
+#. translators: 1: number of characters, 2: where the title comes from, 3: maximum.
+#: src/Audit/PageSeo.php:183
+#, php-format
+msgid "The SEO title has %1$d characters (source: %2$s); search results cut titles beyond about %3$d."
+msgstr ""
+
+#: src/Audit/PageSeo.php:195
+msgid "This page has no meta description: WordPress adds none by itself and no SEO plugin is active to set one, so search engines pick text from the page."
+msgstr ""
+
+#: src/Audit/PageSeo.php:196
+msgid "Install an SEO plugin (Yoast SEO, Rank Math or SEOPress) and write a description of 70–160 characters; this tool does not write SEO data."
+msgstr ""
+
+#. translators: %s: SEO plugin name.
+#: src/Audit/PageSeo.php:207
+#, php-format
+msgid "This page has no meta description in %s (neither on the page nor as a default for its content type)."
+msgstr ""
+
+#. translators: %s: SEO plugin name.
+#: src/Audit/PageSeo.php:209
+#, php-format
+msgid "Ask the site owner to write a description of 70–160 characters in %s; this tool does not write SEO data."
+msgstr ""
+
+#. translators: 1: number of characters, 2: where it comes from, 3: minimum, 4: maximum.
+#: src/Audit/PageSeo.php:221
+#, php-format
+msgid "The meta description has %1$d characters (source: %2$s); it is short, descriptions of %3$d–%4$d characters use the space search results give."
+msgstr ""
+
+#. translators: 1: number of characters, 2: where it comes from, 3: maximum.
+#: src/Audit/PageSeo.php:224
+#, php-format
+msgid "The meta description has %1$d characters (source: %2$s); search results cut it beyond about %3$d."
+msgstr ""
+
+#: src/Audit/PageSeo.php:231
+msgid "Use a short slug made of the words that describe the page (for example \"web-design-services\"); changing a published slug needs a redirect from the old address."
+msgstr ""
+
+#: src/Audit/PageSeo.php:234
+msgid "This published page has no slug, so its address is built from its ID."
+msgstr ""
+
+#. translators: %s: the slug.
+#: src/Audit/PageSeo.php:240
+#, php-format
+msgid "The slug \"%s\" is only a number and says nothing about the page."
+msgstr ""
+
+#. translators: %s: the slug.
+#: src/Audit/PageSeo.php:244
+#, php-format
+msgid "The slug \"%s\" ends in a number, as WordPress adds when another page already has the same slug; ignore this if the number is intended."
+msgstr ""
+
+#. translators: 1: number of characters, 2: maximum.
+#: src/Audit/PageSeo.php:248
+#, php-format
+msgid "The slug has %1$d characters; shorter than about %2$d reads better and is cut in search results."
+msgstr ""
+
+#: src/Audit/PageSeo.php:254
+msgid "This page is not published, so it is not indexed anyway until it is."
+msgstr ""
+
+#: src/Audit/PageSeo.php:260
+msgid "The site asks search engines not to index it: \"Discourage search engines from indexing this site\" is on in Settings › Reading."
+msgstr ""
+
+#: src/Audit/PageSeo.php:261
+msgid "Turn the setting off in Settings › Reading when the site is ready to be found; this tool does not change settings."
+msgstr ""
+
+#: src/Audit/PageSeo.php:272
+#, php-format
+msgid "%s marks this page noindex: search engines are told not to list it."
+msgstr ""
+
+#: src/Audit/PageSeo.php:274
+#, php-format
+msgid "%s marks this content type noindex by default, so this page is not listed."
+msgstr ""
+
+#. translators: %s: SEO plugin name.
+#: src/Audit/PageSeo.php:276
+#, php-format
+msgid "If the page should be found, ask the site owner to allow indexing in %s; this tool does not change SEO plugin data."
+msgstr ""
+
+#. translators: 1: the finding, 2: number of times the image is used on the page.
+#: src/Audit/Performance.php:67
+#, php-format
+msgid "%1$s It is used %2$d times on this page."
+msgstr ""
+
+#. translators: 1: number of sections, 2: section threshold.
+#: src/Audit/Performance.php:79
+#, php-format
+msgid "This page has %1$d sections (more than %2$d)."
+msgstr ""
+
+#: src/Audit/Performance.php:80
+msgid "Consider splitting the page into several pages, or merging sections, to keep it light to build and load."
+msgstr ""
+
+#. translators: 1: number of modules, 2: module threshold.
+#: src/Audit/Performance.php:89
+#, php-format
+msgid "This page has %1$d modules (more than %2$d)."
+msgstr ""
+
+#: src/Audit/Performance.php:90
+msgid "Consider splitting the page into several pages, or using fewer modules (for example one Text module instead of many), to keep it light to build and load."
+msgstr ""
+
+#. translators: 1: image file name, 2: file size, e.g. "1.4 MB".
+#: src/Audit/Performance.php:111
+#, php-format
+msgid "The image %1$s weighs %2$s."
+msgstr ""
+
+#: src/Audit/Performance.php:112
+msgid "Compress the image or replace it with a smaller one (a registered smaller size, or a resized copy in the media library)."
+msgstr ""
+
+#. translators: 1: image file name, 2: width in pixels, 3: width threshold.
+#: src/Audit/Performance.php:121
+#, php-format
+msgid "The image %1$s is %2$d px wide, more than the %3$d px any page needs."
+msgstr ""
+
+#: src/Audit/Performance.php:122
+msgid "Upload a copy no wider than that, or use a smaller registered size of the image."
+msgstr ""
+
+#. translators: 1: image file name, 2: width in pixels, 3: registered size name, 4: that size's width in pixels.
+#: src/Audit/Performance.php:129
+#, php-format
+msgid "The full-size image %1$s (%2$d px wide) is used although a smaller registered size exists: %3$s (%4$d px wide)."
+msgstr ""
+
+#: src/Audit/Performance.php:130
+msgid "Pick the smaller size of the image instead of the full-size original."
+msgstr ""
+
 #: src/Content/Abilities.php:31
 msgid "Content type: page, post or project (Divi project)."
 msgstr ""
@@ -1159,7 +1682,7 @@ msgstr ""
 msgid "NexoForge could not create its sign-in (OAuth) database tables, so “Sign in with WordPress” will not work. Check that the database user may create tables; NexoForge will try again within an hour, or at once when the plugin is reactivated."
 msgstr ""
 
-#: src/Plugin.php:84
+#: src/Plugin.php:86
 msgid "NexoForge needs the Divi 5 theme (or a child theme of it) to be active."
 msgstr ""
 
@@ -1259,66 +1782,6 @@ msgid "%1$s with %2$d module inside"
 msgid_plural "%1$s with %2$d modules inside"
 msgstr[0] ""
 msgstr[1] ""
-
-#: src/Proposals/Diff.php:648
-msgid "Section"
-msgstr ""
-
-#: src/Proposals/Diff.php:650
-msgid "Row"
-msgstr ""
-
-#: src/Proposals/Diff.php:652
-msgid "Column"
-msgstr ""
-
-#: src/Proposals/Diff.php:654
-msgid "Text"
-msgstr ""
-
-#: src/Proposals/Diff.php:656
-msgid "Button"
-msgstr ""
-
-#: src/Proposals/Diff.php:658
-msgid "Heading"
-msgstr ""
-
-#: src/Proposals/Diff.php:660
-msgid "Blurb"
-msgstr ""
-
-#: src/Proposals/Diff.php:662
-msgid "Image"
-msgstr ""
-
-#: src/Proposals/Diff.php:664
-msgid "Testimonial"
-msgstr ""
-
-#: src/Proposals/Diff.php:666
-msgid "Accordion"
-msgstr ""
-
-#: src/Proposals/Diff.php:668
-msgid "Accordion item"
-msgstr ""
-
-#: src/Proposals/Diff.php:670
-msgid "Call to action"
-msgstr ""
-
-#: src/Proposals/Diff.php:672
-msgid "Divider"
-msgstr ""
-
-#: src/Proposals/Diff.php:674
-msgid "Video"
-msgstr ""
-
-#: src/Proposals/Diff.php:676
-msgid "Code"
-msgstr ""
 
 #: src/Proposals/Diff.php:688
 msgid "(mobile)"

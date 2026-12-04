@@ -50,7 +50,7 @@ Primary-colored section, centered h1, intro text and a button. Keep one `h1` per
 
 ## Features grid (3 columns)
 
-Section title above three blurbs that stack on phones.
+Section title above three blurbs that stack on phones. The blurb titles are `h3` under the section's `h2` (a Blurb title is `h4` by default, which would skip a level).
 
 ```json tree
 [
@@ -80,7 +80,9 @@ Section title above three blurbs that stack on phones.
           "advanced": { "type": { "desktop": { "value": "1_3" } } },
           "decoration": { "sizing": { "desktop": { "value": { "flexType": "8_24" } }, "phone": { "value": { "flexType": "24_24" } } } } } }, "children": [
         { "name": "divi/blurb", "attrs": {
-            "title": { "innerContent": { "desktop": { "value": { "text": "Fast" } } } },
+            "title": {
+              "innerContent": { "desktop": { "value": { "text": "Fast" } } },
+              "decoration": { "font": { "font": { "desktop": { "value": { "headingLevel": "h3" } } } } } },
             "content": { "innerContent": { "desktop": { "value": "<p>Your site live in two weeks.</p>" } } },
             "imageIcon": { "innerContent": { "desktop": { "value": { "useIcon": "on", "icon": { "unicode": "&#x21;", "type": "divi", "weight": "400" } } } } }
           }, "children": [] }
@@ -89,7 +91,9 @@ Section title above three blurbs that stack on phones.
           "advanced": { "type": { "desktop": { "value": "1_3" } } },
           "decoration": { "sizing": { "desktop": { "value": { "flexType": "8_24" } }, "phone": { "value": { "flexType": "24_24" } } } } } }, "children": [
         { "name": "divi/blurb", "attrs": {
-            "title": { "innerContent": { "desktop": { "value": { "text": "Reliable" } } } },
+            "title": {
+              "innerContent": { "desktop": { "value": { "text": "Reliable" } } },
+              "decoration": { "font": { "font": { "desktop": { "value": { "headingLevel": "h3" } } } } } },
             "content": { "innerContent": { "desktop": { "value": "<p>Monitoring and backups included.</p>" } } },
             "imageIcon": { "innerContent": { "desktop": { "value": { "useIcon": "on", "icon": { "unicode": "&#x21;", "type": "divi", "weight": "400" } } } } }
           }, "children": [] }
@@ -98,7 +102,9 @@ Section title above three blurbs that stack on phones.
           "advanced": { "type": { "desktop": { "value": "1_3" } } },
           "decoration": { "sizing": { "desktop": { "value": { "flexType": "8_24" } }, "phone": { "value": { "flexType": "24_24" } } } } } }, "children": [
         { "name": "divi/blurb", "attrs": {
-            "title": { "innerContent": { "desktop": { "value": { "text": "Personal" } } } },
+            "title": {
+              "innerContent": { "desktop": { "value": { "text": "Personal" } } },
+              "decoration": { "font": { "font": { "desktop": { "value": { "headingLevel": "h3" } } } } } },
             "content": { "innerContent": { "desktop": { "value": "<p>One contact person, always.</p>" } } },
             "imageIcon": { "innerContent": { "desktop": { "value": { "useIcon": "on", "icon": { "unicode": "&#x21;", "type": "divi", "weight": "400" } } } } }
           }, "children": [] }

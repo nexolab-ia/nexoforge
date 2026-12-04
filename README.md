@@ -47,6 +47,22 @@ The **Connected apps** section of the Connection tab lists the apps with a live 
 
 **Statuses:** `pending` (waiting), `approved`, `rejected`, `stale` (the page changed after the proposal was made; it is never applied: the AI must build a new one) and `applying` (an earlier approval did not finish: the page may already show the change; approving it again settles it from what the page shows, applying it only when it is certain nothing was written, and refusing when it cannot tell, in which case a person checks the page and rejects it).
 
+## Content audit (`audit-content`)
+
+A read-only tool for the AI: `audit-content` `{id}` audits a page, post or Divi project, and `{proposal}` audits the tree one of the AI's proposals would apply (same read rights as `get-content` / `get-proposal`). The AI explains the findings and fixes them with `update-content` (a proposal when the site works with proposals), then audits again. It changes nothing, makes no outbound request, and does not render the page or call PageSpeed. Available in the free edition.
+
+| Layer | Checks |
+| --- | --- |
+| Structure and accessibility (content tree) | `heading-h1` (several H1: warning; none: notice, as the theme may print the title), `heading-skip`, `image-alt` (also inside rich text), `link-text` (empty: error; generic such as "click here": warning), `button-url` (a contact form's submit button is exempt), `long-text` (over 300 words and no h2-h6) |
+| Page SEO | `seo-title` (30-60 characters), `meta-description` (present, 70-160 characters), `slug` (numeric, `-2` duplicate suffix, over 75 characters), `noindex` (page or site-wide) |
+| Performance hints | `image-weight` (media-library images over 300 KB: notice, over 1 MB: warning; originals wider than 2560 px, or a heavy original when a smaller registered size exists), `page-size` (over 15 sections or 150 modules: notice) |
+
+**SEO plugins** are read, never written: Yoast SEO, Rank Math and SEOPress, whichever is active. Title and description templates with variables are resolved for Yoast and Rank Math only; an unresolved template (SEOPress, or an unknown variable) is not judged for length. SEO metadata is read-only on purpose, so the AI tells the person what to write in the SEO plugin instead of writing it. Performance hints use only the media library's file sizes and dimensions (nothing is downloaded); external images (another site's http or https address) are counted but not judged; a root-relative path such as `/wp-content/uploads/…` is matched to the media library like a full address. A proposal that creates a page has no stored SEO data, slug or visibility, so only its title is judged and `checks` lists only what ran.
+
+**Output:** `{target: {type, id, title}, counts: {error, warning, notice}, findings, checks, truncated, seo, performance}`; each finding is `{check, severity, path, module: {name, label}, message, fix}` and `path` is the module path used in proposal summaries (empty for the whole page). At most 100 findings are returned (`truncated`; `counts` always cover all of them). `seo` says what was read (`plugin`, `title_source`, `description_source`); `performance` has `sections`, `modules`, `images` and `image_bytes_known`.
+
+**Limits:** a proposal that deletes content cannot be audited (the tool answers the error `nexoforge_audit_nothing`); only the desktop breakpoint is read; headings are those of Heading, Blurb and Call to action modules and h1-h6 inside rich text (Text, Blurb, Call to action bodies); pages that are not Divi 5 are not audited (the result carries a note); heading levels set only by a preset are not seen (the module's default level is assumed); decorative images cannot be told from content images.
+
 ## OAuth discovery (sign in with WordPress)
 
 NexoForge publishes the standard discovery documents so AI apps can find the sign-in flow on their own. The connector key keeps working unchanged.

@@ -112,6 +112,7 @@ Platform and quality
 
 Release and roadmap
 - B15 — Tag `v0.1.0` and publish a GitHub release with the zip: deferred by the user ("Aun no subas release", L31); again on 2026-12-04: "quiero publicar un release cuando ya tengamos un mvp mas concreto" (after phase 2b, odd/tasks/nexoforge-audit.md).
+- B17 — Test suite PHP 8.1 compatibility: plugin/tests/Integration/OAuth/OAuthFlow.php:18-19 declares `protected const` in a trait (PHP 8.2+), used in 62 places across 6 OAuth/Admin tests; the plugin supports PHP >= 8.1 and CI runs PHP 8.3, so nothing catches it. Consider a PHP 8.1 CI job (found in odd/tasks/nexoforge-audit.md L9).
 - B16 — ANALYSED (L37). Phase 2a proposal mode DONE (odd/tasks/nexoforge-proposals.md; PRs #5–#8, main 37a6fc6). Next candidates: 2b audit, 2c agency A + LATAM patterns. Phase 2+ differentiators (S6): Spanish/LATAM first, proposal mode with human approval, SEO + accessibility + performance audit, agency multi-site mode. Pro add-on (S7).
 
 ## Log

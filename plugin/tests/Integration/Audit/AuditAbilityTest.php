@@ -67,7 +67,7 @@ final class AuditAbilityTest extends WP_UnitTestCase {
 
 	public function test_a_tools_call_through_the_server_audits_a_page(): void {
 		$page   = $this->page();
-		$result = $this->tool_ok( 'nexoforge-audit-content', array( 'id' => $page->ID ) );
+		$result = self::layer1( $this->tool_ok( 'nexoforge-audit-content', array( 'id' => $page->ID ) ) );
 
 		$this->assertSame( array( 'type' => 'page', 'id' => $page->ID, 'title' => 'My page' ), $result['target'] );
 		$this->assertSame( array( 'image-alt' ), array_column( $result['findings'], 'check' ) );
@@ -120,6 +120,7 @@ final class AuditAbilityTest extends WP_UnitTestCase {
 		$result = $this->ability()->execute( array( 'proposal' => $id ) );
 
 		$this->assertNotWPError( $result );
+		$result = self::layer1( $result );
 		$this->assertSame( array( 'type' => 'proposal', 'id' => $id, 'title' => 'My page', 'operation' => 'update', 'target_id' => $page->ID ), $result['target'] );
 		$this->assertSame( array( 'link-text', 'button-url' ), array_column( $result['findings'], 'check' ) );
 		$this->assertSame( array( 'warning', 'warning' ), array_column( $result['findings'], 'severity' ) );
@@ -129,10 +130,31 @@ final class AuditAbilityTest extends WP_UnitTestCase {
 	public function test_a_proposal_that_creates_a_page_uses_the_proposed_title(): void {
 		$id = $this->propose( array( 'operation' => 'create', 'type' => 'page', 'title' => 'New landing', 'status' => 'draft', 'prepared' => new PreparedContent( self::markup( self::tree( self::image( '' ) ) ) ) ) );
 
-		$result = $this->tool_ok( 'nexoforge-audit-content', array( 'proposal' => $id ) );
+		$result = self::layer1( $this->tool_ok( 'nexoforge-audit-content', array( 'proposal' => $id ) ) );
 
 		$this->assertSame( array( 'type' => 'proposal', 'id' => $id, 'title' => 'New landing', 'operation' => 'create', 'target_id' => 0 ), $result['target'] );
 		$this->assertSame( array( 'heading-h1', 'image-alt' ), array_column( $result['findings'], 'check' ) );
+	}
+
+	public function test_a_create_proposal_lists_only_the_checks_that_ran(): void {
+		$id = $this->propose( array( 'operation' => 'create', 'type' => 'page', 'title' => 'New landing', 'status' => 'draft', 'prepared' => new PreparedContent( self::markup( self::tree( self::heading( 'Title', 'h1' ) ) ) ) ) );
+
+		$result = $this->tool_ok( 'nexoforge-audit-content', array( 'proposal' => $id ) );
+
+		$this->assertSame( array( 'heading-h1', 'heading-skip', 'image-alt', 'link-text', 'button-url', 'long-text', 'image-weight', 'page-size', 'seo-title' ), $result['checks'] );
+	}
+
+	public function test_an_update_proposal_whose_page_was_deleted_gets_its_own_note(): void {
+		$page = $this->page( 'publish', self::tree( self::heading( 'Title', 'h1' ) ) );
+		$id   = $this->propose( array( 'operation' => 'update', 'target' => $page, 'prepared' => new PreparedContent( self::markup( self::tree( self::heading( 'Title', 'h1' ) ) ) ) ) );
+		wp_delete_post( $page->ID, true );
+
+		$result = $this->ability()->execute( array( 'proposal' => $id ) );
+
+		$this->assertNotWPError( $result );
+		$this->assertSame( $page->ID, $result['target']['target_id'] );
+		$this->assertStringContainsString( 'no longer exists', $result['note'] );
+		$this->assertStringNotContainsString( 'does not exist yet', $result['note'] );
 	}
 
 	public function test_a_delete_proposal_is_refused_with_a_clear_message(): void {
@@ -270,6 +292,7 @@ final class AuditAbilityTest extends WP_UnitTestCase {
 		}
 		$audit = $this->ability()->execute( array( 'id' => $post->ID ) );
 		$this->assertNotWPError( $audit );
+		$audit = self::layer1( $audit );
 		$this->assertSame( array( 'heading-skip' ), array_column( $audit['findings'], 'check' ), 'h1 then the blurb h4 skips; no second H1' );
 		$this->assertStringContainsString( 'Blurb 1', $audit['findings'][0]['path'] );
 	}
@@ -282,7 +305,7 @@ final class AuditAbilityTest extends WP_UnitTestCase {
 
 		$this->assertMatchesRegularExpression( '#<h7\b[^>]*>\s*Hd h7#', $html );
 		$this->assertMatchesRegularExpression( '#<p\b[^>]*et_pb_module_header[^>]*>\s*Hd P#', $html );
-		$this->assertSame( array(), array_column( $this->ability()->execute( array( 'id' => $r['id'] ) )['findings'], 'check' ), 'non-heading tags are not headings' );
+		$this->assertSame( array(), array_column( self::layer1( $this->ability()->execute( array( 'id' => $r['id'] ) ) )['findings'], 'check' ), 'non-heading tags are not headings' );
 	}
 
 	/** @group divi */
@@ -297,7 +320,7 @@ final class AuditAbilityTest extends WP_UnitTestCase {
 			if ( $shows ) {
 				$this->assertDoesNotMatchRegularExpression( '#\balt="[^"]+"#', $img, "useIcon $mode: rendered without alt" );
 			}
-			$checks = array_column( $this->ability()->execute( array( 'id' => $r['id'] ) )['findings'], 'check' );
+			$checks = array_column( self::layer1( $this->ability()->execute( array( 'id' => $r['id'] ) ) )['findings'], 'check' );
 			$this->assertSame( $shows ? array( 'image-alt' ) : array(), $checks, "useIcon $mode: audit agrees with the render" );
 		}
 	}
