@@ -1,0 +1,28 @@
+# NexoForge content audit (phase 2b)
+
+A read-only `audit-content` tool for the AI: it audits a page or a proposal (structure/accessibility, page SEO, simple performance hints) and the AI fixes what it finds through proposals.
+Branch: feat/content-audit (from main 6878175). Origin: odd/tasks/nexoforge-mvp.md S6, B16 (L37); L1.
+
+## Specs
+
+- S1 — Scope: "Capas 1+2 + pistas de rendimiento (Recomendado)" — "Estructura, accesibilidad básica y SEO de la página, sin llamadas externas. HTML renderizado y PageSpeed después."
+    - S1.1 Layer 1, structure and basic accessibility, read from the content tree: one H1; headings without skipped levels; images without `alt`; empty or generic link/button text; buttons without a URL; long text without headings.
+    - S1.2 Layer 2, page SEO: title length; meta description present and of reasonable length, read from Yoast, Rank Math or SEOPress when active; slug; page marked `noindex`.
+    - S1.3 Performance hints from data already on the site: heavy images (media library), number of sections/modules.
+    - S1.4 No outbound requests; no rendered-HTML analysis and no PageSpeed in this version.
+- S2 — Surface: "Herramienta para la IA (Recomendado)" — "Claude audita, explica y corrige vía propuesta. El admin no cambia en esta versión."
+- S3 — SEO metadata: "Solo leer por ahora (Recomendado)" — "La auditoría lee y avisa; escribir metadatos de otros plugins viene después, pasando por propuesta."
+- S4 — Edition: "Gratuita (Recomendado)" — "Como el modo propuesta: diferenciador para ganar usuarios. Lo avanzado (PageSpeed, multi-página) puede ir a Pro después."
+- S5 — Release: "quiero publicar un release cuando ya tengamos un mvp mas concreto" — B15 (v0.1.0) waits for this phase.
+
+## Tasks
+
+- T1 — S1.1, S2 — worker — Audit engine and `nexoforge/audit-content` ability (read-only; target page or proposal; same read rights as get-content/get-proposal). Findings model: id, severity, check, module path, message, fix hint. Layer 1 checks on the content tree. Risk: item 2 (new tool's permission check) — pending
+- T2 — S1.2, S3 — worker — Layer 2 page-SEO checks; read-only adapters for Yoast, Rank Math and SEOPress meta (spike their storage first). Risk: none expected (read-only) — pending
+- T3 — S1.3 — worker — Performance hints (image weight and dimensions from attachment metadata; section/module counts). Risk: none expected — pending
+- T4 — S2 — inline/worker — Tool description, skill workflow (audit → explain → propose fixes), README, translations (9 locales). — pending
+- T5 — all — verify — Independent verification + end-to-end test with Claude on the user's test server. — pending
+
+## Log
+
+- L1 (2026-12-04) — User verbatim: "Sigamos con la fase 2b, quiero publicar un release cuando ya tengamos un mvp mas concreto". Exploration map (read-only): the content tree already exposes heading levels, text, image alt, button text/URL (plugin/skill/modules.md:13-68); the plugin produces no final HTML today (Content/TrialRender.php:177 discards it); no SEO-plugin integration exists; proposal mode (2a) lets fixes go through approval; no DOMDocument use in the plugin; outbound requests only via SSRF-safe wrappers (OAuth/Cimd.php:315, Content/MediaUploader.php). Decisions: S1–S4 verbatim.
