@@ -24,7 +24,8 @@ namespace NexoForge\Proposals;
  * writes a single post, far below TTL, so this is rare, and the design does not depend on the lock alone:
  * ContentWriter's strict mode compares the stored content with the proposal's fingerprint right before it writes, so
  * the takeover can only apply a proposal that is still valid, and the proposal is marked `applying` first, so
- * a second approval of the same proposal is refused (Review). What the lock does not close is the few
+ * a second approval of the same proposal is settled by Review::resume, never applied blindly. What the lock
+ * does not close is the few
  * milliseconds between ContentWriter's check and its write; renewing the lock would not close them either.
  * A longer TTL would only make a crashed request block approvals for longer. Tested by
  * ReviewTest::test_a_lock_taken_over_during_an_apply_cannot_make_a_stale_proposal_apply.

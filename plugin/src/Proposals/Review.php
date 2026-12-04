@@ -375,24 +375,40 @@ final class Review {
 	}
 
 	/**
-	 * True when the target shows the result of this (update, delete or rollback) proposal. A status-only update
-	 * leaves no trace that tells it apart, and is not stale either way: it is applied again, which sets the same status.
+	 * True when the target shows the result of this (update, delete or rollback) proposal. A field decides only
+	 * when the proposal changes it relative to the page it was made against (the content when its fingerprint
+	 * differs from base_sha256, the title when its hash differs from base_title_sha256): a field the proposal
+	 * leaves as it was says nothing about whether the write happened. Applied means at least one field decides
+	 * and every deciding field is on the target. With no deciding field (a status-only update, or a change that
+	 * only repeats the base) this is false: resume() then refuses it once the attempt took its snapshot
+	 * (attempt_reached_write), and applies it once more otherwise.
 	 *
 	 * @param array<string,mixed> $data
 	 */
 	private static function was_applied( WP_Post $proposal, array $data, WP_Post $target ): bool {
-		switch ( $data['operation'] ) {
-			case Proposals::DELETE:
-				return 'trash' === $target->post_status;
-			case Proposals::ROLLBACK:
-				return $target->post_content === $proposal->post_content;
-			case Proposals::UPDATE:
-				if ( $data['has_content'] ) {
-					return hash_equals( PreparedContent::fingerprint( (string) $proposal->post_content ), PreparedContent::fingerprint( (string) $target->post_content ) );
-				}
-				return null !== $data['title'] && (string) $data['title'] === $target->post_title;
+		if ( Proposals::DELETE === $data['operation'] ) {
+			return 'trash' === $target->post_status;
 		}
-		return false;
+		if ( Proposals::UPDATE !== $data['operation'] && Proposals::ROLLBACK !== $data['operation'] ) {
+			return false;
+		}
+		$deciding = 0;
+		if ( Proposals::ROLLBACK === $data['operation'] || $data['has_content'] ) {
+			$proposed = PreparedContent::fingerprint( (string) $proposal->post_content );
+			if ( null === $data['base_sha256'] || ! hash_equals( (string) $data['base_sha256'], $proposed ) ) {
+				++$deciding;
+				if ( ! hash_equals( $proposed, PreparedContent::fingerprint( (string) $target->post_content ) ) ) {
+					return false;
+				}
+			}
+		}
+		if ( null !== $data['title'] && ( null === $data['base_title_sha256'] || ! hash_equals( (string) $data['base_title_sha256'], hash( 'sha256', (string) $data['title'] ) ) ) ) {
+			++$deciding;
+			if ( (string) $data['title'] !== $target->post_title ) {
+				return false;
+			}
+		}
+		return $deciding > 0;
 	}
 
 	/**
@@ -556,7 +572,7 @@ final class Review {
 	}
 
 	private static function applying(): WP_Error {
-		return new WP_Error( 'nexoforge_proposal_applying', __( 'An earlier approval of this proposal did not finish, and the page does not show its change but changed since, so it was not applied again. Check the page, then reject this proposal.', 'nexoforge' ) );
+		return new WP_Error( 'nexoforge_proposal_applying', __( 'An earlier approval of this proposal did not finish, and the page does not show whether its change was written, so it was not applied again. Check the page, then reject this proposal.', 'nexoforge' ) );
 	}
 
 	private static function stale(): WP_Error {

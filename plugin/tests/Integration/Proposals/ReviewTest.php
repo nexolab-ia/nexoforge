@@ -749,6 +749,34 @@ final class ReviewTest extends WP_UnitTestCase {
 		$this->assertCount( $count, ( new Snapshots() )->for_post( $page->ID ), 'not restored again' );
 	}
 
+	public function test_a_stuck_update_whose_content_already_matched_still_applies_its_title(): void {
+		$page = $this->page();
+		$id   = $this->update_for( $page, array( 'title' => 'New title', 'prepared' => new PreparedContent( self::LIVE, array() ) ) );
+		( new Proposals() )->set_status( $id, Proposals::APPLYING, $this->editor );
+
+		$this->assertNotWPError( $this->approve_as( $this->editor2, $id ) );
+
+		$this->assertSame( 'New title', $this->fresh( $page->ID )->post_title, 'approved means applied' );
+		$this->assertSame( 'approved', $this->status( $id ) );
+	}
+
+	public function test_a_stuck_rollback_whose_content_already_matched_still_restores_the_title(): void {
+		$page = $this->page();
+		wp_set_current_user( $this->admin );
+		global $wpdb;
+		$snapshot = ( new Snapshots() )->take( $page->ID, 'update' );
+		$wpdb->update( $wpdb->posts, array( 'post_date_gmt' => gmdate( 'Y-m-d H:i:s', time() - HOUR_IN_SECONDS ) ), array( 'ID' => $snapshot ) ); // older than the stuck attempt
+		clean_post_cache( $snapshot );
+		wp_update_post( wp_slash( array( 'ID' => $page->ID, 'post_title' => 'Renamed' ) ) ); // same content, other title
+		$id = $this->proposal( array( 'operation' => 'rollback', 'target' => $this->fresh( $page->ID ), 'snapshot_id' => $snapshot ) );
+		( new Proposals() )->set_status( $id, Proposals::APPLYING, $this->editor );
+
+		$this->assertNotWPError( $this->approve_as( $this->editor2, $id ) );
+
+		$this->assertSame( 'Live title', $this->fresh( $page->ID )->post_title, 'approved means restored' );
+		$this->assertSame( 'approved', $this->status( $id ) );
+	}
+
 	public function test_the_page_a_proposal_created_is_found_whatever_its_type(): void {
 		register_post_type( 'nf_hidden', array( 'public' => true, 'exclude_from_search' => true ) );
 		try {
