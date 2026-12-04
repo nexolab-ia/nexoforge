@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: \n"
 "Last-Translator: \n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-04T01:48:39+00:00\n"
+"PO-Revision-Date: 2026-12-04T14:03:58+00:00\n"
 "POT-Creation-Date: 2026-12-03T01:51:12+00:00\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Project-Id-Version: NexoForge 0.1.0\n"
@@ -1154,9 +1154,9 @@ msgstr "Denegar"
 msgid "Unnamed app"
 msgstr "App sin nombre"
 
-#: src/OAuth/Schema.php:133
-msgid "NexoForge could not create its sign-in (OAuth) database tables, so “Sign in with WordPress” will not work. Check that the database user may create tables; NexoForge will try again on the next page load."
-msgstr "NexoForge no pudo crear las tablas de la base de datos para el inicio de sesión (OAuth), así que «Iniciar sesión con WordPress» no funcionará. Comprueba que el usuario de la base de datos pueda crear tablas; NexoForge lo volverá a intentar en la próxima carga de página."
+#: src/OAuth/Schema.php:144
+msgid "NexoForge could not create its sign-in (OAuth) database tables, so “Sign in with WordPress” will not work. Check that the database user may create tables; NexoForge will try again within an hour, or at once when the plugin is reactivated."
+msgstr "NexoForge no pudo crear las tablas de la base de datos para el inicio de sesión (OAuth), así que «Iniciar sesión con WordPress» no funcionará. Comprueba que el usuario de la base de datos pueda crear tablas; NexoForge lo volverá a intentar dentro de una hora, o de inmediato si se reactiva el plugin."
 
 #: src/Plugin.php:84
 msgid "NexoForge needs the Divi 5 theme (or a child theme of it) to be active."
@@ -1402,19 +1402,19 @@ msgid "global variable %s"
 msgstr "variable global %s"
 
 #. translators: 1: site name, 2: proposal ID.
-#: src/Proposals/Notifier.php:300
+#: src/Proposals/Notifier.php:349
 #, php-format
 msgid "[%1$s] Proposal #%2$d is waiting for your approval"
 msgstr "[%1$s] La propuesta #%2$d espera tu aprobación"
 
 #. translators: %d: proposal ID.
-#: src/Proposals/Notifier.php:302
+#: src/Proposals/Notifier.php:351
 #, php-format
 msgid "The AI prepared proposal #%d. Nothing has changed on the site: it only changes if you approve it."
 msgstr "La IA preparó la propuesta #%d. No ha cambiado nada en el sitio: solo cambia si la apruebas."
 
 #. translators: 1: site name, 2: number of proposals.
-#: src/Proposals/Notifier.php:305
+#: src/Proposals/Notifier.php:354
 #, php-format
 msgid "[%1$s] %2$d proposal is waiting for your approval"
 msgid_plural "[%1$s] %2$d proposals are waiting for your approval"
@@ -1422,7 +1422,7 @@ msgstr[0] "[%1$s] %2$d propuesta espera tu aprobación"
 msgstr[1] "[%1$s] %2$d propuestas esperan tu aprobación"
 
 #. translators: %d: number of proposals.
-#: src/Proposals/Notifier.php:307
+#: src/Proposals/Notifier.php:356
 #, php-format
 msgid "The AI prepared %d proposal. Nothing has changed on the site: it only changes if you approve it."
 msgid_plural "The AI prepared %d proposals. Nothing has changed on the site: they only change if you approve them."
@@ -1430,27 +1430,27 @@ msgstr[0] "La IA preparó %d propuesta. No ha cambiado nada en el sitio: solo ca
 msgstr[1] "La IA preparó %d propuestas. No ha cambiado nada en el sitio: solo cambian si las apruebas."
 
 #. translators: %d: proposal ID.
-#: src/Proposals/Notifier.php:316
+#: src/Proposals/Notifier.php:365
 #, php-format
 msgid "Proposal #%d"
 msgstr "Propuesta #%d"
 
-#: src/Proposals/Notifier.php:317
+#: src/Proposals/Notifier.php:366
 msgid "Review, approve or reject it:"
 msgstr "Revísala, apruébala o recházala:"
 
-#: src/Proposals/Notifier.php:321
+#: src/Proposals/Notifier.php:370
 msgid "Preview it without applying anything:"
 msgstr "Previsualízala sin aplicar nada:"
 
 #. translators: 1: proposal ID, 2: what the proposal does (text that may contain titles written by the AI, not by this site).
-#: src/Proposals/Notifier.php:331
+#: src/Proposals/Notifier.php:380
 #, php-format
 msgid "#%1$d — The AI proposed: \"%2$s\""
 msgstr "#%1$d — La IA propuso: \"%2$s\""
 
 #. translators: 1: proposal ID, 2: the reason the AI gave (text written by the AI, not by this site).
-#: src/Proposals/Notifier.php:335
+#: src/Proposals/Notifier.php:384
 #, php-format
 msgid "#%1$d — The AI wrote: \"%2$s\""
 msgstr "#%1$d — La IA escribió: \"%2$s\""
