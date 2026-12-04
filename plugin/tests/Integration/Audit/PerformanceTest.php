@@ -195,7 +195,7 @@ final class PerformanceTest extends WP_UnitTestCase {
 
 		$this->assertSame( array(), array_values( array_filter( $result['findings'], static fn( $f ) => 'image-weight' === $f['check'] ) ) );
 		$this->assertSame( array( 'total' => 6, 'local' => 2, 'external' => 2, 'unresolved' => 2 ), $result['performance']['images'] );
-		$this->assertSame( 20 * self::KB, $result['performance']['image_bytes_known'] );
+		$this->assertSame( 10 * self::KB, $result['performance']['image_bytes_known'] );
 	}
 
 	public function test_images_are_read_from_modules_rich_text_and_backgrounds(): void {
@@ -252,6 +252,35 @@ final class PerformanceTest extends WP_UnitTestCase {
 		$this->assertLessThanOrEqual( Performance::MAX_IMAGE_LOOKUPS * 4, $count( self::tree( ...$many ) ) );
 		$result = $this->audit_all( self::tree( ...$many ) );
 		$this->assertSame( array( 'total' => Performance::MAX_IMAGE_LOOKUPS + 10, 'local' => 0, 'external' => 0, 'unresolved' => Performance::MAX_IMAGE_LOOKUPS + 10 ), $result['performance']['images'] );
+	}
+
+	public function test_theme_assets_do_not_use_up_the_media_library_lookups(): void {
+		$heavy = $this->sized( '2024/03/late.jpg', 2 * self::MB );
+		$many  = array();
+		for ( $i = 0; $i < Performance::MAX_IMAGE_LOOKUPS + 5; $i++ ) {
+			$many[] = self::image( 'A', home_url( "/wp-content/themes/x/asset-$i.png" ) );
+		}
+		$result = $this->audit_all( self::tree( ...$many, ...array( self::image( 'A', $heavy ) ) ) );
+
+		$weight = array_values( array_filter( $result['findings'], static fn( $f ) => 'image-weight' === $f['check'] ) );
+		$this->assertSame( array( 'warning' ), array_column( $weight, 'severity' ) );
+		$this->assertSame( 1, $result['performance']['images']['local'] );
+		$this->assertSame( Performance::MAX_IMAGE_LOOKUPS + 5, $result['performance']['images']['unresolved'] );
+	}
+
+	public function test_a_file_used_several_times_is_one_finding_and_counted_once(): void {
+		$url    = $this->sized( '2024/01/dup.jpg', 2 * self::MB );
+		$other  = $this->sized( '2024/01/solo.jpg', 2 * self::MB );
+		$result = $this->audit_all( self::tree( self::image( 'A', $url ), self::image( 'A', $other ), self::image( 'A', $url . '?v=2' ), self::html( '<img src="' . $url . '" alt="x">' ) ) );
+
+		$weight = array_values( array_filter( $result['findings'], static fn( $f ) => 'image-weight' === $f['check'] ) );
+		$this->assertCount( 2, $weight );
+		$this->assertSame( self::in_column( 'Image 1' ), $weight[0]['path'] );
+		$this->assertStringContainsString( 'dup.jpg', $weight[0]['message'] );
+		$this->assertStringContainsString( '3 times', $weight[0]['message'] );
+		$this->assertStringNotContainsString( 'times', $weight[1]['message'] );
+		$this->assertSame( 4, $result['performance']['images']['local'] );
+		$this->assertSame( 4 * self::MB, $result['performance']['image_bytes_known'] );
 	}
 
 	public function test_page_size_thresholds_are_notices_on_the_page(): void {

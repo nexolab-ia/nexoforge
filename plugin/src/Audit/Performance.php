@@ -12,6 +12,8 @@ namespace NexoForge\Audit;
  * library attachment, or when MAX_IMAGE_LOOKUPS distinct addresses were already looked up. Only local
  * images are judged. The weight is the file's own: the metadata `filesize` of the original or of the
  * registered size the address points to, else filesize() of the local file, never a remote read.
+ * A file used several times is judged once (at its first use, the message says how many uses) and its
+ * bytes are counted once; the image counts (total, local…) count every use.
  */
 final class Performance {
 
@@ -26,11 +28,13 @@ final class Performance {
 	/** More sections or modules than this on a page is a notice (split the page). */
 	public const MAX_SECTIONS = 15;
 	public const MAX_MODULES  = 150;
-	/** Distinct image addresses looked up in the media library per audit; the rest count as unresolved. */
+	/** Distinct image addresses of the uploads folder looked up in the media library per audit; the rest count as unresolved. Addresses outside it cost no lookup. */
 	public const MAX_IMAGE_LOOKUPS = 40;
 
 	/** @var array<string,array<string,mixed>|null> Result per address: a resolved image, or null when not in the library. */
 	private array $cache = array();
+	/** Media-library lookups done (the cap counts these only). */
+	private int $lookups = 0;
 
 	/**
 	 * @param list<array{src:string,at:array<string,mixed>}> $images Image references in tree order.
@@ -40,6 +44,7 @@ final class Performance {
 		$counts   = array( 'total' => 0, 'local' => 0, 'external' => 0, 'unresolved' => 0 );
 		$known    = 0;
 		$findings = array();
+		$files    = array(); // distinct local files, in order of first use: image, first reference, uses
 		foreach ( $images as $ref ) {
 			++$counts['total'];
 			$image = $this->resolve( $ref['src'] );
@@ -48,9 +53,20 @@ final class Performance {
 				continue;
 			}
 			++$counts['local'];
-			$known += (int) $image['bytes'];
-			foreach ( $this->judge( $image ) as $f ) {
-				$findings[] = $f + array( 'at' => $ref['at'] );
+			if ( isset( $files[ $image['key'] ] ) ) {
+				++$files[ $image['key'] ]['uses'];
+			} else {
+				$files[ $image['key'] ] = array( 'image' => $image, 'at' => $ref['at'], 'uses' => 1 );
+				$known                 += (int) $image['bytes'];
+			}
+		}
+		foreach ( $files as $file ) {
+			foreach ( $this->judge( $file['image'] ) as $f ) {
+				if ( $file['uses'] > 1 ) {
+					/* translators: 1: the finding, 2: number of times the image is used on the page. */
+					$f['message'] = sprintf( __( '%1$s It is used %2$d times on this page.', 'nexoforge' ), $f['message'], $file['uses'] );
+				}
+				$findings[] = $f + array( 'at' => $file['at'] );
 			}
 		}
 		$page = array( 'ord' => 0, 'path' => '', 'name' => '', 'label' => '' );
@@ -131,10 +147,19 @@ final class Performance {
 		if ( array_key_exists( $key, $this->cache ) ) {
 			return $this->cache[ $key ] ?? 'unresolved';
 		}
-		if ( count( $this->cache ) >= self::MAX_IMAGE_LOOKUPS ) {
+		if ( ! $this->in_uploads( $key ) ) { // a theme or plugin asset: no database lookup, no slot used
 			return 'unresolved';
 		}
+		if ( $this->lookups >= self::MAX_IMAGE_LOOKUPS ) {
+			return 'unresolved';
+		}
+		++$this->lookups;
 		return ( $this->cache[ $key ] = $this->lookup( $key ) ) ?? 'unresolved';
+	}
+
+	private function in_uploads( string $url ): bool {
+		$base = preg_replace( '#^https?:#', '', rtrim( wp_get_upload_dir()['baseurl'], '/' ) ) . '/';
+		return str_starts_with( (string) preg_replace( '#^https?:#', '', $url ), $base );
 	}
 
 	/** @return array<string,mixed>|null */
@@ -159,7 +184,7 @@ final class Performance {
 		$meta  = wp_get_attachment_metadata( $id );
 		$meta  = is_array( $meta ) ? $meta : array();
 		$file  = basename( $rel );
-		$image = array( 'name' => $file, 'bytes' => null, 'width' => 0, 'full' => false, 'smaller' => '', 'smaller_width' => 0 );
+		$image = array( 'key' => $id . '/' . $rel, 'name' => $file, 'bytes' => null, 'width' => 0, 'full' => false, 'smaller' => '', 'smaller_width' => 0 );
 
 		if ( basename( (string) ( $meta['file'] ?? '' ) ) === $file ) { // the full-size file (the -scaled one when WordPress scaled it)
 			$image['full']  = true;

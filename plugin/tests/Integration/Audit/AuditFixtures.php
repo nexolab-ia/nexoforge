@@ -7,8 +7,10 @@ namespace NexoForge\Tests\Integration\Audit;
  */
 trait AuditFixtures {
 
-	/** Checks of the other layers: page SEO and performance (SeoTest and PerformanceTest cover them). */
-	private const NOT_LAYER1 = array( 'seo-title', 'meta-description', 'slug', 'noindex', 'image-weight', 'page-size' );
+	/** Checks of the other layers: page SEO and performance (SeoTest and PerformanceTest cover them). A method: constants in traits need PHP 8.2, the plugin supports 8.1. @return list<string> */
+	private static function not_layer1(): array {
+		return array( 'seo-title', 'meta-description', 'slug', 'noindex', 'image-weight', 'page-size' );
+	}
 
 	/**
 	 * A result as layer 1 alone would give it: without the page-SEO and performance findings, checks, `seo` and `performance` (the layer-1
@@ -18,12 +20,12 @@ trait AuditFixtures {
 	 * @return array<string,mixed>
 	 */
 	private static function layer1( array $result ): array {
-		$result['findings'] = array_values( array_filter( $result['findings'], static fn( $f ) => ! in_array( $f['check'], self::NOT_LAYER1, true ) ) );
+		$result['findings'] = array_values( array_filter( $result['findings'], static fn( $f ) => ! in_array( $f['check'], self::not_layer1(), true ) ) );
 		$result['counts']   = array_fill_keys( array( 'error', 'warning', 'notice' ), 0 );
 		foreach ( $result['findings'] as $f ) {
 			++$result['counts'][ $f['severity'] ];
 		}
-		$result['checks'] = array_values( array_diff( $result['checks'], self::NOT_LAYER1 ) );
+		$result['checks'] = array_values( array_diff( $result['checks'], self::not_layer1() ) );
 		unset( $result['seo'], $result['performance'] );
 		return $result;
 	}
