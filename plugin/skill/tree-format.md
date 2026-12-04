@@ -158,7 +158,7 @@ Every module (section, row, column and content modules) has the same background 
 | --- | --- | --- |
 | Color | `color` | `"#101010"` or a global color token |
 | Image | `image` | `{"url": "<url>", "size": "cover", "position": "center", "repeat": "no-repeat"}`. `size`: `cover`, `contain`, `auto`, `stretch`. `position`: `center`, `left top`, `center top`, `right bottom`… `repeat`: `no-repeat`, `repeat`, `repeat-x`, `repeat-y`. Upload the image first (`upload-media`) and use its `url` |
-| Gradient | `gradient` | `{"enabled": "on", "type": "linear", "direction": "180deg", "stops": [{"position": "0", "color": "#1a1a2e"}, {"position": "100", "color": "#16213e"}]}`. `type`: `linear`, `circular`, `elliptical`, `conic` (the radial ones also take `directionRadial`: `center`, `top`, `left bottom`…) |
+| Gradient | `gradient` | `{"enabled": "on", "type": "linear", "direction": "180deg", "stops": [{"position": "0", "color": "#1a1a2e"}, {"position": "100", "color": "#16213e"}]}`. Optional `length`: a size with its unit, default `"100%"`; its unit is the unit of the stop positions (`"300px"` makes `"position": "100"` mean 100px). `type`: `linear`, `circular`, `elliptical`, `conic` (the radial ones also take `directionRadial`: `center`, `top`, `left bottom`…) |
 | Gradient over an image | `gradient.overlaysImage` | `"on"` draws the gradient **above** the image (a dark overlay for readable text); default `"off"` puts it below |
 | Video (section) | `video` | `{"mp4": "<url>", "webm": "<url>"}`; give both formats when you have them |
 
@@ -194,8 +194,7 @@ Image (uploaded image, covers the section, centered):
     { "name": "divi/row", "attrs": {}, "children": [
       { "name": "divi/column", "attrs": {}, "children": [
         { "name": "divi/heading", "attrs": {
-            "title": { "innerContent": { "desktop": { "value": "Image background" } } },
-            "module": { "decoration": { "font": { "font": { "desktop": { "value": { "color": "#ffffff" } } } } } }
+            "title": { "innerContent": { "desktop": { "value": "Image background" } }, "decoration": { "font": { "font": { "desktop": { "value": { "color": "#ffffff" } } } } } }
           }, "children": [] }
       ] }
     ] }
@@ -232,8 +231,7 @@ Image with a dark gradient above it (the usual hero overlay; the heading is whit
     { "name": "divi/row", "attrs": {}, "children": [
       { "name": "divi/column", "attrs": {}, "children": [
         { "name": "divi/heading", "attrs": {
-            "title": { "innerContent": { "desktop": { "value": "Readable text over a photo" } } },
-            "module": { "decoration": { "font": { "font": { "desktop": { "value": { "color": "#ffffff" } } } } } }
+            "title": { "innerContent": { "desktop": { "value": "Readable text over a photo" } }, "decoration": { "font": { "font": { "desktop": { "value": { "color": "#ffffff" } } } } } }
           }, "children": [] }
       ] }
     ] }
@@ -252,8 +250,7 @@ Video (mp4 + webm, with the image as the still fallback):
     { "name": "divi/row", "attrs": {}, "children": [
       { "name": "divi/column", "attrs": {}, "children": [
         { "name": "divi/heading", "attrs": {
-            "title": { "innerContent": { "desktop": { "value": "Video background" } } },
-            "module": { "decoration": { "font": { "font": { "desktop": { "value": { "color": "#ffffff" } } } } } }
+            "title": { "innerContent": { "desktop": { "value": "Video background" } }, "decoration": { "font": { "font": { "desktop": { "value": { "color": "#ffffff" } } } } } }
           }, "children": [] }
       ] }
     ] }

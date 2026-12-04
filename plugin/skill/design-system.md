@@ -42,7 +42,7 @@ To use any other font, write its **name** as `family`, exactly as Google Fonts s
 | Text | `content.decoration.bodyFont.body.font.desktop.value.family` |
 | Button label | `button.decoration.font.font.desktop.value.family` |
 
-Set `weight` next to it (`"400"`, `"700"`) for the weights you need; a name that is not a Google Font falls back to the browser's default sans-serif, so check the spelling.
+Use these paths, not `module.decoration.font`: that one styles only the module's outer box, and the theme's own heading, text and button rules can override what it inherits. Set `weight` next to it (`"400"`, `"700"`) for the weights you need; a name that is not a Google Font falls back to the browser's default sans-serif, so check the spelling.
 
 ```json tree
 [
@@ -50,8 +50,10 @@ Set `weight` next to it (`"400"`, `"700"`) for the weights you need; a name that
     { "name": "divi/row", "attrs": {}, "children": [
       { "name": "divi/column", "attrs": {}, "children": [
         { "name": "divi/heading", "attrs": {
-            "title": { "innerContent": { "desktop": { "value": "Playfair Display heading" } } },
-            "module": { "decoration": { "font": { "font": { "desktop": { "value": { "headingLevel": "h1", "family": "Playfair Display", "weight": "700" } } } } } }
+            "title": {
+              "innerContent": { "desktop": { "value": "Playfair Display heading" } },
+              "decoration": { "font": { "font": { "desktop": { "value": { "headingLevel": "h1", "family": "Playfair Display", "weight": "700" } } } } }
+            }
           }, "children": [] },
         { "name": "divi/text", "attrs": {
             "content": {
