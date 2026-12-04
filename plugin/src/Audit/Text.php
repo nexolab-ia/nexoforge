@@ -14,6 +14,7 @@ final class Text {
 	 * @var list<string>
 	 */
 	public const GENERIC_LINK_TEXTS = array(
+		// Grouped by phrase, Spanish and English side by side; normalise() makes case, accents and punctuation irrelevant.
 		'click aquí',
 		'haz clic aquí',
 		'aquí',

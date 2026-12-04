@@ -40,8 +40,11 @@ trait AuditFixtures {
 	}
 
 	/** A Blurb with a title and its image (imageIcon.innerContent.desktop.value: useIcon, src, alt). */
-	private static function blurb_image( ?string $alt, string $use_icon = 'off' ): array {
-		$value = array( 'useIcon' => $use_icon, 'src' => 'https://example.com/b.jpg' );
+	private static function blurb_image( ?string $alt, ?string $use_icon = 'off' ): array {
+		$value = array( 'src' => 'https://example.com/b.jpg' );
+		if ( null !== $use_icon ) {
+			$value['useIcon'] = $use_icon;
+		}
 		if ( null !== $alt ) {
 			$value['alt'] = $alt;
 		}

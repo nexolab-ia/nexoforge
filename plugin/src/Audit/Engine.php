@@ -15,10 +15,12 @@ use NexoForge\Divi\Gateway;
  * appearance inside a module. At most MAX_FINDINGS are returned; counts always cover all of them.
  *
  * Headings: the title of a divi/heading, divi/blurb or divi/cta counts with its effective level: the
- * explicit headingLevel (title.decoration.font.font.desktop.value.headingLevel, any case) or, when none is
- * set or it is not h1-h6 (h7, p, empty), the module's default level, which is what Divi renders. Defaults are read from Divi at runtime
- * (Gateway::module_schema() defaults, from the module registry); without Divi, or when it does not
- * answer, DEFAULT_LEVELS applies (verified against Divi 5.19.1 module-default-render-attributes.json).
+ * explicit headingLevel (title.decoration.font.font.desktop.value.headingLevel, any case) or, when none
+ * is set or it is not h1-h6 (h7, p, empty), the module's default level, which is what Divi renders.
+ * Defaults are read from Divi at runtime (Gateway::module_schema() defaults, from the module
+ * registry); without Divi, or when it does not answer, DEFAULT_LEVELS applies (verified against
+ * Divi 5.19.1 module-default-render-attributes.json). The same goes for the Blurb's image or icon
+ * mode (useIcon): the Divi default, else DEFAULT_BLURB_USE_ICON.
  * Rich text (content.innerContent) of divi/text, divi/blurb and divi/cta is read for headings,
  * images, links and length.
  */
@@ -32,6 +34,11 @@ final class Engine {
 
 	/** Fallback default heading level of the modules with a title: heading h1, blurb h4, cta h2. */
 	public const DEFAULT_LEVELS = array( 'divi/heading' => 1, 'divi/blurb' => 4, 'divi/cta' => 2 );
+	/**
+	 * Fallback Blurb mode when useIcon is unset and Divi gives no default: "off", the image mode
+	 * (blurb/module-default-render-attributes.json in Divi 5.19.1: imageIcon.innerContent.desktop.value.useIcon).
+	 */
+	public const DEFAULT_BLURB_USE_ICON = 'off';
 	/** Modules whose content.innerContent is HTML. */
 	private const RICH_MODULES = array( 'divi/text', 'divi/blurb', 'divi/cta' );
 
@@ -67,8 +74,11 @@ final class Engine {
 	/** @var list<array<string,mixed>> Headings in document order: level, text, where. */
 	private array $headings = array();
 	private int $seq = 0;
-	/** @var array<string,int> Default heading level per module, read once per audit. */
+	/** @var array<string,array<string,mixed>> Divi's default attributes per module, read once per audit. */
 	private array $defaults = array();
+
+	/** @param Gateway|null $gateway Source of Divi's module defaults (a test double in tests). */
+	public function __construct( private ?Gateway $gateway = null ) {}
 
 	/**
 	 * @param array<int,mixed> $tree
@@ -141,8 +151,12 @@ final class Engine {
 			$level            = preg_match( '/^h([1-6])$/', strtolower( trim( $flat[ self::LEVEL_KEY ] ?? '' ) ), $m ) ? (int) $m[1] : $this->default_level( $name );
 			$this->headings[] = array( 'level' => $level, 'text' => $title, 'at' => $at );
 		}
-		if ( 'divi/blurb' === $name && 'on' !== ( $flat[ self::BLURB_USE_ICON ] ?? '' ) && '' !== trim( $flat[ self::BLURB_SRC ] ?? '' ) && '' === Text::squash( $flat[ self::BLURB_ALT ] ?? '' ) ) {
-			$this->image_alt( $at, $flat[ self::BLURB_SRC ] );
+		if ( 'divi/blurb' === $name ) {
+			$src    = Text::squash( $flat[ self::BLURB_SRC ] ?? '' );
+			$no_alt = '' === Text::squash( $flat[ self::BLURB_ALT ] ?? '' );
+			if ( '' !== $src && $no_alt && $this->blurb_shows_image( $flat ) ) {
+				$this->image_alt( $at, $src );
+			}
 		}
 		if ( 'divi/image' === $name && '' === Text::squash( $flat[ self::ALT_KEY ] ?? '' ) ) {
 			$this->image_alt( $at, $flat['image.innerContent.desktop.value.src'] ?? '' );
@@ -157,16 +171,25 @@ final class Engine {
 
 	/** Divi's default level for a module's title: from Divi when it answers, else DEFAULT_LEVELS. */
 	private function default_level( string $name ): int {
+		$value = $this->default_attr( $name )['title']['decoration']['font']['font']['desktop']['value']['headingLevel'] ?? '';
+		return is_string( $value ) && preg_match( '/^h([1-6])$/', $value, $m ) ? (int) $m[1] : self::DEFAULT_LEVELS[ $name ];
+	}
+
+	/** Whether a Blurb shows its image (useIcon not "on"): its own mode, else Divi's default, else DEFAULT_BLURB_USE_ICON. */
+	private function blurb_shows_image( array $flat ): bool {
+		$mode = $flat[ self::BLURB_USE_ICON ] ?? null;
+		if ( null === $mode ) {
+			$default = $this->default_attr( 'divi/blurb' )['imageIcon']['innerContent']['desktop']['value']['useIcon'] ?? '';
+			$mode    = is_string( $default ) && '' !== $default ? $default : self::DEFAULT_BLURB_USE_ICON;
+		}
+		return 'on' !== $mode;
+	}
+
+	/** @return array<string,mixed> Divi's default attrs of a module (empty without Divi), read once. */
+	private function default_attr( string $name ): array {
 		if ( ! isset( $this->defaults[ $name ] ) ) {
-			$level  = self::DEFAULT_LEVELS[ $name ];
-			$schema = ( new Gateway() )->module_schema( $name );
-			if ( ! is_wp_error( $schema ) ) {
-				$value = $schema['defaults']['title']['decoration']['font']['font']['desktop']['value']['headingLevel'] ?? '';
-				if ( is_string( $value ) && preg_match( '/^h([1-6])$/', $value, $m ) ) {
-					$level = (int) $m[1];
-				}
-			}
-			$this->defaults[ $name ] = $level;
+			$schema                  = ( $this->gateway ??= new Gateway() )->module_schema( $name );
+			$this->defaults[ $name ] = is_wp_error( $schema ) ? array() : (array) $schema['defaults'];
 		}
 		return $this->defaults[ $name ];
 	}

@@ -390,4 +390,41 @@ final class ChecksTest extends WP_UnitTestCase {
 		$this->assertSame( array(), self::brief( $this->audit( self::tree( self::heading( 'T', 'h1' ), self::blurb_image( 'A shop' ) ) ) ) );
 		$this->assertSame( array(), self::brief( $this->audit( self::tree( self::heading( 'T', 'h1' ), self::blurb_image( null, 'on' ) ) ) ), 'an icon blurb shows no image' );
 	}
+
+	public function test_a_blurb_without_use_icon_follows_the_divi_default(): void {
+		// Real Divi (or the documented fallback "off" without it): an unset mode is image mode.
+		$this->assertSame( array( 'image-alt' ), array_column( $this->audit( self::tree( self::heading( 'T', 'h1' ), self::blurb_image( null, null ) ) )['findings'], 'check' ) );
+
+		$engine = static function ( string $default ): \NexoForge\Audit\Engine {
+			FakeModuleRegistry::$use_icon = $default;
+			return new \NexoForge\Audit\Engine( new \NexoForge\Divi\Gateway( array( 'ModuleRegistration' => FakeModuleRegistry::class ) ) );
+		};
+		$cases = array(
+			array( 'on', null, array() ),
+			array( 'off', null, array( 'image-alt' ) ),
+			array( 'on', 'off', array( 'image-alt' ) ),
+			array( 'off', 'on', array() ),
+		);
+		foreach ( $cases as list( $default, $mode, $expected ) ) {
+			$tree   = self::tree( self::heading( 'T', 'h1' ), self::blurb_image( null, $mode ) );
+			$result = $engine( $default )->audit( $tree );
+			$this->assertSame( $expected, array_column( $result['findings'], 'check' ), "Divi default $default, mode " . (string) $mode );
+		}
+	}
+}
+
+/** A stand-in for Divi's module registry whose Blurb default useIcon is set by the test. */
+final class FakeModuleRegistry {
+
+	public static string $use_icon = 'off';
+
+	/** @return list<array<string,mixed>> */
+	public static function get_all_core_modules_metadata(): array {
+		return array( array( 'name' => 'divi/blurb' ), array( 'name' => 'divi/heading' ) );
+	}
+
+	/** @return array<string,mixed> */
+	public static function get_default_attrs( string $name ): array {
+		return 'divi/blurb' === $name ? array( 'imageIcon' => array( 'innerContent' => array( 'desktop' => array( 'value' => array( 'useIcon' => self::$use_icon ) ) ) ) ) : array();
+	}
 }
