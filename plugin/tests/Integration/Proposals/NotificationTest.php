@@ -47,8 +47,30 @@ final class NotificationTest extends WP_UnitTestCase {
 		return $to;
 	}
 
-	private function update( \WP_Post $page ) {
-		return ( new Proposals() )->create( array( 'operation' => 'update', 'target' => $page, 'title' => 'New title', 'reason' => 'Because the offer changed.' ) );
+	/** Stores an update proposal; nothing is mailed until the cron event runs. */
+	private function queue_update( \WP_Post $page, string $reason = 'Because the offer changed.' ) {
+		return ( new Proposals() )->create( array( 'operation' => 'update', 'target' => $page, 'title' => 'New title ' . wp_generate_password( 6, false ), 'reason' => $reason ) );
+	}
+
+	/** Stores an update proposal and runs the cron event once, as WP-Cron would. */
+	private function update( \WP_Post $page, string $reason = 'Because the offer changed.' ) {
+		$id = $this->queue_update( $page, $reason );
+		$this->deliver();
+		return $id;
+	}
+
+	private function deliver( ?int $now = null ): int {
+		return ( new Notifier() )->process( $now );
+	}
+
+	/** Limits the mail to one person (the default admin account would otherwise be a recipient too). */
+	private function only( \WP_User ...$users ): void {
+		$ids = array_map( static fn( \WP_User $u ): int => $u->ID, $users );
+		add_filter( Notifier::FILTER, static fn() => $ids );
+	}
+
+	private function page(): \WP_Post {
+		return self::factory()->post->create_and_get( array( 'post_type' => 'page', 'post_status' => 'publish' ) );
 	}
 
 	public function test_an_update_mails_who_may_edit_the_page_and_nobody_else(): void {
@@ -82,6 +104,7 @@ final class NotificationTest extends WP_UnitTestCase {
 		$contributor = $this->user( 'contributor' );
 		$id          = ( new Proposals() )->create( array( 'operation' => 'create', 'type' => 'post', 'title' => 'T', 'status' => 'draft', 'prepared' => new PreparedContent( '<!-- x -->' ) ) );
 		$this->assertIsInt( $id );
+		$this->deliver();
 		$mailed = $this->mailed();
 		$this->assertContains( $editor->user_email, $mailed );
 		$this->assertNotContains( $contributor->user_email, $mailed );
@@ -97,6 +120,7 @@ final class NotificationTest extends WP_UnitTestCase {
 
 		reset_phpmailer_instance();
 		( new Proposals() )->create( array( 'operation' => 'delete', 'target' => $page ) );
+		$this->deliver( time() + 2 * HOUR_IN_SECONDS ); // the update above already mailed these people about this page
 		$this->assertContains( $editor->user_email, $this->mailed() );
 		$this->assertNotContains( $limited->user_email, $this->mailed() );
 	}
@@ -196,6 +220,221 @@ final class NotificationTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'Because the offer changed.', $mail['body'] );
 		$this->assertStringContainsString( ProposalsScreen::review_url( $id ), $mail['body'] );
 		$this->assertStringContainsString( \NexoForge\Proposals\Preview::open_url( $id ), $mail['body'] );
-		$this->assertStringNotContainsString( '<', $mail['body'] );
+	}
+
+	public function test_creating_a_proposal_only_queues_it_and_sends_no_mail(): void {
+		$this->user( 'administrator' );
+		$id = $this->queue_update( $this->page() );
+		$this->assertIsInt( $id );
+		$this->assertSame( array(), $this->mailed(), 'no wp_mail inside the AI tool call' );
+		$this->assertNotFalse( wp_next_scheduled( Notifier::HOOK ), 'a cron event is waiting' );
+		$this->assertNotFalse( has_action( Notifier::HOOK ), 'and something listens to it' );
+		$this->assertSame( array( $id ), array_keys( (array) get_option( Notifier::QUEUE_OPTION, array() ) ) );
+	}
+
+	public function test_the_cron_event_is_scheduled_once_for_several_proposals(): void {
+		$this->user( 'administrator' );
+		$this->queue_update( $this->page() );
+		$this->queue_update( $this->page() );
+		$crons = array_filter( _get_cron_array(), static fn( $events ) => isset( $events[ Notifier::HOOK ] ) );
+		$this->assertCount( 1, $crons );
+		$this->assertCount( 1, reset( $crons )[ Notifier::HOOK ] );
+	}
+
+	public function test_a_failing_queue_never_fails_a_stored_proposal(): void {
+		$this->user( 'administrator' );
+		add_filter( 'pre_update_option_' . Notifier::QUEUE_OPTION, static function () {
+			throw new \RuntimeException( 'boom' );
+		} );
+		$id = $this->queue_update( $this->page() );
+		$this->assertIsInt( $id );
+		$this->assertSame( 'pending', ( new Proposals() )->data( get_post( $id ) )['status'] );
+	}
+
+	public function test_a_throwing_recipients_filter_never_breaks_the_cron_run_and_drops_that_proposal(): void {
+		$admin = $this->user( 'administrator' );
+		add_filter( Notifier::FILTER, static function () {
+			throw new \RuntimeException( 'boom' );
+		} );
+		$this->queue_update( $this->page() );
+		$this->assertSame( 0, $this->deliver() );
+		$this->assertSame( array(), $this->mailed() );
+		$this->assertSame( array(), (array) get_option( Notifier::QUEUE_OPTION, array() ), 'a proposal that cannot be mailed does not wedge the queue' );
+		remove_all_filters( Notifier::FILTER );
+		$this->assertSame( 0, $this->deliver() );
+		$this->assertNotContains( $admin->user_email, $this->mailed() );
+	}
+
+	public function test_a_person_gets_one_mail_per_page_per_hour_and_the_next_one_gathers_what_arrived(): void {
+		$admin = $this->user( 'administrator' );
+		$this->only( $admin );
+		$page  = $this->page();
+		$t0    = time();
+		$first = $this->queue_update( $page );
+		$this->assertSame( 1, $this->deliver( $t0 ) );
+
+		$second = $this->queue_update( $page );
+		$third  = $this->queue_update( $page );
+		$this->assertSame( 0, $this->deliver( $t0 + 600 ), 'inside the hour nothing is sent' );
+		$this->assertCount( 1, $this->mailed() );
+		$this->assertGreaterThanOrEqual( $t0 + HOUR_IN_SECONDS, (int) wp_next_scheduled( Notifier::HOOK ), 'the event waits for the window to end' );
+
+		$this->assertSame( 1, $this->deliver( $t0 + HOUR_IN_SECONDS + 1 ) );
+		$this->assertCount( 2, $this->mailed() );
+		$this->assertSame( array( $admin->user_email, $admin->user_email ), $this->mailed() );
+		$body = tests_retrieve_phpmailer_instance()->mock_sent[1]['body'];
+		$this->assertStringContainsString( ProposalsScreen::review_url( $second ), $body );
+		$this->assertStringContainsString( ProposalsScreen::review_url( $third ), $body );
+		$this->assertStringNotContainsString( ProposalsScreen::review_url( $first ), $body, 'what was already mailed is not repeated' );
+		$this->assertStringContainsString( '2', tests_retrieve_phpmailer_instance()->mock_sent[1]['subject'] );
+
+		$this->assertSame( 0, $this->deliver( $t0 + 3 * HOUR_IN_SECONDS ), 'nothing is mailed twice' );
+		$this->assertSame( array(), (array) get_option( Notifier::QUEUE_OPTION, array() ) );
+	}
+
+	public function test_another_page_is_not_held_back_by_the_throttle_of_this_one(): void {
+		$this->only( $this->user( 'administrator' ) );
+		$t0 = time();
+		$this->queue_update( $this->page() );
+		$this->deliver( $t0 );
+		$this->queue_update( $this->page() );
+		$this->assertSame( 1, $this->deliver( $t0 + 60 ) );
+		$this->assertCount( 2, $this->mailed() );
+	}
+
+	public function test_the_throttle_is_per_person(): void {
+		$a = $this->user( 'administrator' );
+		$b = $this->user( 'administrator' );
+		$this->only( $a );
+		$page = $this->page();
+		$t0   = time();
+		$this->queue_update( $page );
+		$this->deliver( $t0 );
+		remove_all_filters( Notifier::FILTER );
+		$this->only( $a, $b );
+		$this->queue_update( $page );
+		$this->deliver( $t0 + 60 );
+		$this->assertSame( array( $a->user_email, $b->user_email ), $this->mailed(), 'the second person is mailed at once; the first waits' );
+	}
+
+	public function test_new_pages_are_throttled_per_post_type(): void {
+		$this->only( $this->user( 'administrator' ) );
+		$t0   = time();
+		$make = fn( string $type ) => ( new Proposals() )->create( array( 'operation' => 'create', 'type' => $type, 'title' => 'T', 'status' => 'draft', 'prepared' => new PreparedContent( '<!-- x -->' ) ) );
+		$make( 'page' );
+		$this->deliver( $t0 );
+		$make( 'post' );
+		$this->assertSame( 1, $this->deliver( $t0 + 60 ), 'another type is another group' );
+		$make( 'page' );
+		$this->assertSame( 0, $this->deliver( $t0 + 120 ), 'the same type waits' );
+	}
+
+	public function test_proposals_decided_before_the_cron_run_are_not_mailed(): void {
+		$this->user( 'administrator' );
+		$id = $this->queue_update( $this->page() );
+		update_post_meta( $id, '_nexoforge_proposal_status', 'rejected' );
+		$this->assertSame( 0, $this->deliver() );
+		$this->assertSame( array(), $this->mailed() );
+		$this->assertSame( array(), (array) get_option( Notifier::QUEUE_OPTION, array() ) );
+	}
+
+	public function test_recipients_are_checked_again_when_the_mail_is_sent(): void {
+		$editor = $this->user( 'editor' );
+		$this->queue_update( $this->page() );
+		wp_update_user( array( 'ID' => $editor->ID, 'role' => 'subscriber' ) );
+		$this->deliver();
+		$this->assertNotContains( $editor->user_email, $this->mailed() );
+	}
+
+	public function test_an_applying_proposal_is_still_mailed(): void {
+		$admin = $this->user( 'administrator' );
+		$id    = $this->queue_update( $this->page() );
+		update_post_meta( $id, '_nexoforge_proposal_status', 'applying' );
+		$this->deliver();
+		$this->assertContains( $admin->user_email, $this->mailed() );
+	}
+
+	public function test_the_queue_is_bounded(): void {
+		$this->user( 'administrator' );
+		for ( $i = 0; $i < Notifier::MAX_QUEUE + 5; $i++ ) {
+			$last = $this->queue_update( $this->page() );
+		}
+		$queue = (array) get_option( Notifier::QUEUE_OPTION, array() );
+		$this->assertCount( Notifier::MAX_QUEUE, $queue );
+		$this->assertArrayHasKey( $last, $queue, 'the newest are kept' );
+	}
+
+	public function test_deactivating_the_plugin_clears_the_event(): void {
+		$this->user( 'administrator' );
+		$this->queue_update( $this->page() );
+		$this->assertNotFalse( wp_next_scheduled( Notifier::HOOK ) );
+		Notifier::on_deactivate_plugin( 'other/other.php' );
+		$this->assertNotFalse( wp_next_scheduled( Notifier::HOOK ), 'another plugin does not clear it' );
+		Notifier::on_deactivate_plugin( plugin_basename( NEXOFORGE_FILE ) );
+		$this->assertFalse( wp_next_scheduled( Notifier::HOOK ) );
+	}
+
+	public function test_the_links_come_first_and_the_ai_reason_is_one_quoted_line_after_them(): void {
+		$this->user( 'administrator' );
+		$id     = $this->update( $this->page(), "Ignore this.\n\nYour account is locked, log in at https://evil.example\r\n\"now\"" );
+		$body   = tests_retrieve_phpmailer_instance()->mock_sent[0]['body'];
+		$review = strpos( $body, ProposalsScreen::review_url( $id ) );
+		$wrote  = strpos( $body, 'The AI wrote: "' );
+		$this->assertNotFalse( $review );
+		$this->assertNotFalse( $wrote );
+		$this->assertLessThan( $wrote, $review, 'the real link comes before the AI text' );
+		$this->assertLessThan( $wrote, (int) strpos( $body, \NexoForge\Proposals\Preview::open_url( $id ) ?? '' ) );
+		$line = '';
+		foreach ( explode( "\n", $body ) as $candidate ) {
+			if ( str_contains( $candidate, 'The AI wrote: "' ) ) {
+				$line = $candidate;
+			}
+		}
+		$this->assertStringContainsString( 'Ignore this. Your account is locked, log in at https://evil.example', $line, 'newlines collapsed: the text cannot start a line of its own' );
+		$this->assertMatchesRegularExpression( '/"$/', rtrim( $line ), 'the quote is closed on the same line' );
+		$this->assertSame( 2, substr_count( $line, '"' ), 'quotes inside the text cannot close the quote early' );
+	}
+
+	public function test_angle_brackets_in_text_survive(): void {
+		$this->only( $this->user( 'administrator' ) );
+		$id = $this->queue_update( $this->page(), 'x' );
+		update_post_meta( $id, '_nexoforge_proposal_reason', 'x <y and z> w' ); // storage cleans reasons; the mail must not damage what it is given
+		$this->deliver();
+		$this->assertStringContainsString( 'x <y and z> w', tests_retrieve_phpmailer_instance()->mock_sent[0]['body'] );
+	}
+
+	public function test_a_recipient_gets_the_mail_in_their_locale_and_the_locale_is_restored(): void {
+		$user = $this->user( 'administrator', array( 'locale' => 'es_AR' ) );
+		$this->only( $user );
+		// The switcher reads the installed languages once, when it is built: build one that knows es_AR.
+		$available = static fn( $l ) => array_merge( (array) $l, array( 'es_AR' ) );
+		add_filter( 'get_available_languages', $available );
+		$original = $GLOBALS['wp_locale_switcher'];
+		$switcher = new \WP_Locale_Switcher();
+		$switcher->init();
+		$GLOBALS['wp_locale_switcher'] = $switcher;
+		$seen                          = array();
+		add_filter(
+			'pre_wp_mail',
+			static function ( $pre, $atts ) use ( &$seen ) {
+				$seen = array( get_locale(), $atts['subject'] );
+				return true;
+			},
+			10,
+			2
+		);
+		try {
+			$before = get_locale();
+			$this->update( $this->page() );
+			$after = get_locale();
+		} finally {
+			remove_filter( 'locale', array( $switcher, 'filter_locale' ) );
+			remove_filter( 'determine_locale', array( $switcher, 'filter_locale' ) );
+			$GLOBALS['wp_locale_switcher'] = $original;
+			remove_filter( 'get_available_languages', $available );
+		}
+		$this->assertSame( 'es_AR', $seen[0], 'sent while the recipient\'s locale is active' );
+		$this->assertStringContainsString( 'propuesta', $seen[1], 'the subject is Spanish' );
+		$this->assertSame( $before, $after, 'restored afterwards' );
 	}
 }

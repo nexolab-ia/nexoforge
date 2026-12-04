@@ -68,6 +68,7 @@ final class Proposals {
 		add_action( 'init', array( $this, 'register_post_type' ) );
 		( new Abilities() )->register();
 		( new Preview() )->register();
+		( new Notifier() )->register();
 	}
 
 	public function register_post_type(): void {
@@ -186,7 +187,7 @@ final class Proposals {
 			update_post_meta( $id, self::META . $key, wp_slash( $value ) );
 		}
 		Review::flush_cache(); // the menu counter changed
-		( new Notifier() )->notify( (int) $id ); // only a stored proposal reaches this line
+		( new Notifier() )->queue( (int) $id ); // only a stored proposal reaches this line; sends nothing, never throws
 		return (int) $id;
 	}
 
