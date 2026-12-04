@@ -83,10 +83,10 @@ Allowed HTML: `p, h1–h6, a, strong, em, ul, ol, li, br, span, img, blockquote`
 
 | Content | Path |
 | --- | --- |
-| Title | `title.innerContent.desktop.value` (default level `h4`; `title.decoration.font.font.desktop.value.headingLevel`) |
+| Title | `title.innerContent.desktop.value.text`, an object `{"text": "…", "url": "…", "target": "on"}` (`url` and `target` optional). A plain string here renders no title. Default level `h4`; `title.decoration.font.font.desktop.value.headingLevel` |
 | Body (HTML) | `content.innerContent.desktop.value` |
 | Use an icon | `imageIcon.innerContent.desktop.value` = `{"useIcon":"on","icon":{"unicode":"&#x21;","type":"divi","weight":"400"}}` |
-| Use an image | `imageIcon.innerContent.desktop.value` = `{"useIcon":"off","src":"<url>"}` |
+| Use an image | `imageIcon.innerContent.desktop.value` = `{"useIcon":"off","src":"<url>","alt":"<description>"}` (always set `alt`) |
 | Icon color | `imageIcon.advanced.color.desktop.value` (defaults to the primary global color) |
 
 `&#x21;` is the Divi icon font's default glyph (the only code verified here); other glyphs need the code from Divi's icon picker, so prefer `src` images or leave the default.
@@ -97,7 +97,7 @@ Allowed HTML: `p, h1–h6, a, strong, em, ul, ol, li, br, span, img, blockquote`
     { "name": "divi/row", "attrs": {}, "children": [
       { "name": "divi/column", "attrs": {}, "children": [
         { "name": "divi/blurb", "attrs": {
-            "title": { "innerContent": { "desktop": { "value": "Fast delivery" } } },
+            "title": { "innerContent": { "desktop": { "value": { "text": "Fast delivery" } } } },
             "content": { "innerContent": { "desktop": { "value": "<p>Your order ships within 24 hours.</p>" } } },
             "imageIcon": { "innerContent": { "desktop": { "value": { "useIcon": "on", "icon": { "unicode": "&#x21;", "type": "divi", "weight": "400" } } } } }
           }, "children": [] }
