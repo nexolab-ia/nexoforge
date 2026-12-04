@@ -15,8 +15,8 @@ use NexoForge\Divi\Gateway;
  * appearance inside a module. At most MAX_FINDINGS are returned; counts always cover all of them.
  *
  * Headings: the title of a divi/heading, divi/blurb or divi/cta counts with its effective level: the
- * explicit headingLevel (title.decoration.font.font.desktop.value.headingLevel) or, when none is set,
- * the module's default level, which is what Divi renders. Defaults are read from Divi at runtime
+ * explicit headingLevel (title.decoration.font.font.desktop.value.headingLevel, any case) or, when none is
+ * set or it is not h1-h6 (h7, p, empty), the module's default level, which is what Divi renders. Defaults are read from Divi at runtime
  * (Gateway::module_schema() defaults, from the module registry); without Divi, or when it does not
  * answer, DEFAULT_LEVELS applies (verified against Divi 5.19.1 module-default-render-attributes.json).
  * Rich text (content.innerContent) of divi/text, divi/blurb and divi/cta is read for headings,
@@ -41,7 +41,22 @@ final class Engine {
 
 	private const LABEL_KEY = 'module.meta.adminLabel.desktop.value';
 	private const LEVEL_KEY = 'title.decoration.font.font.desktop.value.headingLevel';
-	private const TITLE_KEY = 'title.innerContent.desktop.value';
+	/**
+	 * Where each module keeps its title text (desktop value), from the module's conversion-outline.json
+	 * in Divi 5.19.1 (includes/builder-5/visual-builder/packages/module-library/src/components/<module>/):
+	 * heading and cta: "title": "title.innerContent.*" (a plain string); blurb: "title":
+	 * "title.innerContent.*.text" (an object {text, url, target}: Divi renders the title only when its
+	 * text is set, BlurbModule.php, and ignores a string-shaped blurb title).
+	 */
+	private const TITLE_KEYS = array(
+		'divi/heading' => 'title.innerContent.desktop.value',
+		'divi/cta'     => 'title.innerContent.desktop.value',
+		'divi/blurb'   => 'title.innerContent.desktop.value.text',
+	);
+	/** Blurb image (conversion outline: "image": imageIcon.innerContent.*.src, "alt": ...alt, "use_icon": ...useIcon). */
+	private const BLURB_SRC      = 'imageIcon.innerContent.desktop.value.src';
+	private const BLURB_ALT      = 'imageIcon.innerContent.desktop.value.alt';
+	private const BLURB_USE_ICON = 'imageIcon.innerContent.desktop.value.useIcon';
 	private const HTML_KEY  = 'content.innerContent.desktop.value';
 	private const ALT_KEY   = 'image.innerContent.desktop.value.alt';
 	private const BTN_TEXT  = 'button.innerContent.desktop.value.text';
@@ -120,9 +135,14 @@ final class Engine {
 	 * @param array<string,mixed>  $at
 	 */
 	private function module( string $name, array $flat, array $at ): void {
-		if ( isset( self::DEFAULT_LEVELS[ $name ] ) && '' !== Text::plain( $flat[ self::TITLE_KEY ] ?? '' ) ) {
-			$level            = preg_match( '/^h([1-6])$/', $flat[ self::LEVEL_KEY ] ?? '', $m ) ? (int) $m[1] : $this->default_level( $name );
-			$this->headings[] = array( 'level' => $level, 'text' => Text::plain( $flat[ self::TITLE_KEY ] ), 'at' => $at );
+		$title = isset( self::TITLE_KEYS[ $name ] ) ? Text::plain( $flat[ self::TITLE_KEYS[ $name ] ] ?? '' ) : '';
+		if ( '' !== $title ) {
+			// An explicit level is h1-h6 in any case; anything else (h7, p, empty) falls back to the module default.
+			$level            = preg_match( '/^h([1-6])$/', strtolower( trim( $flat[ self::LEVEL_KEY ] ?? '' ) ), $m ) ? (int) $m[1] : $this->default_level( $name );
+			$this->headings[] = array( 'level' => $level, 'text' => $title, 'at' => $at );
+		}
+		if ( 'divi/blurb' === $name && 'on' !== ( $flat[ self::BLURB_USE_ICON ] ?? '' ) && '' !== trim( $flat[ self::BLURB_SRC ] ?? '' ) && '' === Text::squash( $flat[ self::BLURB_ALT ] ?? '' ) ) {
+			$this->image_alt( $at, $flat[ self::BLURB_SRC ] );
 		}
 		if ( 'divi/image' === $name && '' === Text::squash( $flat[ self::ALT_KEY ] ?? '' ) ) {
 			$this->image_alt( $at, $flat['image.innerContent.desktop.value.src'] ?? '' );

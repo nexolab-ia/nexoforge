@@ -180,7 +180,7 @@ final class ChecksTest extends WP_UnitTestCase {
 	}
 
 	public function test_generic_link_text_is_normalised_before_comparing(): void {
-		$generic = array( 'click aquí', 'Haz clic aquí', 'AQUÍ', 'aqui', 'Leer más', 'leer mas.', 'Más', 'ver más…', 'Click here', 'HERE!', ' Read   more ', 'more', 'Learn more', '¡Aquí!' );
+		$generic = array( 'click aquí', 'Haz clic aquí', 'AQUÍ', 'aqui', 'Leer más', 'leer mas.', 'Más', 'ver más…', 'Click here', 'HERE!', ' Read   more ', 'more', 'Learn more', '¡Aquí!', 'Clic aquí', 'clic', 'CLICK', 'Saber más', 'Conoce más', 'Ver detalles', 'saber mas' );
 		foreach ( $generic as $text ) {
 			$result = $this->audit( self::tree( self::heading( 'T', 'h1' ), self::button( $text ) ) );
 
@@ -341,5 +341,53 @@ final class ChecksTest extends WP_UnitTestCase {
 		sort( $audited );
 		sort( $summary );
 		$this->assertSame( $summary, $audited, 'Engine copies the path notation of Proposals\\Diff: both must give the same path for a module' );
+	}
+
+	public function test_a_blurb_title_object_counts_with_its_level(): void {
+		$skip = $this->audit( self::tree( self::heading( 'T', 'h1' ), self::heading( 'Sub', 'h2' ), self::titled( 'blurb', 'Obj' ) ) );
+		$this->assertSame( array( array( 'heading-skip', 'warning', self::in_column( 'Blurb 1 “Obj”' ) ) ), self::brief( $skip ) );
+
+		$h1 = $this->audit( self::tree( self::heading( 'T', 'h1' ), self::titled( 'blurb', 'Second', '', 'h1', array( 'url' => '/x' ) ) ) );
+		$this->assertSame( array( array( 'heading-h1', 'warning', self::in_column( 'Blurb 1 “Second”' ) ) ), self::brief( $h1 ) );
+	}
+
+	public function test_a_blurb_string_title_is_not_a_heading(): void {
+		$string = self::node( 'blurb', self::value( 'title', 'Not rendered by Divi' ) );
+		$result = $this->audit( self::tree( self::heading( 'T', 'h1' ), self::heading( 'Sub', 'h2' ), $string ) );
+
+		$this->assertSame( array(), self::brief( $result ) );
+		$empty = $this->audit( self::tree( self::heading( 'T', 'h1' ), self::heading( 'Sub', 'h2' ), self::titled( 'blurb', '' ) ) );
+		$this->assertSame( array(), self::brief( $empty ), 'an object title without text renders nothing' );
+	}
+
+	public function test_a_cta_title_stays_a_string(): void {
+		$object = self::node( 'cta', self::value( 'title', array( 'text' => 'Object' ) ) );
+
+		$this->assertSame( array(), self::brief( $this->audit( self::tree( self::heading( 'T', 'h1' ), $object ) ) ) );
+		$this->assertSame( array(), self::brief( $this->audit( self::tree( self::heading( 'T', 'h1' ), self::titled( 'cta', 'String' ) ) ) ) );
+	}
+
+	public function test_the_level_is_case_insensitive_and_an_invalid_one_falls_back_to_the_default(): void {
+		$upper = $this->audit( self::tree( self::heading( 'A', 'H1' ), self::heading( 'B', 'H1' ) ) );
+		$this->assertSame( array( array( 'heading-h1', 'warning', self::in_column( 'Heading 2 “B”' ) ) ), self::brief( $upper ), 'H1 is h1' );
+
+		foreach ( array( 'h7', 'p', '', 'h' ) as $bad ) {
+			$result = $this->audit( self::tree( self::heading( 'A', 'h1' ), self::heading( 'B', $bad ) ) );
+			$this->assertSame( array( array( 'heading-h1', 'warning', self::in_column( 'Heading 2 “B”' ) ) ), self::brief( $result ), "'$bad' falls back to the Heading default h1" );
+		}
+		$blurb = $this->audit( self::tree( self::heading( 'T', 'h1' ), self::heading( 'S', 'h2' ), self::titled( 'blurb', 'Fast', '', 'h9' ) ) );
+		$this->assertSame( array( 'heading-skip' ), array_column( $blurb['findings'], 'check' ), 'an invalid blurb level falls back to h4' );
+		$ok = $this->audit( self::tree( self::heading( 'T', 'h1' ), self::heading( 'S', 'h2' ), self::titled( 'blurb', 'Fast', '', 'H3' ) ) );
+		$this->assertSame( array(), self::brief( $ok ), 'H3 is h3' );
+	}
+
+	public function test_a_blurb_image_without_alt_is_an_error_at_the_blurb_path(): void {
+		foreach ( array( null, '', '  ' ) as $alt ) {
+			$result = $this->audit( self::tree( self::heading( 'T', 'h1' ), self::blurb_image( $alt ) ) );
+			$this->assertSame( array( array( 'image-alt', 'error', self::in_column( 'Blurb 1 “With image”' ) ) ), self::brief( $result ), (string) wp_json_encode( $alt ) );
+			$this->assertSame( 'divi/blurb', $result['findings'][0]['module']['name'] );
+		}
+		$this->assertSame( array(), self::brief( $this->audit( self::tree( self::heading( 'T', 'h1' ), self::blurb_image( 'A shop' ) ) ) ) );
+		$this->assertSame( array(), self::brief( $this->audit( self::tree( self::heading( 'T', 'h1' ), self::blurb_image( null, 'on' ) ) ) ), 'an icon blurb shows no image' );
 	}
 }

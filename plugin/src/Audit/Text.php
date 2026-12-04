@@ -25,6 +25,12 @@ final class Text {
 		'read more',
 		'more',
 		'learn more',
+		'clic aquí',
+		'clic',
+		'click',
+		'saber más',
+		'conoce más',
+		'ver detalles',
 	);
 
 	/** Lower case, no accents, punctuation turned into single spaces. */

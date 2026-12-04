@@ -24,9 +24,12 @@ trait AuditFixtures {
 		return self::node( 'heading', $attrs );
 	}
 
-	/** A module with a title (optional explicit level) and a rich-text body: blurb or cta. */
-	private static function titled( string $module, string $title, string $body = '', ?string $level = null ): array {
-		$attrs = self::value( 'title', $title );
+	/**
+	 * A Blurb or CTA with a title (optional explicit level) and a rich-text body. As Divi 5 stores them
+	 * (blurb/conversion-outline.json): a Blurb title is an object {text, url?}, a CTA title a string.
+	 */
+	private static function titled( string $module, string $title, string $body = '', ?string $level = null, array $extra = array() ): array {
+		$attrs = self::value( 'title', 'blurb' === $module ? array( 'text' => $title ) + $extra : $title );
 		if ( null !== $level ) {
 			$attrs['title']['decoration'] = array( 'font' => array( 'font' => array( 'desktop' => array( 'value' => array( 'headingLevel' => $level ) ) ) ) );
 		}
@@ -34,6 +37,17 @@ trait AuditFixtures {
 			$attrs += self::value( 'content', $body );
 		}
 		return self::node( $module, $attrs );
+	}
+
+	/** A Blurb with a title and its image (imageIcon.innerContent.desktop.value: useIcon, src, alt). */
+	private static function blurb_image( ?string $alt, string $use_icon = 'off' ): array {
+		$value = array( 'useIcon' => $use_icon, 'src' => 'https://example.com/b.jpg' );
+		if ( null !== $alt ) {
+			$value['alt'] = $alt;
+		}
+		$blurb = self::titled( 'blurb', 'With image', '', 'h2' );
+		$blurb['attrs'] += self::value( 'imageIcon', $value );
+		return $blurb;
 	}
 
 	private static function html( string $html ): array {
