@@ -155,10 +155,10 @@ final class Notifier {
 		$snapshot = $this->queue_state();
 		$sent     = $this->fresh_sent( $now );
 		$repo     = new Proposals();
-		$cap      = max( 1, (int) apply_filters( self::PER_RUN_FILTER, self::MAX_PER_RUN ) );
 
-		// Before any mail: if this run is cut short, another event picks up what is left.
+		// Before any mail or third-party code: if this run is cut short, another event picks up what is left.
 		$this->schedule( max( $now, time() ) + 5 * MINUTE_IN_SECONDS );
+		$cap = max( 1, (int) apply_filters( self::PER_RUN_FILTER, self::MAX_PER_RUN ) );
 
 		// Group what waits by person and page.
 		$batches = array();

@@ -649,4 +649,77 @@ final class NotificationTest extends WP_UnitTestCase {
 		$this->assertSame( 1, $this->deliver() );
 		$this->assertNull( get_option( Lock::OPTION_PREFIX . Notifier::LOCK, null ), 'the run released its lock' );
 	}
+
+	public function test_a_run_started_while_another_is_sending_sends_nothing(): void {
+		$this->only( $this->user( 'administrator' ) );
+		$this->queue_update( $this->page(), 'Because.' );
+		wp_clear_scheduled_hook( Notifier::HOOK ); // WP-Cron removed it
+		$seen = array();
+		add_filter(
+			'pre_wp_mail',
+			function ( $r ) use ( &$seen ) {
+				if ( ! $seen ) {
+					$seen = array(
+						'event'  => wp_next_scheduled( Notifier::HOOK ),
+						'nested' => ( new Notifier() )->process(),
+					);
+				}
+				return $r;
+			}
+		);
+		$this->assertSame( 1, $this->deliver() );
+		$this->assertNotFalse( $seen['event'], 'a kill mid-send leaves an event' );
+		$this->assertSame( 0, $seen['nested'] );
+		$this->assertCount( 1, tests_retrieve_phpmailer_instance()->mock_sent );
+		$this->assertNull( get_option( Lock::OPTION_PREFIX . Notifier::LOCK, null ) );
+	}
+
+	public function test_a_lock_left_by_a_dead_run_is_taken_over_after_its_ttl(): void {
+		$this->only( $this->user( 'administrator' ) );
+		$this->queue_update( $this->page(), 'Because.' );
+		add_option( Lock::OPTION_PREFIX . Notifier::LOCK, 'dead|' . ( time() - 1 ), '', false );
+		$this->assertSame( 1, $this->deliver() );
+		$this->assertNull( get_option( Lock::OPTION_PREFIX . Notifier::LOCK, null ) );
+	}
+
+	public function test_a_lock_loser_keeps_an_overdue_event_for_the_fallback(): void {
+		$this->only( $this->user( 'administrator' ) );
+		$this->queue_update( $this->page(), 'Because.' );
+		$token = Lock::acquire( Notifier::LOCK );
+		wp_clear_scheduled_hook( Notifier::HOOK );
+		$overdue = time() - Notifier::CATCH_UP_AFTER - 100;
+		wp_schedule_single_event( $overdue, Notifier::HOOK );
+		$this->assertSame( 0, $this->deliver() );
+		$this->assertSame( $overdue, wp_next_scheduled( Notifier::HOOK ) );
+		Lock::release( Notifier::LOCK, $token );
+	}
+
+	public function test_the_fallback_never_runs_inside_a_cron_request(): void {
+		$this->overdue_mail_in_admin();
+		add_filter( 'wp_doing_cron', '__return_true' );
+		$this->assertSame( 0, ( new Notifier() )->catch_up( (int) wp_next_scheduled( Notifier::HOOK ) + Notifier::CATCH_UP_AFTER + 1 ) );
+		remove_all_filters( 'wp_doing_cron' );
+		$this->leave_admin();
+		$this->assertSame( array(), $this->mailed() );
+	}
+
+	public function test_a_throwing_per_run_filter_still_leaves_an_event_for_the_queue(): void {
+		$this->only( $this->user( 'administrator' ) );
+		$this->queue_update( $this->page(), 'Because.' );
+		wp_clear_scheduled_hook( Notifier::HOOK ); // WP-Cron removed it
+		add_filter(
+			Notifier::PER_RUN_FILTER,
+			static function () {
+				throw new \RuntimeException( 'broken filter' );
+			}
+		);
+		try {
+			$this->deliver();
+		} catch ( \RuntimeException $e ) {
+			unset( $e );
+		}
+		remove_all_filters( Notifier::PER_RUN_FILTER );
+		$this->assertNotFalse( wp_next_scheduled( Notifier::HOOK ), 'the queue is not stranded' );
+		$this->assertNull( get_option( Lock::OPTION_PREFIX . Notifier::LOCK, null ) );
+	}
 }
