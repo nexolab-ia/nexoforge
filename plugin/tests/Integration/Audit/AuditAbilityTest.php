@@ -222,4 +222,57 @@ final class AuditAbilityTest extends WP_UnitTestCase {
 		$this->assertSame( $first, $third, 'idempotent' );
 		$this->assertSame( $before, $snap() );
 	}
+
+	public function test_an_audit_runs_no_write_query_and_no_http_request(): void {
+		$page     = $this->page();
+		$proposal = $this->propose( array( 'operation' => 'update', 'target' => $page, 'prepared' => new PreparedContent( self::markup( self::tree( self::image( null ) ) ) ) ) );
+		$writes   = array();
+		$http     = 0;
+		add_filter(
+			'query',
+			static function ( $sql ) use ( &$writes ) {
+				if ( preg_match( '/^\s*(INSERT|UPDATE|DELETE|REPLACE|CREATE|ALTER|DROP|TRUNCATE)\b/i', $sql ) ) {
+					$writes[] = $sql;
+				}
+				return $sql;
+			}
+		);
+		add_filter(
+			'pre_http_request',
+			static function () use ( &$http ) {
+				++$http;
+				return new \WP_Error( 'blocked', 'no requests' );
+			}
+		);
+
+		$this->assertNotWPError( $this->ability()->execute( array( 'id' => $page->ID ) ) );
+		$this->assertNotWPError( $this->ability()->execute( array( 'proposal' => $proposal ) ) );
+		remove_all_filters( 'query' );
+		remove_all_filters( 'pre_http_request' );
+
+		$this->assertSame( array(), $writes );
+		$this->assertSame( 0, $http );
+	}
+
+	/** @group divi */
+	public function test_divi_renders_the_titles_in_the_heading_tags_the_audit_assumes(): void {
+		$tree   = self::tree(
+			self::heading( 'Rendered heading', null ),
+			self::titled( 'blurb', 'Rendered blurb', '<p>Body</p>' ),
+			self::titled( 'cta', 'Rendered cta', '<p>Body</p>' )
+		);
+		$result = $this->tool_ok( 'nexoforge-create-content', array( 'type' => 'page', 'title' => 'Rendered', 'status' => 'draft', 'tree' => $tree ) );
+		$post   = get_post( $result['id'] );
+		$html   = apply_filters( 'the_content', $post->post_content );
+
+		$stored = \NexoForge\Content\TreeSerializer::to_tree( $post->post_content );
+		$this->assertSame( array( 'text' => 'Rendered blurb' ), $stored[0]['children'][0]['children'][0]['children'][1]['attrs']['title']['innerContent']['desktop']['value'], 'the object title survives validation and storage unchanged' );
+		foreach ( array( 'Rendered heading' => 'h1', 'Rendered blurb' => 'h4', 'Rendered cta' => 'h2' ) as $title => $tag ) {
+			$this->assertMatchesRegularExpression( '#<' . $tag . '\b[^>]*>(\s*<[^>]+>)*\s*' . $title . '#', $html, "$title renders in <$tag>" );
+		}
+		$audit = $this->ability()->execute( array( 'id' => $post->ID ) );
+		$this->assertNotWPError( $audit );
+		$this->assertSame( array( 'heading-skip' ), array_column( $audit['findings'], 'check' ), 'h1 then the blurb h4 skips; no second H1' );
+		$this->assertStringContainsString( 'Blurb 1', $audit['findings'][0]['path'] );
+	}
 }
