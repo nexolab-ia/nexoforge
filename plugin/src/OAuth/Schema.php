@@ -141,7 +141,7 @@ final class Schema {
 			return;
 		}
 		echo '<div class="notice notice-error"><p>'
-			. esc_html__( 'NexoForge could not create its sign-in (OAuth) database tables, so “Sign in with WordPress” will not work. Check that the database user may create tables; NexoForge will try again on the next page load.', 'nexoforge' )
+			. esc_html__( 'NexoForge could not create its sign-in (OAuth) database tables, so “Sign in with WordPress” will not work. Check that the database user may create tables; NexoForge will try again within an hour, or at once when the plugin is reactivated.', 'nexoforge' )
 			. '</p></div>';
 	}
 
