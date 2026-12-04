@@ -52,6 +52,9 @@ final class AuditAbilityTest extends WP_UnitTestCase {
 			$this->assertStringContainsString( $word, $ability->get_description() );
 		}
 
+		$this->assertStringContainsString( 'effective level', $ability->get_description() );
+		$this->assertStringNotContainsString( 'only when their level is set', $ability->get_description() );
+
 		$headers = $this->bearer( ( new \NexoForge\Mcp\ConnectorKey() )->generate() );
 		$init    = $this->initialize( $headers );
 		$headers['Mcp-Session-Id'] = $init->get_headers()['Mcp-Session-Id'] ?? '';

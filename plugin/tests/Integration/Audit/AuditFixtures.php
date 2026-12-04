@@ -24,6 +24,18 @@ trait AuditFixtures {
 		return self::node( 'heading', $attrs );
 	}
 
+	/** A module with a title (optional explicit level) and a rich-text body: blurb or cta. */
+	private static function titled( string $module, string $title, string $body = '', ?string $level = null ): array {
+		$attrs = self::value( 'title', $title );
+		if ( null !== $level ) {
+			$attrs['title']['decoration'] = array( 'font' => array( 'font' => array( 'desktop' => array( 'value' => array( 'headingLevel' => $level ) ) ) ) );
+		}
+		if ( '' !== $body ) {
+			$attrs += self::value( 'content', $body );
+		}
+		return self::node( $module, $attrs );
+	}
+
 	private static function html( string $html ): array {
 		return self::node( 'text', self::value( 'content', $html ) );
 	}

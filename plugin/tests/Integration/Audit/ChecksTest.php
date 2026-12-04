@@ -84,10 +84,51 @@ final class ChecksTest extends WP_UnitTestCase {
 		$this->assertSame( array( 'error' => 0, 'warning' => 0, 'notice' => 1 ), $result['counts'] );
 	}
 
-	public function test_a_heading_module_without_a_level_is_not_counted(): void {
-		$result = $this->audit( self::tree( self::heading( 'Unknown level', null ), self::heading( 'Title', 'h1' ) ) );
+	public function test_a_heading_module_without_a_level_counts_as_h1_like_divi_renders_it(): void {
+		$result = $this->audit( self::tree( self::heading( 'First', null ), self::heading( 'Second', null ) ) );
 
-		$this->assertSame( array(), $result['findings'] );
+		$this->assertSame( array( array( 'heading-h1', 'warning', self::in_column( 'Heading 2 “Second”' ) ) ), self::brief( $result ) );
+		$this->assertSame( array(), self::brief( $this->audit( self::tree( self::heading( 'Only', null ) ) ) ), 'a single default h1 is the one H1' );
+	}
+
+	public function test_an_explicit_level_overrides_the_default(): void {
+		$result = $this->audit( self::tree( self::heading( 'First', null ), self::heading( 'Second', 'h2' ), self::heading( 'Third', 'h2' ) ) );
+
+		$this->assertSame( array(), self::brief( $result ) );
+	}
+
+	public function test_a_blurb_without_a_level_counts_as_h4(): void {
+		$skip = $this->audit( self::tree( self::heading( 'T', 'h1' ), self::heading( 'Sub', 'h2' ), self::titled( 'blurb', 'Fast' ) ) );
+		$this->assertSame( array( array( 'heading-skip', 'warning', self::in_column( 'Blurb 1 “Fast”' ) ) ), self::brief( $skip ) );
+		$this->assertStringContainsString( 'h2', $skip['findings'][0]['message'] );
+		$this->assertStringContainsString( 'h4', $skip['findings'][0]['message'] );
+
+		$ok = $this->audit( self::tree( self::heading( 'T', 'h1' ), self::heading( 'Sub', 'h2' ), self::titled( 'blurb', 'Fast', '', 'h3' ) ) );
+		$this->assertSame( array(), self::brief( $ok ), 'explicit h3 follows h2' );
+	}
+
+	public function test_a_cta_title_defaults_to_h2_and_its_body_is_read(): void {
+		$result = $this->audit( self::tree( self::heading( 'T', 'h1' ), self::titled( 'cta', 'Ready?', '<p>Go <a href="/x">click here</a></p>' ), self::titled( 'cta', 'Jump', '', 'h4' ) ) );
+
+		$this->assertSame(
+			array(
+				array( 'link-text', 'warning', self::in_column( 'Call to action 1 “Ready?”' ) ),
+				array( 'heading-skip', 'warning', self::in_column( 'Call to action 2 “Jump”' ) ),
+			),
+			self::brief( $result )
+		);
+		$this->assertSame( 'divi/cta', $result['findings'][0]['module']['name'] );
+	}
+
+	public function test_a_blurb_body_is_read_like_a_text_module(): void {
+		$result = $this->audit( self::tree( self::heading( 'T', 'h1' ), self::titled( 'blurb', 'Fast', '<p><img src="/a.png"> <a href="/y">leer más</a></p><h5>Inside</h5>', 'h2' ) ) );
+
+		$this->assertSame( array( 'heading-skip', 'image-alt', 'link-text' ), array_column( $result['findings'], 'check' ) );
+		$this->assertSame( 'divi/blurb', $result['findings'][1]['module']['name'] );
+	}
+
+	public function test_an_empty_title_is_not_a_heading(): void {
+		$this->assertSame( array(), self::brief( $this->audit( self::tree( self::heading( 'T', 'h1' ), self::heading( '  ', null ), self::titled( 'blurb', '', 'x', null ) ) ) ) );
 	}
 
 	public function test_a_skipped_heading_level_is_a_warning_at_the_deeper_heading(): void {

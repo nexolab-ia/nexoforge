@@ -2,6 +2,8 @@
 
 namespace NexoForge\Audit;
 
+use NexoForge\Divi\Gateway;
+
 /**
  * Layer-1 audit of a content tree (TreeSerializer::to_tree() shape): structure and basic
  * accessibility, read from the module attributes and the HTML of text modules. Pure: it reads
@@ -12,8 +14,13 @@ namespace NexoForge\Audit;
  * Order: tree order (a page-level finding first), then the order of CHECKS, then the order of
  * appearance inside a module. At most MAX_FINDINGS are returned; counts always cover all of them.
  *
- * Headings: a heading module counts only when its level is set (headingLevel); the module's default
- * level is not known here. Rich text of text modules is read for headings, images and links.
+ * Headings: the title of a divi/heading, divi/blurb or divi/cta counts with its effective level: the
+ * explicit headingLevel (title.decoration.font.font.desktop.value.headingLevel) or, when none is set,
+ * the module's default level, which is what Divi renders. Defaults are read from Divi at runtime
+ * (Gateway::module_schema() defaults, from the module registry); without Divi, or when it does not
+ * answer, DEFAULT_LEVELS applies (verified against Divi 5.19.1 module-default-render-attributes.json).
+ * Rich text (content.innerContent) of divi/text, divi/blurb and divi/cta is read for headings,
+ * images, links and length.
  */
 final class Engine {
 
@@ -22,6 +29,11 @@ final class Engine {
 	public const LONG_TEXT_WORDS = 300;
 
 	public const CHECKS = array( 'heading-h1', 'heading-skip', 'image-alt', 'link-text', 'button-url', 'long-text' );
+
+	/** Fallback default heading level of the modules with a title: heading h1, blurb h4, cta h2. */
+	public const DEFAULT_LEVELS = array( 'divi/heading' => 1, 'divi/blurb' => 4, 'divi/cta' => 2 );
+	/** Modules whose content.innerContent is HTML. */
+	private const RICH_MODULES = array( 'divi/text', 'divi/blurb', 'divi/cta' );
 
 	private const ERROR   = 'error';
 	private const WARNING = 'warning';
@@ -40,6 +52,8 @@ final class Engine {
 	/** @var list<array<string,mixed>> Headings in document order: level, text, where. */
 	private array $headings = array();
 	private int $seq = 0;
+	/** @var array<string,int> Default heading level per module, read once per audit. */
+	private array $defaults = array();
 
 	/**
 	 * @param array<int,mixed> $tree
@@ -49,6 +63,7 @@ final class Engine {
 		$this->found    = array();
 		$this->headings = array();
 		$this->seq      = 0;
+		$this->defaults = array();
 
 		$this->walk( $tree, array() );
 		$this->heading_checks();
@@ -105,8 +120,9 @@ final class Engine {
 	 * @param array<string,mixed>  $at
 	 */
 	private function module( string $name, array $flat, array $at ): void {
-		if ( 'divi/heading' === $name && isset( $flat[ self::TITLE_KEY ] ) && preg_match( '/^h([1-6])$/', $flat[ self::LEVEL_KEY ] ?? '', $m ) ) {
-			$this->headings[] = array( 'level' => (int) $m[1], 'text' => Text::plain( $flat[ self::TITLE_KEY ] ), 'at' => $at );
+		if ( isset( self::DEFAULT_LEVELS[ $name ] ) && '' !== Text::plain( $flat[ self::TITLE_KEY ] ?? '' ) ) {
+			$explicit         = preg_match( '/^h([1-6])$/', $flat[ self::LEVEL_KEY ] ?? '', $m ) ? (int) $m[1] : $this->default_level( $name );
+			$this->headings[] = array( 'level' => $explicit, 'text' => Text::plain( $flat[ self::TITLE_KEY ] ), 'at' => $at );
 		}
 		if ( 'divi/image' === $name && '' === Text::squash( $flat[ self::ALT_KEY ] ?? '' ) ) {
 			$this->image_alt( $at, $flat['image.innerContent.desktop.value.src'] ?? '' );
@@ -114,9 +130,25 @@ final class Engine {
 		if ( isset( $flat[ self::BTN_TEXT ] ) || isset( $flat[ self::BTN_URL ] ) ) {
 			$this->button( $flat, $at );
 		}
-		if ( 'divi/text' === $name && isset( $flat[ self::HTML_KEY ] ) ) {
+		if ( in_array( $name, self::RICH_MODULES, true ) && isset( $flat[ self::HTML_KEY ] ) ) {
 			$this->rich_text( $flat[ self::HTML_KEY ], $at );
 		}
+	}
+
+	/** Divi's default level for a module's title: from Divi when it answers, else DEFAULT_LEVELS. */
+	private function default_level( string $name ): int {
+		if ( ! isset( $this->defaults[ $name ] ) ) {
+			$level  = self::DEFAULT_LEVELS[ $name ];
+			$schema = ( new Gateway() )->module_schema( $name );
+			if ( ! is_wp_error( $schema ) ) {
+				$value = $schema['defaults']['title']['decoration']['font']['font']['desktop']['value']['headingLevel'] ?? '';
+				if ( is_string( $value ) && preg_match( '/^h([1-6])$/', $value, $m ) ) {
+					$level = (int) $m[1];
+				}
+			}
+			$this->defaults[ $name ] = $level;
+		}
+		return $this->defaults[ $name ];
 	}
 
 	/**
