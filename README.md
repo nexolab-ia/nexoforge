@@ -61,7 +61,7 @@ A read-only tool for the AI: `audit-content` `{id}` audits a page, post or Divi 
 
 **Output:** `{target: {type, id, title}, counts: {error, warning, notice}, findings, checks, truncated, seo, performance}`; each finding is `{check, severity, path, module: {name, label}, message, fix}` and `path` is the module path used in proposal summaries (empty for the whole page). At most 100 findings are returned (`truncated`; `counts` always cover all of them). `seo` says what was read (`plugin`, `title_source`, `description_source`); `performance` has `sections`, `modules`, `images` and `image_bytes_known`.
 
-**Limits:** only the desktop breakpoint is read; headings are those of Heading, Blurb and Call to action modules and h1-h6 inside rich text (Text, Blurb, Call to action bodies); pages that are not Divi 5 are not audited (the result carries a note); heading levels set only by a preset are not seen (the module's default level is assumed); decorative images cannot be told from content images.
+**Limits:** a proposal that deletes content cannot be audited (the tool answers the error `nexoforge_audit_nothing`); only the desktop breakpoint is read; headings are those of Heading, Blurb and Call to action modules and h1-h6 inside rich text (Text, Blurb, Call to action bodies); pages that are not Divi 5 are not audited (the result carries a note); heading levels set only by a preset are not seen (the module's default level is assumed); decorative images cannot be told from content images.
 
 ## OAuth discovery (sign in with WordPress)
 
