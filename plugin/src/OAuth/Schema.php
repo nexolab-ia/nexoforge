@@ -174,6 +174,7 @@ final class Schema {
 		$wpdb->query( 'DROP TABLE IF EXISTS ' . self::clients_table() ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.SchemaChange
 		delete_option( self::VERSION_OPTION );
 		delete_option( Cimd::CACHE_OPTION );
+		delete_transient( self::FAILED_TRANSIENT );
 		RateLimiter::purge_all();
 		self::unschedule();
 	}

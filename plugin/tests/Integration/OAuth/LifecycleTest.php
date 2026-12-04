@@ -233,6 +233,7 @@ final class LifecycleTest extends WP_UnitTestCase {
 
 	/** Leftovers a used site has: the CIMD cache, rate-limit counters and an unrelated transient. */
 	private function seed_leftovers(): void {
+		set_transient( Schema::FAILED_TRANSIENT, Schema::VERSION, HOUR_IN_SECONDS );
 		update_option( Cimd::CACHE_OPTION, array( 'abc' => array( 'fetched_at' => 1, 'fresh_until' => 2, 'hard_until' => 3 ) ), false );
 		RateLimiter::hit( 'dcr_ip_203.0.113.7', 10, HOUR_IN_SECONDS );
 		RateLimiter::hit( 'cimd_host_example.test', 10, 600 );
@@ -249,6 +250,12 @@ final class LifecycleTest extends WP_UnitTestCase {
 		add_option( 'nexoforge_lock_t42', 'dead|1', '', false );
 		add_option( 'nexoforge_lockdown', 'keep me', '', false );
 		add_option( 'nexoforgeXlockXkeep', 'keep me', '', false );
+		$this->assertNotNull( \NexoForge\Proposals\Lock::acquire( 't901' ) );
+		get_option( 'nexoforge_lock_t901' ); // primes the cache
+		add_option( 'nexoforge_lock_auto', 'x|1', '', true );
+		foreach ( array( 'nexoforge_lock', 'nexoforgeXlock_a', 'xnexoforge_lock_a' ) as $k ) {
+			update_option( $k, 'keep me', false );
+		}
 	}
 
 	private function assertMailQueueGone(): void {
@@ -256,6 +263,11 @@ final class LifecycleTest extends WP_UnitTestCase {
 		$this->assertFalse( get_option( 'nexoforge_lock_t42' ), 'target lock row removed' );
 		$this->assertSame( 'keep me', get_option( 'nexoforge_lockdown' ), 'a name that only starts like a lock is kept' );
 		$this->assertSame( 'keep me', get_option( 'nexoforgeXlockXkeep' ), 'underscores are matched literally' );
+		$this->assertFalse( get_option( 'nexoforge_lock_t901' ), 'a lock taken through Lock, cached, is removed' );
+		$this->assertFalse( get_option( 'nexoforge_lock_auto' ), 'an autoloaded lock row is removed' );
+		foreach ( array( 'nexoforge_lock', 'nexoforgeXlock_a', 'xnexoforge_lock_a' ) as $k ) {
+			$this->assertSame( 'keep me', get_option( $k ), $k . ' is kept' );
+		}
 		$this->assertFalse( get_option( 'nexoforge_proposal_mail_queue' ), 'mail queue removed' );
 		$this->assertFalse( get_option( 'nexoforge_proposal_mail_sent' ), 'mail throttle state removed' );
 		$this->assertFalse( wp_next_scheduled( 'nexoforge_send_proposal_mail' ), 'mail cron event removed' );
@@ -264,6 +276,7 @@ final class LifecycleTest extends WP_UnitTestCase {
 	private function assertLeftoversGone(): void {
 		global $wpdb;
 		$this->assertFalse( get_option( Cimd::CACHE_OPTION ), 'CIMD cache option removed' );
+		$this->assertFalse( get_transient( Schema::FAILED_TRANSIENT ), 'install failure marker removed' );
 		$this->assertSame( array(), $wpdb->get_col( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE '\\_transient\\_nf\\_rl\\_%' OR option_name LIKE '\\_transient\\_timeout\\_nf\\_rl\\_%'" ), 'rate-limit transients removed' ); // phpcs:ignore
 		$this->assertSame( 'keep me', get_transient( 'unrelated_nexoforge_test' ), 'other transients are not touched' );
 	}
@@ -341,6 +354,32 @@ final class LifecycleTest extends WP_UnitTestCase {
 			$this->assertSame( Schema::VERSION, get_option( Schema::VERSION_OPTION ), 'the new schema is installed at once' );
 			$this->assertFalse( get_transient( Schema::FAILED_TRANSIENT ), 'the old failure marker is cleared' );
 		} );
+	}
+
+	public function test_backoff_expires_and_rearms_while_still_broken(): void {
+		delete_option( Schema::VERSION_OPTION );
+		$this->hide_tokens_table();
+		$runs = $this->count_dbdelta_runs();
+		Schema::maybe_upgrade();
+		$this->assertSame( Schema::VERSION, get_transient( Schema::FAILED_TRANSIENT ) );
+		$this->assertEqualsWithDelta( time() + Schema::RETRY_INTERVAL, (int) get_option( '_transient_timeout_' . Schema::FAILED_TRANSIENT ), 5 );
+		update_option( '_transient_timeout_' . Schema::FAILED_TRANSIENT, time() - 1 );
+		Schema::maybe_upgrade();
+		$this->assertSame( 2, $runs(), 'retried after expiry' );
+		$this->assertFalse( get_option( Schema::VERSION_OPTION ), 'never stored while broken' );
+		Schema::maybe_upgrade();
+		$this->assertSame( 2, $runs(), 'back-off re-armed' );
+	}
+
+	public function test_an_older_failure_marker_with_broken_tables_retries_at_once(): void {
+		update_option( Schema::VERSION_OPTION, '2' );
+		set_transient( Schema::FAILED_TRANSIENT, '2', HOUR_IN_SECONDS );
+		$this->hide_tokens_table();
+		$runs = $this->count_dbdelta_runs();
+		Schema::maybe_upgrade();
+		$this->assertSame( 1, $runs() );
+		$this->assertSame( '2', get_option( Schema::VERSION_OPTION ) );
+		$this->assertSame( Schema::VERSION, get_transient( Schema::FAILED_TRANSIENT ) );
 	}
 }
 function define_uninstall_constant(): void {

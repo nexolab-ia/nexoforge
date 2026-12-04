@@ -19,6 +19,7 @@ if ( is_readable( $nexoforge_autoload ) ) {
 	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}nexoforge_oauth_clients" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.SchemaChange
 	delete_option( 'nexoforge_oauth_db_version' );
 	delete_option( 'nexoforge_oauth_cimd_cache' );
+	delete_transient( 'nexoforge_oauth_install_failed' );
 	// Rate-limit counters (RateLimiter::PREFIX): transients named nf_rl_<hash>, and their timeouts.
 	$wpdb->query( $wpdb->prepare( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
