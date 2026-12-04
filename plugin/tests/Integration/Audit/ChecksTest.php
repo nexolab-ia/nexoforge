@@ -367,18 +367,28 @@ final class ChecksTest extends WP_UnitTestCase {
 		$this->assertSame( array(), self::brief( $this->audit( self::tree( self::heading( 'T', 'h1' ), self::titled( 'cta', 'String' ) ) ) ) );
 	}
 
-	public function test_the_level_is_case_insensitive_and_an_invalid_one_falls_back_to_the_default(): void {
-		$upper = $this->audit( self::tree( self::heading( 'A', 'H1' ), self::heading( 'B', 'H1' ) ) );
-		$this->assertSame( array( array( 'heading-h1', 'warning', self::in_column( 'Heading 2 “B”' ) ) ), self::brief( $upper ), 'H1 is h1' );
+	public function test_the_level_is_trimmed_and_case_insensitive_and_empty_means_the_default(): void {
+		$upper = $this->audit( self::tree( self::heading( 'A', 'H1' ), self::heading( 'B', ' h1 ' ) ) );
+		$this->assertSame( array( array( 'heading-h1', 'warning', self::in_column( 'Heading 2 “B”' ) ) ), self::brief( $upper ), 'H1 and " h1 " are h1' );
 
-		foreach ( array( 'h7', 'p', '', 'h' ) as $bad ) {
-			$result = $this->audit( self::tree( self::heading( 'A', 'h1' ), self::heading( 'B', $bad ) ) );
-			$this->assertSame( array( array( 'heading-h1', 'warning', self::in_column( 'Heading 2 “B”' ) ) ), self::brief( $result ), "'$bad' falls back to the Heading default h1" );
+		foreach ( array( '', '   ' ) as $empty ) {
+			$result = $this->audit( self::tree( self::heading( 'A', 'h1' ), self::heading( 'B', $empty ) ) );
+			$this->assertSame( array( array( 'heading-h1', 'warning', self::in_column( 'Heading 2 “B”' ) ) ), self::brief( $result ), "'$empty' renders the Heading default h1" );
 		}
-		$blurb = $this->audit( self::tree( self::heading( 'T', 'h1' ), self::heading( 'S', 'h2' ), self::titled( 'blurb', 'Fast', '', 'h9' ) ) );
-		$this->assertSame( array( 'heading-skip' ), array_column( $blurb['findings'], 'check' ), 'an invalid blurb level falls back to h4' );
+		$blurb = $this->audit( self::tree( self::heading( 'T', 'h1' ), self::heading( 'S', 'h2' ), self::titled( 'blurb', 'Fast', '', '' ) ) );
+		$this->assertSame( array( 'heading-skip' ), array_column( $blurb['findings'], 'check' ), 'an empty blurb level is the default h4' );
 		$ok = $this->audit( self::tree( self::heading( 'T', 'h1' ), self::heading( 'S', 'h2' ), self::titled( 'blurb', 'Fast', '', 'H3' ) ) );
 		$this->assertSame( array(), self::brief( $ok ), 'H3 is h3' );
+	}
+
+	public function test_a_level_outside_h1_h6_is_not_a_heading(): void {
+		// Divi renders <h7> or <p> with the module header class: not headings, so not part of the outline.
+		foreach ( array( 'h7', 'p', 'h', 'h9', 'div' ) as $bad ) {
+			$result = $this->audit( self::tree( self::heading( 'Top', 'h1' ), self::heading( 'Odd', $bad ), self::heading( 'Sub', 'h2' ), self::titled( 'blurb', 'B', '', $bad ) ) );
+			$this->assertSame( array(), self::brief( $result ), "'$bad' is no heading: no second H1, no skip" );
+		}
+		$none = $this->audit( self::tree( self::heading( 'Odd', 'p' ) ) );
+		$this->assertSame( array( array( 'heading-h1', 'notice', '' ) ), self::brief( $none ), 'a non-heading is not an H1' );
 	}
 
 	public function test_a_blurb_image_without_alt_is_an_error_at_the_blurb_path(): void {

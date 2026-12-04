@@ -15,8 +15,9 @@ use NexoForge\Divi\Gateway;
  * appearance inside a module. At most MAX_FINDINGS are returned; counts always cover all of them.
  *
  * Headings: the title of a divi/heading, divi/blurb or divi/cta counts with its effective level: the
- * explicit headingLevel (title.decoration.font.font.desktop.value.headingLevel, any case) or, when none
- * is set or it is not h1-h6 (h7, p, empty), the module's default level, which is what Divi renders.
+ * explicit headingLevel (title.decoration.font.font.desktop.value.headingLevel: h1-h6, trimmed, any
+ * case) or, when it is unset or empty, the module's default level, which is what Divi renders. Any
+ * other value (h7, p…) is rendered by Divi as a non-heading tag (<h7>, <p>), so it is not a heading.
  * Defaults are read from Divi at runtime (Gateway::module_schema() defaults, from the module
  * registry); without Divi, or when it does not answer, DEFAULT_LEVELS applies (verified against
  * Divi 5.19.1 module-default-render-attributes.json). The same goes for the Blurb's image or icon
@@ -147,9 +148,15 @@ final class Engine {
 	private function module( string $name, array $flat, array $at ): void {
 		$title = isset( self::TITLE_KEYS[ $name ] ) ? Text::plain( $flat[ self::TITLE_KEYS[ $name ] ] ?? '' ) : '';
 		if ( '' !== $title ) {
-			// An explicit level is h1-h6 in any case; anything else (h7, p, empty) falls back to the module default.
-			$level            = preg_match( '/^h([1-6])$/', strtolower( trim( $flat[ self::LEVEL_KEY ] ?? '' ) ), $m ) ? (int) $m[1] : $this->default_level( $name );
-			$this->headings[] = array( 'level' => $level, 'text' => $title, 'at' => $at );
+			$given = strtolower( trim( $flat[ self::LEVEL_KEY ] ?? '' ) );
+			if ( '' === $given ) {
+				$level = $this->default_level( $name );
+			} else {
+				$level = preg_match( '/^h([1-6])$/', $given, $m ) ? (int) $m[1] : 0; // 0: not a heading tag
+			}
+			if ( $level > 0 ) {
+				$this->headings[] = array( 'level' => $level, 'text' => $title, 'at' => $at );
+			}
 		}
 		if ( 'divi/blurb' === $name ) {
 			$src    = Text::squash( $flat[ self::BLURB_SRC ] ?? '' );

@@ -273,4 +273,32 @@ final class AuditAbilityTest extends WP_UnitTestCase {
 		$this->assertSame( array( 'heading-skip' ), array_column( $audit['findings'], 'check' ), 'h1 then the blurb h4 skips; no second H1' );
 		$this->assertStringContainsString( 'Blurb 1', $audit['findings'][0]['path'] );
 	}
+
+	/** @group divi */
+	public function test_divi_renders_non_h1_h6_levels_as_non_headings(): void {
+		$tree = self::tree( self::heading( 'Top', 'h1' ), self::heading( 'Hd h7', 'h7' ), self::heading( 'Hd P', 'p' ), self::titled( 'blurb', 'B p', '', 'p' ) );
+		$r    = $this->tool_ok( 'nexoforge-create-content', array( 'type' => 'page', 'title' => 'Levels', 'status' => 'draft', 'tree' => $tree ) );
+		$html = apply_filters( 'the_content', get_post( $r['id'] )->post_content );
+
+		$this->assertMatchesRegularExpression( '#<h7\b[^>]*>\s*Hd h7#', $html );
+		$this->assertMatchesRegularExpression( '#<p\b[^>]*et_pb_module_header[^>]*>\s*Hd P#', $html );
+		$this->assertSame( array(), array_column( $this->ability()->execute( array( 'id' => $r['id'] ) )['findings'], 'check' ), 'non-heading tags are not headings' );
+	}
+
+	/** @group divi */
+	public function test_divi_renders_a_blurb_image_only_in_image_mode(): void {
+		foreach ( array( 'off' => true, 'unset' => true, 'on' => false ) as $mode => $shows ) {
+			$tree = self::tree( self::heading( 'Top', 'h1' ), self::blurb_image( null, 'unset' === $mode ? null : $mode ) );
+			$r    = $this->tool_ok( 'nexoforge-create-content', array( 'type' => 'page', 'title' => "Blurb $mode", 'status' => 'draft', 'tree' => $tree ) );
+			$html = apply_filters( 'the_content', get_post( $r['id'] )->post_content );
+			$img  = preg_match( '#<img\b[^>]*b\.jpg[^>]*>#', $html, $m ) ? $m[0] : '';
+
+			$this->assertSame( $shows, '' !== $img, "useIcon $mode: image rendered" );
+			if ( $shows ) {
+				$this->assertDoesNotMatchRegularExpression( '#\balt="[^"]+"#', $img, "useIcon $mode: rendered without alt" );
+			}
+			$checks = array_column( $this->ability()->execute( array( 'id' => $r['id'] ) )['findings'], 'check' );
+			$this->assertSame( $shows ? array( 'image-alt' ) : array(), $checks, "useIcon $mode: audit agrees with the render" );
+		}
+	}
 }
