@@ -211,6 +211,15 @@ final class ChecksTest extends WP_UnitTestCase {
 		$this->assertSame( array(), self::of( $this->audit( self::tree( self::button( 'Buy now', '#top' ) ) ), 'button-url' ) );
 	}
 
+	public function test_a_contact_form_submit_button_needs_no_url(): void {
+		$form   = self::node( 'contact-form', self::value( 'button', array( 'text' => 'Send message' ) ) );
+		$result = $this->audit( self::tree( self::heading( 'T', 'h1' ), $form ) );
+
+		$this->assertSame( array(), self::of( $result, 'button-url' ), 'a submit button sends the form; it has no link' );
+		$empty = self::node( 'contact-form', self::value( 'button', array( 'text' => '' ) ) );
+		$this->assertSame( array( 'link-text' ), array_column( self::of( $this->audit( self::tree( self::heading( 'T', 'h1' ), $empty ) ), 'link-text' ), 'check' ), 'its text is still checked' );
+	}
+
 	public function test_a_button_without_text_and_url_is_only_a_link_text_error(): void {
 		$result = $this->audit( self::tree( self::heading( 'T', 'h1' ), self::button( '', null ) ) );
 

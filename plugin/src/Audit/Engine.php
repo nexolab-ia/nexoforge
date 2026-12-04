@@ -265,7 +265,8 @@ final class Engine {
 			/* translators: %s: the button text. */
 			$this->add( 'link-text', self::WARNING, $at, sprintf( __( 'The button text "%s" says nothing out of context.', 'nexoforge' ), $text ), __( 'Use a text that describes the destination or the action instead of a generic one.', 'nexoforge' ) );
 		}
-		if ( '' !== $text && '' === $url ) {
+		// A contact form's button submits the form: it never has a link (plugin/skill/modules.md, divi/contact-form).
+		if ( '' !== $text && '' === $url && 'divi/contact-form' !== $at['name'] ) {
 			$this->add( 'button-url', self::WARNING, $at, __( 'This button has text but no link.', 'nexoforge' ), __( 'Set the button link (an https:// URL, a /relative path, an #anchor, mailto: or tel:).', 'nexoforge' ) );
 		}
 	}
