@@ -300,10 +300,51 @@ final class TreeValidator {
 				$this->errors[] = "{$path}.{$key}: " . __( 'null is not allowed (omit the key)', 'nexoforge' );
 			} elseif ( 'innerContent' === $key && ( ! is_array( $value ) || ( array() !== $value && array_is_list( $value ) ) ) ) {
 				$this->errors[] = "{$path}.{$key}: " . __( 'innerContent must be an object keyed by breakpoint, e.g. {"desktop":{"value":…}}', 'nexoforge' );
+			} elseif ( ! $snapshot && 'gradient' === $key && is_array( $value ) && str_contains( $path, '.background.' ) ) {
+				$this->check_gradient( $value, "{$path}.{$key}" );
+				$this->check_values( $value, "{$path}.{$key}", $snapshot, $component );
 			} elseif ( is_array( $value ) ) {
 				$this->check_values( $value, "{$path}.{$key}", $snapshot || ( $component && 'localAttrs' === $key ) );
 			} elseif ( $this->check_schemes && is_string( $value ) && preg_match( '/^[\s\x00-\x20]*(javascript|vbscript)\s*:/i', $value ) ) {
 				$this->errors[] = "{$path}.{$key}: " . __( 'unsafe URL scheme', 'nexoforge' );
+			}
+		}
+	}
+
+	/**
+	 * A background gradient Divi can draw (B18). GradientUtils::gradient_style_declaration() keeps a stop only when
+	 * its position is a plain number ("0", "50", "12.5": the unit comes from gradient.length, default %) and its
+	 * colour is not empty, and draws nothing with fewer than two kept stops. A stop like {"position":"0%"} is
+	 * dropped silently, the gradient disappears and the section CSS becomes `background-image:url(…),!important`,
+	 * which hides the background image too. A gradient switched off, or whose stops are a global gradient variable
+	 * (a string) or are not sent (Divi's defaults apply), is not checked.
+	 *
+	 * @param array<mixed> $gradient
+	 */
+	private function check_gradient( array $gradient, string $path ): void {
+		if ( 'off' === ( $gradient['enabled'] ?? null ) || ! array_key_exists( 'stops', $gradient ) || is_string( $gradient['stops'] ) ) {
+			return;
+		}
+		$stops = $gradient['stops'];
+		if ( ! is_array( $stops ) || ( array() !== $stops && ! array_is_list( $stops ) ) || count( $stops ) < 2 ) {
+			$this->errors[] = "{$path}.stops: " . __( 'a gradient needs at least 2 stops, e.g. [{"position":"0","color":"#000000"},{"position":"100","color":"#ffffff"}]', 'nexoforge' );
+			return;
+		}
+		foreach ( $stops as $i => $stop ) {
+			if ( ! is_array( $stop ) || array_is_list( $stop ) ) {
+				$this->errors[] = "{$path}.stops.{$i}: " . __( 'a stop must be an object like {"position":"0","color":"#000000"}', 'nexoforge' );
+				continue;
+			}
+			$position = $stop['position'] ?? null;
+			if ( ! ( is_string( $position ) || is_int( $position ) || is_float( $position ) ) || '' === $position ) {
+				$this->errors[] = "{$path}.stops.{$i}.position: " . __( 'a stop needs a position, a plain number such as "0" or "100"', 'nexoforge' );
+			} elseif ( 1 !== preg_match( '/^-?(?:\d+|\d+\.\d+|\.\d+)$/', (string) $position ) ) {
+				/* translators: %s: the stop position that was sent, e.g. 0%. */
+				$this->errors[] = "{$path}.stops.{$i}.position: " . sprintf( __( '"%s" is not a valid stop position; use a plain number without a unit, e.g. "0" or "100" (the unit comes from gradient.length)', 'nexoforge' ), $position );
+			}
+			$color = $stop['color'] ?? null;
+			if ( ! is_string( $color ) || '' === trim( $color ) ) {
+				$this->errors[] = "{$path}.stops.{$i}.color: " . __( 'a stop needs a colour string such as "#000000" or "rgba(0,0,0,0.5)"', 'nexoforge' );
 			}
 		}
 	}

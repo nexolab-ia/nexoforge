@@ -282,6 +282,117 @@ final class ContentToolsTest extends WP_UnitTestCase {
 		$this->assertSame( $count, wp_count_posts( 'page' )->draft );
 	}
 
+	/**
+	 * A section whose background holds $gradient (and optionally a background image).
+	 *
+	 * @param array<string,mixed> $gradient
+	 * @return array<int,array<string,mixed>>
+	 */
+	private static function gradient_section( array $gradient, ?string $image = null ): array {
+		$value = array( 'color' => '#101010', 'gradient' => $gradient );
+		if ( null !== $image ) {
+			$value['image'] = array( 'url' => $image, 'size' => 'cover', 'position' => 'center', 'repeat' => 'no-repeat' );
+		}
+		$tree                                 = self::hero( '<h1>Hola</h1>' );
+		$tree[0]['attrs']['module']['decoration']['background']['desktop']['value'] = $value;
+		return $tree;
+	}
+
+	/** @return array<string,mixed> */
+	private static function stops( string $from = '0', string $to = '100' ): array {
+		return array(
+			'enabled'   => 'on',
+			'type'      => 'linear',
+			'direction' => '180deg',
+			'stops'     => array( array( 'position' => $from, 'color' => 'rgba(0,0,0,0.6)' ), array( 'position' => $to, 'color' => 'rgba(0,0,0,0.8)' ) ),
+		);
+	}
+
+	/** The CSS rules Divi prints for the sections of a published page (module counters run on across tests, hence \d+). */
+	private function rendered_css( int $id ): string {
+		$post = get_post( $id );
+		$this->go_to( get_permalink( $post ) );
+		ob_start();
+		$html = apply_filters( 'the_content', $post->post_content );
+		do_action( 'wp_head' );
+		do_action( 'wp_footer' );
+		$out = $html . ob_get_clean();
+		preg_match_all( '/\.et_pb_section_\d+\s*\{[^}]*\}/', $out, $rules );
+		return implode( "\n", $rules[0] );
+	}
+
+	/**
+	 * B18: a stop position with a unit ("0%") makes Divi drop every stop, so the CSS became
+	 * `background-image:url(…),!important` and the section lost its image. Both create and update refuse it.
+	 *
+	 * @group divi
+	 */
+	public function test_a_gradient_stop_position_with_a_unit_is_refused_and_saves_nothing(): void {
+		$id    = $this->create()['id'];
+		$saved = get_post( $id )->post_content;
+		$tree  = self::gradient_section( self::stops( '0%', '100%' ), 'https://example.com/hero.jpg' );
+		$path  = 'tree[0].attrs.module.decoration.background.desktop.value.gradient.stops';
+
+		$update = $this->tool_failure( 'nexoforge-update-content', array( 'id' => $id, 'tree' => $tree ) );
+		$this->assertStringContainsString( 'The content tree has 2 problems:', $update );
+		$this->assertStringContainsString( "- {$path}.0.position: \"0%\" is not a valid stop position; use a plain number without a unit, e.g. \"0\" or \"100\" (the unit comes from gradient.length)", $update );
+		$this->assertStringContainsString( "- {$path}.1.position: \"100%\" is not a valid stop position; use a plain number without a unit, e.g. \"0\" or \"100\" (the unit comes from gradient.length)", $update );
+		$this->assertSame( $saved, get_post( $id )->post_content );
+
+		$count  = wp_count_posts( 'page' )->draft;
+		$create = $this->tool_failure( 'nexoforge-create-content', array( 'type' => 'page', 'title' => 'x', 'status' => 'draft', 'tree' => $tree ) );
+		$this->assertStringContainsString( 'is not a valid stop position', $create );
+		$this->assertSame( $count, wp_count_posts( 'page' )->draft );
+	}
+
+	/** @group divi */
+	public function test_a_gradient_needs_two_stops_that_are_objects_with_a_position_and_a_colour(): void {
+		$path = 'tree[0].attrs.module.decoration.background.desktop.value.gradient.stops';
+		$one  = self::stops();
+		$one['stops'] = array( $one['stops'][0] );
+		$bad  = self::stops();
+		$bad['stops'] = array( 'red', array( 'color' => '#ffffff' ), array( 'position' => '100', 'color' => '' ) );
+
+		$error = $this->tool_failure( 'nexoforge-create-content', array( 'type' => 'page', 'title' => 'x', 'status' => 'draft', 'tree' => self::gradient_section( $one ) ) );
+		$this->assertStringContainsString( "- {$path}: a gradient needs at least 2 stops, e.g. [{\"position\":\"0\",\"color\":\"#000000\"},{\"position\":\"100\",\"color\":\"#ffffff\"}]", $error );
+
+		$error = $this->tool_failure( 'nexoforge-create-content', array( 'type' => 'page', 'title' => 'x', 'status' => 'draft', 'tree' => self::gradient_section( $bad ) ) );
+		$this->assertStringContainsString( "- {$path}.0: a stop must be an object like {\"position\":\"0\",\"color\":\"#000000\"}", $error );
+		$this->assertStringContainsString( "- {$path}.1.position: a stop needs a position, a plain number such as \"0\" or \"100\"", $error );
+		$this->assertStringContainsString( "- {$path}.2.color: a stop needs a colour string such as \"#000000\" or \"rgba(0,0,0,0.5)\"", $error );
+	}
+
+	/** @group divi */
+	public function test_a_valid_gradient_is_accepted_and_stored(): void {
+		$result = $this->create( array( 'tree' => self::gradient_section( self::stops( '0', '62.5' ) ) ) );
+
+		$tree = $this->tool_ok( 'nexoforge-get-content', array( 'id' => $result['id'] ) )['tree'];
+		$this->assertSame( self::stops( '0', '62.5' ), $tree[0]['attrs']['module']['decoration']['background']['desktop']['value']['gradient'] );
+	}
+
+	/**
+	 * The gradient renders as Divi CSS, and with overlaysImage it is drawn above the image: both are in one declaration.
+	 *
+	 * @group divi
+	 */
+	public function test_a_valid_gradient_and_a_background_image_render_together(): void {
+		$tree   = self::gradient_section( self::stops() + array( 'overlaysImage' => 'on' ), 'https://example.com/hero.jpg' );
+		$result = $this->create( array( 'status' => 'publish', 'tree' => $tree ) );
+		$css    = $this->rendered_css( $result['id'] );
+
+		$this->assertStringContainsString( "url('https://example.com/hero.jpg')", $css );
+		$this->assertMatchesRegularExpression( '/background-image:\s*linear-gradient\(180deg,rgba\(0,0,0,0\.6\) 0%,rgba\(0,0,0,0\.8\) 100%\),\s*url\(/', $css );
+		$this->assertStringNotContainsString( ',!important', $css );
+	}
+
+	/** A gradient the person turned off keeps whatever stops it had. */
+	/** @group divi */
+	public function test_a_disabled_gradient_is_not_checked(): void {
+		$gradient = array( 'enabled' => 'off', 'stops' => array( array( 'position' => '0%', 'color' => '#000' ) ) );
+
+		$this->assertArrayHasKey( 'id', $this->create( array( 'tree' => self::gradient_section( $gradient ) ) ) );
+	}
+
 	/** @group divi */
 	public function test_too_many_nodes_is_a_tool_error(): void {
 		$modules = array_fill( 0, 2001, array( 'name' => 'divi/divider' ) );

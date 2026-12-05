@@ -149,3 +149,114 @@ On `phone` give each column `flexType: "24_24"` so columns stack, and let the ro
   ] }
 ]
 ```
+
+## Backgrounds (section, row, column)
+
+Every module (section, row, column and content modules) has the same background options at `module.decoration.background.desktop.value`. They can be combined; the keys below go next to `color` in that one object.
+
+| What | Key (inside `…background.desktop.value`) | Value |
+| --- | --- | --- |
+| Color | `color` | `"#101010"` or a global color token |
+| Image | `image` | `{"url": "<url>", "size": "cover", "position": "center", "repeat": "no-repeat"}`. `size`: `cover`, `contain`, `auto`, `stretch`. `position`: `center`, `left top`, `center top`, `right bottom`… `repeat`: `no-repeat`, `repeat`, `repeat-x`, `repeat-y`. Upload the image first (`upload-media`) and use its `url` |
+| Gradient | `gradient` | `{"enabled": "on", "type": "linear", "direction": "180deg", "stops": [{"position": "0", "color": "#1a1a2e"}, {"position": "100", "color": "#16213e"}]}`. `type`: `linear`, `circular`, `elliptical`, `conic` (the radial ones also take `directionRadial`: `center`, `top`, `left bottom`…) |
+| Gradient over an image | `gradient.overlaysImage` | `"on"` draws the gradient **above** the image (a dark overlay for readable text); default `"off"` puts it below |
+| Video (section) | `video` | `{"mp4": "<url>", "webm": "<url>"}`; give both formats when you have them |
+
+**Gradient stops are strict.** Each stop is `{"position": "<plain number>", "color": "<css color>"}`: `position` is a string such as `"0"`, `"50"` or `"100"` **without a unit** (the unit comes from `gradient.length`, which is `100%` unless you change it), and there must be at least two stops. A stop like `"position": "0%"` makes Divi drop the whole gradient and write broken CSS (`background-image:url(…),!important`) that also hides the background image, so `create-content` / `update-content` refuse it with an error that shows the expected shape and save nothing. A gradient with `"enabled": "off"` is not checked.
+
+Video notes: Divi has no poster option; the background `image` of the same module is the still picture people see where the video cannot play, so set both. `upload-media` takes images only: use a video file that is already in the media library or hosted elsewhere, and ask the person for its URL if you do not have it.
+
+Color on a section, a row and a column (the row and column colors paint only their own box):
+
+```json tree
+[
+  { "name": "divi/section", "attrs": { "module": { "decoration": { "background": { "desktop": { "value": { "color": "#f5f5f5" } } } } } }, "children": [
+    { "name": "divi/row", "attrs": { "module": { "decoration": { "background": { "desktop": { "value": { "color": "#ffffff" } } } } } }, "children": [
+      { "name": "divi/column", "attrs": { "module": { "decoration": { "background": { "desktop": { "value": { "color": "#e8eef7" } } } } } }, "children": [
+        { "name": "divi/heading", "attrs": {
+            "title": { "innerContent": { "desktop": { "value": "Colors on three levels" } } },
+            "module": { "advanced": { "text": { "text": { "desktop": { "value": { "orientation": "center" } } } } } }
+          }, "children": [] }
+      ] }
+    ] }
+  ] }
+]
+```
+
+Image (uploaded image, covers the section, centered):
+
+```json tree
+[
+  { "name": "divi/section", "attrs": { "module": { "decoration": { "background": { "desktop": { "value": {
+      "color": "#101010",
+      "image": { "url": "https://example.com/wp-content/uploads/hero.jpg", "size": "cover", "position": "center", "repeat": "no-repeat" }
+    } } } } } }, "children": [
+    { "name": "divi/row", "attrs": {}, "children": [
+      { "name": "divi/column", "attrs": {}, "children": [
+        { "name": "divi/heading", "attrs": {
+            "title": { "innerContent": { "desktop": { "value": "Image background" } } },
+            "module": { "decoration": { "font": { "font": { "desktop": { "value": { "color": "#ffffff" } } } } } }
+          }, "children": [] }
+      ] }
+    ] }
+  ] }
+]
+```
+
+Gradient only (top to bottom, two stops):
+
+```json tree
+[
+  { "name": "divi/section", "attrs": { "module": { "decoration": { "background": { "desktop": { "value": {
+      "gradient": { "enabled": "on", "type": "linear", "direction": "180deg", "stops": [ { "position": "0", "color": "#1a1a2e" }, { "position": "100", "color": "#16213e" } ] }
+    } } } } } }, "children": [
+    { "name": "divi/row", "attrs": {}, "children": [
+      { "name": "divi/column", "attrs": {}, "children": [
+        { "name": "divi/heading", "attrs": {
+            "title": { "innerContent": { "desktop": { "value": "Gradient background" } } }
+          }, "children": [] }
+      ] }
+    ] }
+  ] }
+]
+```
+
+Image with a dark gradient above it (the usual hero overlay; the heading is white):
+
+```json tree
+[
+  { "name": "divi/section", "attrs": { "module": { "decoration": { "background": { "desktop": { "value": {
+      "image": { "url": "https://example.com/wp-content/uploads/hero.jpg", "size": "cover", "position": "center", "repeat": "no-repeat" },
+      "gradient": { "enabled": "on", "type": "linear", "direction": "180deg", "overlaysImage": "on", "stops": [ { "position": "0", "color": "rgba(0,0,0,0.6)" }, { "position": "100", "color": "rgba(0,0,0,0.8)" } ] }
+    } } } } } }, "children": [
+    { "name": "divi/row", "attrs": {}, "children": [
+      { "name": "divi/column", "attrs": {}, "children": [
+        { "name": "divi/heading", "attrs": {
+            "title": { "innerContent": { "desktop": { "value": "Readable text over a photo" } } },
+            "module": { "decoration": { "font": { "font": { "desktop": { "value": { "color": "#ffffff" } } } } } }
+          }, "children": [] }
+      ] }
+    ] }
+  ] }
+]
+```
+
+Video (mp4 + webm, with the image as the still fallback):
+
+```json tree
+[
+  { "name": "divi/section", "attrs": { "module": { "decoration": { "background": { "desktop": { "value": {
+      "image": { "url": "https://example.com/wp-content/uploads/hero-still.jpg", "size": "cover", "position": "center", "repeat": "no-repeat" },
+      "video": { "mp4": "https://example.com/wp-content/uploads/hero.mp4", "webm": "https://example.com/wp-content/uploads/hero.webm" }
+    } } } } } }, "children": [
+    { "name": "divi/row", "attrs": {}, "children": [
+      { "name": "divi/column", "attrs": {}, "children": [
+        { "name": "divi/heading", "attrs": {
+            "title": { "innerContent": { "desktop": { "value": "Video background" } } },
+            "module": { "decoration": { "font": { "font": { "desktop": { "value": { "color": "#ffffff" } } } } } }
+          }, "children": [] }
+      ] }
+    ] }
+  ] }
+]
+```

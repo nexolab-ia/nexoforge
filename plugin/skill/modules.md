@@ -11,6 +11,7 @@ All modules also accept the common options in `tree-format` (`module.decoration.
 | Content | Path |
 | --- | --- |
 | Body (HTML) | `content.innerContent.desktop.value` |
+| Font family (by name, see `design-system`) | `content.decoration.bodyFont.body.font.desktop.value.family` |
 
 Allowed HTML: `p, h1–h6, a, strong, em, ul, ol, li, br, span, img, blockquote`. Scripts, iframes, styles and `on*` attributes are stripped.
 
@@ -88,6 +89,7 @@ Allowed HTML: `p, h1–h6, a, strong, em, ul, ol, li, br, span, img, blockquote`
 | Use an icon | `imageIcon.innerContent.desktop.value` = `{"useIcon":"on","icon":{"unicode":"&#x21;","type":"divi","weight":"400"}}` |
 | Use an image | `imageIcon.innerContent.desktop.value` = `{"useIcon":"off","src":"<url>","alt":"<description>"}` (always set `alt`) |
 | Icon color | `imageIcon.advanced.color.desktop.value` (defaults to the primary global color) |
+| Body text color / font | `content.decoration.bodyFont.body.font.desktop.value.{color, size, family}` (needed on dark backgrounds: the default is dark text) |
 
 `&#x21;` is the Divi icon font's default glyph (the only code verified here); other glyphs need the code from Divi's icon picker, so prefer `src` images or leave the default.
 
@@ -100,6 +102,27 @@ Allowed HTML: `p, h1–h6, a, strong, em, ul, ol, li, br, span, img, blockquote`
             "title": { "innerContent": { "desktop": { "value": { "text": "Fast delivery" } } } },
             "content": { "innerContent": { "desktop": { "value": "<p>Your order ships within 24 hours.</p>" } } },
             "imageIcon": { "innerContent": { "desktop": { "value": { "useIcon": "on", "icon": { "unicode": "&#x21;", "type": "divi", "weight": "400" } } } } }
+          }, "children": [] }
+      ] }
+    ] }
+  ] }
+]
+```
+
+**Always set `useIcon` explicitly.** Send `"useIcon": "off"` for a Blurb with no icon (with or without an image `src`), and `"useIcon": "on"` plus `icon` for an icon. A Blurb that leaves it out was reported to show Divi's default arrow icon (the `&#x21;` glyph, in the primary color); saying `off` removes the doubt. Title and text only:
+
+```json tree
+[
+  { "name": "divi/section", "attrs": {}, "children": [
+    { "name": "divi/row", "attrs": {}, "children": [
+      { "name": "divi/column", "attrs": {}, "children": [
+        { "name": "divi/blurb", "attrs": {
+            "title": { "innerContent": { "desktop": { "value": { "text": "Plain card" } } } },
+            "content": {
+              "innerContent": { "desktop": { "value": "<p>Title and text, no icon.</p>" } },
+              "decoration": { "bodyFont": { "body": { "font": { "desktop": { "value": { "color": "#444444" } } } } } }
+            },
+            "imageIcon": { "innerContent": { "desktop": { "value": { "useIcon": "off" } } } }
           }, "children": [] }
       ] }
     ] }
