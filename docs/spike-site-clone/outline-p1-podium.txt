@@ -1,0 +1,250 @@
+text: Podium Barber Studio · Barbería en Coquimbo y La Serena | Reserva online
+header
+  img: /landings/podiumbarber/logo.png alt=''
+  text: Podium
+  nav
+    a: Nosotros -> #nosotros
+    a: El local -> #local
+    a: Precios -> #precios
+    a: Equipo -> #equipo
+    a: Club -> #club
+    a: Sucursales -> #sucursales
+  a: Reservar -> https://podiumbarberstudio.synaptechspa.cl/?utm_source=podiumbarber.cl&utm_medium=web
+section
+  h1: PODIUM
+  span: Barber Studio
+  span: Coquimbo
+  span: La Serena
+  p: No es solo un corte, es una experiencia. Elige tu sucursal, tu barbero y tu hora, y reserva online en un minuto.
+  a: Reserva tu hora → -> https://podiumbarberstudio.synaptechspa.cl/?utm_source=podiumbarber.cl&utm_medium=web
+  a: Conócenos -> #nosotros
+  span: ★★★★★
+  text: 4,7
+  text: ·
+  text: 40
+  text: reseñas de clientes
+  span: Desliza
+span: Fade
+span: Barba con vapor ozono
+span: Toalla caliente
+span: Diseños
+span: Color
+span: Skin care
+span: Perfilado
+span: Navaja
+span: Fade
+span: Barba con vapor ozono
+span: Toalla caliente
+span: Diseños
+span: Color
+span: Skin care
+span: Perfilado
+span: Navaja
+section#nosotros
+  img: /landings/podiumbarber/historia.webp alt='El equipo de Podium Barber Studio'
+  small: Desde
+  text: 2020
+  span: Quiénes somos
+  h2: Nuestra historia
+  p: Podium nació en 2020 con una idea clara: crear un espacio donde cada hombre se sienta especial mientras cuida su imagen. Lo que partió como un pequeño local con dos sillones hoy es una barbería en Coquimbo y otra en La Serena, a donde la gente viene a buscar más que un corte: viene a vivir una experiencia.
+  p: Combinamos la barbería clásica con las últimas tendencias, para que salgas renovado y con la mejor versión de ti.
+  text: Excelencia
+  span: Cada corte y cada detalle cuentan.
+  text: Pasión
+  span: Amamos lo que hacemos y se nota.
+  text: Comunidad
+  span: Acá te sientes como en casa.
+  text: Innovación
+  span: Siempre aprendiendo técnicas nuevas.
+section#local
+  span: Así se vive Podium
+  h2: Mucho más que un corte
+  p: Música, billar, un buen trago mientras esperas y un equipo que cuida cada detalle.
+  button: ←
+  button: →
+  img: /landings/podiumbarber/galeria/local.webp alt='Podium Barber Studio · El local'
+  span: 01 · El local
+  img: /landings/podiumbarber/galeria/sillon.webp alt='Podium Barber Studio · Tu sillón'
+  span: 02 · Tu sillón
+  img: /landings/podiumbarber/galeria/corte-1.webp alt='Podium Barber Studio · Precisión'
+  span: 03 · Precisión
+  img: /landings/podiumbarber/galeria/tragos.webp alt='Podium Barber Studio · Mientras esperas'
+  span: 04 · Mientras esperas
+  img: /landings/podiumbarber/galeria/billar.webp alt='Podium Barber Studio · Billar'
+  span: 05 · Billar
+  img: /landings/podiumbarber/galeria/navaja.webp alt='Podium Barber Studio · Navaja'
+  span: 06 · Navaja
+  img: /landings/podiumbarber/galeria/whisky.webp alt='Podium Barber Studio · La experiencia'
+  span: 07 · La experiencia
+  img: /landings/podiumbarber/galeria/dj.webp alt='Podium Barber Studio · Música en vivo'
+  span: 08 · Música en vivo
+  img: /landings/podiumbarber/galeria/corte-2.webp alt='Podium Barber Studio · Detalle'
+  span: 09 · Detalle
+  img: /landings/podiumbarber/galeria/fachada.webp alt='Podium Barber Studio · Te esperamos'
+  span: 10 · Te esperamos
+  a: ¿Te esperamos?Reserva en un minuto.Reservar -> https://podiumbarberstudio.synaptechspa.cl/?utm_source=podiumbarber.cl&utm_medium=web
+section#precios bg=linear-gradient(180deg, transparent, #101011 20%, #101011 80%, transparent)
+  span: Servicios y precios
+  h2: Elige tu servicio
+  p: Toca cualquier servicio y vas directo a la agenda para reservar.
+  h3: Cortes
+  a: Corte de pelo$15.000Reservar → -> https://podiumbarberstudio.synaptechspa.cl/?utm_source=podiumbarber.cl&utm_medium=web
+  a: Corte + diseño free o líneas$17.000Reservar → -> https://podiumbarberstudio.synaptechspa.cl/?utm_source=podiumbarber.cl&utm_medium=web
+  a: Corte + limpieza facial$25.000Reservar → -> https://podiumbarberstudio.synaptechspa.cl/?utm_source=podiumbarber.cl&utm_medium=web
+  h3: Corte + barba
+  a: Corte y barba con toalla caliente$25.000Reservar → -> https://podiumbarberstudio.synaptechspa.cl/?utm_source=podiumbarber.cl&utm_medium=web
+  a: Corte y barba con vapor ozono$28.000Reservar → -> https://podiumbarberstudio.synaptechspa.cl/?utm_source=podiumbarber.cl&utm_medium=web
+  h3: Barba
+  a: Barba con toalla caliente$10.000Reservar → -> https://podiumbarberstudio.synaptechspa.cl/?utm_source=podiumbarber.cl&utm_medium=web
+  a: Barba con vapor ozono$13.000Reservar → -> https://podiumbarberstudio.synaptechspa.cl/?utm_source=podiumbarber.cl&utm_medium=web
+  a: Pigmentación de barba$15.000Reservar → -> https://podiumbarberstudio.synaptechspa.cl/?utm_source=podiumbarber.cl&utm_medium=web
+  h3: Color y química
+  a: Camuflaje de canas$20.000Reservar → -> https://podiumbarberstudio.synaptechspa.cl/?utm_source=podiumbarber.cl&utm_medium=web
+  a: Alisado permanente$40.000Reservar → -> https://podiumbarberstudio.synaptechspa.cl/?utm_source=podiumbarber.cl&utm_medium=web
+  a: Color (visos)$45.000Reservar → -> https://podiumbarberstudio.synaptechspa.cl/?utm_source=podiumbarber.cl&utm_medium=web
+  a: Semi ondulación$55.000Reservar → -> https://podiumbarberstudio.synaptechspa.cl/?utm_source=podiumbarber.cl&utm_medium=web
+  a: Decolorado parte superior$55.000Reservar → -> https://podiumbarberstudio.synaptechspa.cl/?utm_source=podiumbarber.cl&utm_medium=web
+  a: Decolorado completo$65.000Reservar → -> https://podiumbarberstudio.synaptechspa.cl/?utm_source=podiumbarber.cl&utm_medium=web
+  a: Ondulación permanente$65.000Reservar → -> https://podiumbarberstudio.synaptechspa.cl/?utm_source=podiumbarber.cl&utm_medium=web
+  h3: Detalles
+  a: Perfilado de cejas$4.000Reservar → -> https://podiumbarberstudio.synaptechspa.cl/?utm_source=podiumbarber.cl&utm_medium=web
+  a: Depilación de nariz$4.000Reservar → -> https://podiumbarberstudio.synaptechspa.cl/?utm_source=podiumbarber.cl&utm_medium=web
+  a: Depilación de oídos$4.000Reservar → -> https://podiumbarberstudio.synaptechspa.cl/?utm_source=podiumbarber.cl&utm_medium=web
+  a: Skin care (limpieza facial)$15.000Reservar → -> https://podiumbarberstudio.synaptechspa.cl/?utm_source=podiumbarber.cl&utm_medium=web
+  p: Precios de Coquimbo. La Serena tiene su propia carta: la ves al reservar.
+  span: Reserva online
+  h3: En un minuto
+  ol
+    li: Eliges tu sucursal
+    li: Tu servicio
+    li: Tu barbero
+    li: El día y la hora que te acomoden
+  a: Reservar ahora → -> https://podiumbarberstudio.synaptechspa.cl/?utm_source=podiumbarber.cl&utm_medium=web
+section#equipo
+  span: El equipo
+  h2: Nuestros barberos
+  p: Atienden en Coquimbo y La Serena. Al reservar eliges con quién.
+  img: /landings/podiumbarber/kamilo.webp alt='Kamilo Fonseca'
+  strong: Kamilo Fonseca
+  small: Barbería clásica
+  span: →
+  img: /landings/podiumbarber/stiven.webp alt='Stiven Vargas'
+  strong: Stiven Vargas
+  small: Cortes urbanos y color
+  span: →
+  img: /landings/podiumbarber/fernando.webp alt='Fernando Restrepo'
+  strong: Fernando Restrepo
+  small: Cortes y barba
+  span: →
+section
+  text: 4,7
+  text: ★★★★★
+  h2: 40 clientes ya lo dijeron
+    blockquote: ★★★★★“Excelente servicio de principio a fin. Me atendió Stiven y la experiencia fue excelente, quedé muy contento con el resultado. Es un barbero muy profesional, detallista y se nota que tiene mucha experiencia. Además, el ambiente fue agradable y la atención muy cordial. Sin duda volvería a atenderme con él, 100% recomendado.”
+  footer
+    text: P
+    text: Pablo
+    blockquote: ★★★★★“Buena experiencia, a mi hijo personalmente no le gusta cortarse el pelo, pero los profesionales tienen montón de paciencia y además todos los cortes quedan perfectos! 10/10”
+  footer
+    text: K
+    text: Karina
+    blockquote: ★★★★★“Excelente atencion como siempre, el profesional fue puntual para iniciar la sesion, ademas quede muy conforme con el corte de cabello”
+  footer
+    text: J
+    text: Jose
+    blockquote: ★★★★★“Excelente atención y disposición de todos de ayudar y aconsejar en lo que uno necesita, 100% recomendable”
+  footer
+    text: Y
+    text: Yonathan
+    blockquote: ★★★★★“Son unos cracks. Excelente atención, servicio profesional y buen ambiente. Recomendado 1000%”
+  footer
+    text: L
+    text: Lucas
+    blockquote: ★★★★★“Excelente atención, un grato ambiente donde puedes estar bastante tiempo sin preocupaciones.”
+  footer
+    text: Y
+    text: Yonathan
+    blockquote: ★★★★★“Realmente buenísimo. No es solo un buen corte, es una excelente experiencia.”
+  footer
+    text: L
+    text: Luis
+    blockquote: ★★★★★“Siempre muy atentos y simpáticos . Además de l mantener el local muy limpio”
+  footer
+    text: M
+    text: Mauricio
+    blockquote: ★★★★★“Siempre que visito el local es una gran experiencia y recomendable.”
+  footer
+    text: Y
+    text: Yonathan
+section#club
+  span: Club Podium
+  h2: Cada visita suma
+  ol
+    li: Te unes al club gratis al reservar
+    li: Cada visita suma un sello
+    li: Con 10 sellos, tu corte va de regalo
+    li: Si traes a un amigo, ganan un sello los dos
+  a: Empezar a sumar → -> https://podiumbarberstudio.synaptechspa.cl/?utm_source=podiumbarber.cl&utm_medium=web
+  span: P
+  span: 5
+  span: 6
+  span: 7
+  span: 8
+  span: 9
+  span: Corte gratis
+section#sucursales
+  span: Sucursales
+  h2: Te esperamos en dos lugares
+  text: Coquimbo
+  text: Juan Arenas Martínez 1045
+  text: ,
+  text: Coquimbo
+  span: Lunes
+  span: 10:00 – 20:00
+  span: Martes
+  span: 10:00 – 20:00
+  span: Miércoles
+  span: 10:00 – 20:00
+  span: Jueves
+  span: 10:00 – 20:00
+  span: Viernes
+  span: 10:00 – 20:00
+  span: Sábado
+  span: 10:00 – 20:00
+  span: Domingo
+  span: Cerrado
+  a: Reservar -> https://podiumbarberstudio.synaptechspa.cl/?utm_source=podiumbarber.cl&utm_medium=web
+  a: Cómo llegar -> https://www.google.com/maps/search/?api=1&query=Juan%20Arenas%20Mart%C3%ADnez%201045%2C%20Coquimbo
+  a: WhatsApp -> https://api.whatsapp.com/send?phone=56961990398
+  text: La Serena
+  text: Alberto Arenas Carvajal 2803
+  text: ,
+  text: La Serena
+  span: Lunes
+  span: 10:00 – 20:00
+  span: Martes
+  span: 10:00 – 20:00
+  span: Miércoles
+  span: 10:00 – 20:00
+  span: Jueves
+  span: 10:00 – 20:00
+  span: Viernes
+  span: 10:00 – 20:00
+  span: Sábado
+  span: 10:00 – 20:00
+  span: Domingo
+  span: Cerrado
+  a: Reservar -> https://podiumbarberstudio.synaptechspa.cl/?utm_source=podiumbarber.cl&utm_medium=web
+  a: Cómo llegar -> https://www.google.com/maps/search/?api=1&query=Alberto%20Arenas%20Carvajal%202803%2C%20La%20Serena
+  a: WhatsApp -> https://api.whatsapp.com/send?phone=56929328333
+section
+  img: /landings/podiumbarber/cierre.jpg alt=''
+  span: Las 24 horas, desde tu celular
+  h2: Tu mejor look te espera
+  a: Reserva tu hora → -> https://podiumbarberstudio.synaptechspa.cl/?utm_source=podiumbarber.cl&utm_medium=web
+  a: @podium.barberstudio -> https://www.instagram.com/podium.barberstudio/
+footer
+  span: © 2026 Podium Barber Studio · Coquimbo · La Serena
+  a: Acceso equipo -> https://podiumbarberstudio.synaptechspa.cl/gestion-interna
+  a: Agenda y página por SynapTech -> https://synaptechspa.cl
+a: Reserva tu hora → -> https://podiumbarberstudio.synaptechspa.cl/?utm_source=podiumbarber.cl&utm_medium=web
