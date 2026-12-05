@@ -469,6 +469,19 @@ final class TreeValidatorTest extends WP_UnitTestCase {
 		return array( 'enabled' => 'on', 'type' => 'linear', 'stops' => $stops );
 	}
 
+	/**
+	 * A colour copied with its CSS terminator ("#000;") breaks the whole gradient declaration in Divi (B18).
+	 *
+	 * @group divi
+	 */
+	public function test_a_stop_colour_with_css_punctuation_is_refused(): void {
+		foreach ( array( '#000;', 'rgba(0,0,0,0.6);', 'red}', '<b>red</b>' ) as $color ) {
+			$errors = $this->validator()->validate( self::gradient_tree( self::stops( array( array( 'position' => '0', 'color' => $color ), array( 'position' => '100', 'color' => '#fff' ) ) ) ) );
+
+			$this->assertSame( array( 'tree[0].attrs.module.decoration.background.desktop.value.gradient.stops.0.color: a stop colour cannot contain ; { } \\ < or >; send only the colour, e.g. "#000000" or "rgba(0,0,0,0.5)"' ), $errors, $color );
+		}
+	}
+
 	/** @group divi */
 	public function test_null_gradient_stops_report_one_error(): void {
 		$errors = $this->validator()->validate( self::gradient_tree( array( 'enabled' => 'on', 'stops' => null ) ) );
@@ -520,9 +533,9 @@ final class TreeValidatorTest extends WP_UnitTestCase {
 		$this->assertNotSame( '', $row, 'pitfalls.md no longer has the gradient error row' );
 		$error_cell = explode( ' | ', $row )[0];
 		preg_match_all( '/`([^`]+)`/', $error_cell, $quoted );
-		$this->assertCount( 3, $quoted[1], 'the gradient row should quote three errors' );
+		$this->assertCount( 4, $quoted[1], 'the gradient row should quote four errors' );
 
-		$bad    = array( array( 'position' => '0%', 'color' => '#000' ), array( 'position' => '100', 'color' => '' ) );
+		$bad    = array( array( 'position' => '0%', 'color' => '#000;' ), array( 'position' => '100', 'color' => '' ) );
 		$one    = array( 'enabled' => 'on', 'stops' => array( array( 'position' => '0', 'color' => '#000' ) ) );
 		$errors = array_merge( $this->validator()->validate( self::gradient_tree( self::stops( $bad ) ) ), $this->validator()->validate( self::gradient_tree( $one ) ) );
 		$all    = implode( "\n", $errors );
