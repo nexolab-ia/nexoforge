@@ -475,7 +475,7 @@ final class TreeValidatorTest extends WP_UnitTestCase {
 	 * @group divi
 	 */
 	public function test_a_stop_colour_with_css_punctuation_is_refused(): void {
-		foreach ( array( '#000;', 'rgba(0,0,0,0.6);', 'red}', '<b>red</b>' ) as $color ) {
+		foreach ( array( '#000;', 'rgba(0,0,0,0.6);', 'red}', '<b>red</b>', 'red\\', '$variable({"type":"color","value":{"name":"a"}})$; x:$variable({})$' ) as $color ) {
 			$errors = $this->validator()->validate( self::gradient_tree( self::stops( array( array( 'position' => '0', 'color' => $color ), array( 'position' => '100', 'color' => '#fff' ) ) ) ) );
 
 			$this->assertSame( array( 'tree[0].attrs.module.decoration.background.desktop.value.gradient.stops.0.color: a stop colour cannot contain ; { } \\ < or >; send only the colour, e.g. "#000000" or "rgba(0,0,0,0.5)"' ), $errors, $color );

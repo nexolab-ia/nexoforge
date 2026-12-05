@@ -346,7 +346,7 @@ final class TreeValidator {
 			$color = $stop['color'] ?? null;
 			if ( ! is_string( $color ) || '' === trim( $color ) ) {
 				$this->errors[] = "{$path}.stops.{$i}.color: " . __( 'a stop needs a colour string such as "#000000" or "rgba(0,0,0,0.5)"', 'nexoforge' );
-			} elseif ( 1 !== preg_match( '/^\s*\$variable\(.*\)\$\s*$/s', $color ) && 1 === preg_match( '/[;{}\\\\<>]/', $color ) ) {
+			} elseif ( 1 !== preg_match( '/^\s*\$variable\((?:(?!\)\$).)*\)\$\s*$/s', $color ) && 1 === preg_match( '/[;{}\\\\<>]/', $color ) ) {
 				// safecss_filter_attr() drops the whole gradient declaration on CSS punctuation ("#000;"), and Divi strips tags.
 				// A global colour ($variable({…})$, JSON braces) is resolved by Divi before that, so it is not checked here.
 				$this->errors[] = "{$path}.stops.{$i}.color: " . __( 'a stop colour cannot contain ; { } \\ < or >; send only the colour, e.g. "#000000" or "rgba(0,0,0,0.5)"', 'nexoforge' );
