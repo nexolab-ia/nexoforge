@@ -317,12 +317,13 @@ final class TreeValidator {
 	 * colour is not empty, and draws nothing with fewer than two kept stops. A stop like {"position":"0%"} is
 	 * dropped silently, the gradient disappears and the section CSS becomes `background-image:url(…),!important`,
 	 * which hides the background image too. A gradient switched off, or whose stops are a global gradient variable
-	 * (a string) or are not sent (Divi's defaults apply), is not checked.
+	 * (a string) or are not sent (Divi's defaults apply), is not checked. A null `stops` is left to check_values(), which already
+	 * reports it once as "null is not allowed (omit the key)".
 	 *
 	 * @param array<mixed> $gradient
 	 */
 	private function check_gradient( array $gradient, string $path ): void {
-		if ( 'off' === ( $gradient['enabled'] ?? null ) || ! array_key_exists( 'stops', $gradient ) || is_string( $gradient['stops'] ) ) {
+		if ( 'off' === ( $gradient['enabled'] ?? null ) || ! isset( $gradient['stops'] ) || is_string( $gradient['stops'] ) ) {
 			return;
 		}
 		$stops = $gradient['stops'];
@@ -345,6 +346,10 @@ final class TreeValidator {
 			$color = $stop['color'] ?? null;
 			if ( ! is_string( $color ) || '' === trim( $color ) ) {
 				$this->errors[] = "{$path}.stops.{$i}.color: " . __( 'a stop needs a colour string such as "#000000" or "rgba(0,0,0,0.5)"', 'nexoforge' );
+			} elseif ( 1 !== preg_match( '/^\s*\$variable\((?:(?!\)\$).)*\)\$\s*$/s', $color ) && 1 === preg_match( '/[;{}\\\\<>]/', $color ) ) {
+				// safecss_filter_attr() drops the whole gradient declaration on CSS punctuation ("#000;"), and Divi strips tags.
+				// A global colour ($variable({…})$, JSON braces) is resolved by Divi before that, so it is not checked here.
+				$this->errors[] = "{$path}.stops.{$i}.color: " . __( 'a stop colour cannot contain ; { } \\ < or >; send only the colour, e.g. "#000000" or "rgba(0,0,0,0.5)"', 'nexoforge' );
 			}
 		}
 	}

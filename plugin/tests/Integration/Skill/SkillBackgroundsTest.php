@@ -12,18 +12,22 @@ use WP_UnitTestCase;
  */
 final class SkillBackgroundsTest extends WP_UnitTestCase {
 
-	/** @return list<array<mixed>> The sections of the skill's json tree examples whose JSON contains $needle. */
-	private static function examples_with( string $file, string $needle ): array {
+	/**
+	 * The section of the one json tree example in the skill file whose JSON contains $needle (the heading text that
+	 * names the recipe). Fails, naming the needle, when no example or more than one matches.
+	 *
+	 * @return list<array<mixed>>
+	 */
+	private function example_with( string $file, string $needle ): array {
 		$text = (string) file_get_contents( dirname( __DIR__, 3 ) . '/skill/' . $file );
 		preg_match_all( '/^```json tree\n(.*?)\n```$/ms', $text, $m );
-		$sections = array();
-		foreach ( $m[1] as $json ) {
-			if ( str_contains( $json, $needle ) ) {
-				$sections = array_merge( $sections, json_decode( $json, true ) );
-			}
-		}
-		return $sections;
+		$found = array_values( array_filter( $m[1], static fn( string $json ) => str_contains( $json, $needle ) ) );
+		$this->assertCount( 1, $found, "skill/{$file}: expected exactly one json tree example containing {$needle}, found " . count( $found ) . ' (renamed or duplicated recipe?)' );
+		return json_decode( $found[0], true );
 	}
+
+	/** The Divi version the CSS strings below were captured from (Divi 5 prints different CSS between releases). */
+	private const DIVI_CSS_CAPTURED_FROM = '5.19.1';
 
 	/** Renders $tree as a published page; returns the page HTML plus everything Divi prints in the head and footer. */
 	private function render( array $tree ): string {
@@ -59,15 +63,15 @@ final class SkillBackgroundsTest extends WP_UnitTestCase {
 	 */
 	public function test_the_background_font_and_blurb_recipes_render_what_the_skill_promises(): void {
 		$tree = array_merge(
-			self::examples_with( 'tree-format.md', '"Colors on three levels"' ),
-			self::examples_with( 'tree-format.md', '"Image background"' ),
-			self::examples_with( 'tree-format.md', '"Gradient background"' ),
-			self::examples_with( 'tree-format.md', '"Readable text over a photo"' ),
-			self::examples_with( 'tree-format.md', '"Video background"' ),
-			self::examples_with( 'design-system.md', '"Playfair Display"' ),
-			self::examples_with( 'modules.md', '"Plain card"' )
+			$this->example_with( 'tree-format.md', '"Colors on three levels"' ),
+			$this->example_with( 'tree-format.md', '"Image background"' ),
+			$this->example_with( 'tree-format.md', '"Gradient background"' ),
+			$this->example_with( 'tree-format.md', '"Readable text over a photo"' ),
+			$this->example_with( 'tree-format.md', '"Video background"' ),
+			$this->example_with( 'design-system.md', '"Playfair Display"' ),
+			$this->example_with( 'modules.md', '"Plain card"' )
 		);
-		$this->assertCount( 7, $tree, 'a recipe was renamed or removed in the skill' );
+		$this->assertSame( self::DIVI_CSS_CAPTURED_FROM, et_get_theme_version() ?? null, 'Divi changed: re-check the CSS strings below against its output' );
 
 		// Module counters (et_pb_section_0, _1…) run on across tests: compare with the number replaced by N.
 		$out = (string) preg_replace( '/(et_pb_(?:section|row|column|heading|text|blurb))_\d+/', '$1_N', $this->render( $tree ) );
@@ -86,12 +90,73 @@ final class SkillBackgroundsTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( '<source type="video/mp4" data-src="https://example.com/wp-content/uploads/hero.mp4" /><source type="video/webm" data-src="https://example.com/wp-content/uploads/hero.webm" />', $out );
 		$this->assertStringContainsString( "background-image:url('https://example.com/wp-content/uploads/hero-still.jpg')!important", $out );
 		// Fonts by name: the family is set and Divi adds the Google Fonts stylesheet by itself.
-		$this->assertMatchesRegularExpression( "/\\.et_pb_heading_N\\{font-family:'Playfair Display'[^}]*font-weight:700/", $out );
+		$this->assertMatchesRegularExpression( "/\\.et_pb_heading_container h1[^{}]*\\{font-family:'Playfair Display'[^}]*font-weight:700/", $out );
 		$this->assertStringContainsString( ".et_pb_text_N>.et_pb_text_inner{font-family:'Lora'", $out );
 		$this->assertMatchesRegularExpression( "#<link[^>]+href='https://fonts\.googleapis\.com/css2\?family=Playfair\+Display[^']*family=Lora#", $out );
 		// Blurb with useIcon off: no icon or image block, and the body color is applied.
 		$this->assertStringContainsString( '<h4 class="et_pb_module_header">Plain card</h4>', $out );
 		$this->assertDoesNotMatchRegularExpression( '#et_pb_main_blurb_image|et-pb-icon#', (string) preg_replace( '#<style.*?</style>|<script.*?</script>#s', '', $out ) );
 		$this->assertMatchesRegularExpression( '/\.et_pb_blurb_N[^{}]*\{[^}]*color:#444444/', $out );
+	}
+
+	/**
+	 * Every row of the font table in design-system.md: the family set at that path styles that module. Heading and
+	 * button families are `!important` rules on the title / button element; the plain wrapper path
+	 * (module.decoration.font) would have styled only the module's outer box.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 * @group divi
+	 */
+	public function test_every_path_in_the_font_table_styles_its_module(): void {
+		$text = (string) file_get_contents( dirname( __DIR__, 3 ) . '/skill/design-system.md' );
+		preg_match_all( '/^\| (Heading|Text|Button label) \| `([a-zA-Z.]+)` \|$/m', $text, $rows, PREG_SET_ORDER );
+		$this->assertCount( 3, $rows, 'the font table in design-system.md changed shape' );
+
+		$modules = array(
+			'Heading'      => array( 'divi/heading', 'Playfair Display', '/et_pb_heading_container h1[^{}]*\{font-family:\'Playfair Display\'/' ),
+			'Text'         => array( 'divi/text', 'Lora', '/et_pb_text_N>\.et_pb_text_inner\{font-family:\'Lora\'/' ),
+			'Button label' => array( 'divi/button', 'Open Sans', '/et_pb_button_N\{font-family:\'Open Sans\'/' ),
+		);
+		$nodes    = array();
+		foreach ( $rows as $row ) {
+			list( , $label, $path ) = $row;
+			list( $name, $family )  = $modules[ $label ];
+			$attrs                  = 'divi/button' === $name
+				? array( 'button' => array( 'innerContent' => array( 'desktop' => array( 'value' => array( 'text' => 'Go', 'linkUrl' => 'https://example.com/' ) ) ) ) )
+				: array( 'divi/heading' === $name ? 'title' : 'content' => array( 'innerContent' => array( 'desktop' => array( 'value' => 'divi/heading' === $name ? 'Heading' : '<p>Text</p>' ) ) ) );
+			$node                   = &$attrs;
+			foreach ( explode( '.', $path ) as $key ) {
+				$node[ $key ] = $node[ $key ] ?? array();
+				$node         = &$node[ $key ];
+			}
+			$node = $family;
+			unset( $node );
+			$nodes[] = array( 'name' => $name, 'attrs' => $attrs );
+		}
+		$tree = array( array( 'name' => 'divi/section', 'children' => array( array( 'name' => 'divi/row', 'children' => array( array( 'name' => 'divi/column', 'children' => $nodes ) ) ) ) ) );
+
+		$out = (string) preg_replace( '/(et_pb_(?:section|row|column|heading|text|button))_\d+/', '$1_N', $this->render( $tree ) );
+
+		foreach ( $rows as $row ) {
+			$this->assertMatchesRegularExpression( $modules[ $row[1] ][2], $out, "{$row[1]}: {$row[2]} did not set the family" );
+		}
+	}
+
+	/**
+	 * gradient.length is a size with a unit (default 100%); its unit becomes the unit of the stop positions.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 * @group divi
+	 */
+	public function test_gradient_length_sets_the_unit_of_the_stop_positions(): void {
+		$gradient = static fn( array $extra ) => array( 'enabled' => 'on', 'type' => 'linear', 'direction' => '90deg', 'stops' => array( array( 'position' => '0', 'color' => '#aa0001' ), array( 'position' => '100', 'color' => '#aa0002' ) ) ) + $extra;
+		$section  = static fn( array $g ) => array( 'name' => 'divi/section', 'attrs' => array( 'module' => array( 'decoration' => array( 'background' => array( 'desktop' => array( 'value' => array( 'gradient' => $g ) ) ) ) ) ), 'children' => array( array( 'name' => 'divi/row', 'children' => array( array( 'name' => 'divi/column', 'children' => array( array( 'name' => 'divi/divider' ) ) ) ) ) ) );
+
+		$out = $this->render( array( $section( $gradient( array() ) ), $section( $gradient( array( 'length' => '300px' ) ) ) ) );
+
+		$this->assertStringContainsString( 'linear-gradient(90deg,#aa0001 0%,#aa0002 100%)', $out );
+		$this->assertStringContainsString( 'linear-gradient(90deg,#aa0001 0px,#aa0002 100px 300px)', $out );
 	}
 }

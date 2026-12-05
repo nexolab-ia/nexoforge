@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: \n"
 "Last-Translator: \n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-04T17:29:37+00:00\n"
+"PO-Revision-Date: 2026-12-05T02:05:13+00:00\n"
 "POT-Creation-Date: 2026-12-03T01:51:12+00:00\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Project-Id-Version: NexoForge 0.1.0\n"
@@ -1493,27 +1493,31 @@ msgstr "innerContent debe ser un objeto por punto de ruptura, p. ej. {\"desktop\
 msgid "unsafe URL scheme"
 msgstr "esquema de URL no seguro"
 
-#: src/Content/TreeValidator.php:330
+#: src/Content/TreeValidator.php:331
 msgid "a gradient needs at least 2 stops, e.g. [{\"position\":\"0\",\"color\":\"#000000\"},{\"position\":\"100\",\"color\":\"#ffffff\"}]"
 msgstr "un degradado necesita al menos 2 paradas, p. ej. [{\"position\":\"0\",\"color\":\"#000000\"},{\"position\":\"100\",\"color\":\"#ffffff\"}]"
 
-#: src/Content/TreeValidator.php:335
+#: src/Content/TreeValidator.php:336
 msgid "a stop must be an object like {\"position\":\"0\",\"color\":\"#000000\"}"
 msgstr "una parada debe ser un objeto como {\"position\":\"0\",\"color\":\"#000000\"}"
 
-#: src/Content/TreeValidator.php:340
+#: src/Content/TreeValidator.php:341
 msgid "a stop needs a position, a plain number such as \"0\" or \"100\""
 msgstr "una parada necesita una posición, un número simple como \"0\" o \"100\""
 
 #. translators: %s: the stop position that was sent, e.g. 0%.
-#: src/Content/TreeValidator.php:343
+#: src/Content/TreeValidator.php:344
 #, php-format
 msgid "\"%s\" is not a valid stop position; use a plain number without a unit, e.g. \"0\" or \"100\" (the unit comes from gradient.length)"
 msgstr "\"%s\" no es una posición de parada válida; usá un número simple sin unidad, p. ej. \"0\" o \"100\" (la unidad viene de gradient.length)"
 
-#: src/Content/TreeValidator.php:347
+#: src/Content/TreeValidator.php:348
 msgid "a stop needs a colour string such as \"#000000\" or \"rgba(0,0,0,0.5)\""
 msgstr "una parada necesita un color escrito como texto, por ejemplo \"#000000\" o \"rgba(0,0,0,0.5)\""
+
+#: src/Content/TreeValidator.php:352
+msgid "a stop colour cannot contain ; { } \\ < or >; send only the colour, e.g. \"#000000\" or \"rgba(0,0,0,0.5)\""
+msgstr "el color de una parada no puede contener ; { } \\ < ni >; envía solo el color, por ejemplo \"#000000\" o \"rgba(0,0,0,0.5)\""
 
 #: src/Content/TrialRender.php:182
 msgid "The page would not render. Check the module attributes against get-module-schema."

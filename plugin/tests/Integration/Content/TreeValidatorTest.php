@@ -443,4 +443,108 @@ final class TreeValidatorTest extends WP_UnitTestCase {
 		$this->assertCount( 1, $errors );
 		$this->assertStringStartsWith( 'tree[0].children[0].children[0].children[0].children[0]: divi/global-slot cannot be inside divi/text', $errors[0] );
 	}
+
+	/**
+	 * A section with $gradient at $path (default: desktop background value).
+	 *
+	 * @param array<string,mixed> $gradient
+	 * @return array<int,array<string,mixed>>
+	 */
+	private static function gradient_tree( $gradient, string $where = 'background.desktop.value' ): array {
+		$attrs = array( 'module' => array( 'decoration' => array() ) );
+		$node  = &$attrs['module']['decoration'];
+		foreach ( explode( '.', $where ) as $key ) {
+			$node[ $key ] = array();
+			$node         = &$node[ $key ];
+		}
+		$node['gradient'] = $gradient;
+		unset( $node );
+		$tree                  = array( self::section( self::text() ) );
+		$tree[0]['attrs']      = $attrs;
+		return $tree;
+	}
+
+	/** @return array<string,mixed> */
+	private static function stops( array $stops ): array {
+		return array( 'enabled' => 'on', 'type' => 'linear', 'stops' => $stops );
+	}
+
+	/**
+	 * A colour copied with its CSS terminator ("#000;") breaks the whole gradient declaration in Divi (B18).
+	 *
+	 * @group divi
+	 */
+	public function test_a_stop_colour_with_css_punctuation_is_refused(): void {
+		foreach ( array( '#000;', 'rgba(0,0,0,0.6);', 'red}', '<b>red</b>', 'red\\', '$variable({"type":"color","value":{"name":"a"}})$; x:$variable({})$' ) as $color ) {
+			$errors = $this->validator()->validate( self::gradient_tree( self::stops( array( array( 'position' => '0', 'color' => $color ), array( 'position' => '100', 'color' => '#fff' ) ) ) ) );
+
+			$this->assertSame( array( 'tree[0].attrs.module.decoration.background.desktop.value.gradient.stops.0.color: a stop colour cannot contain ; { } \\ < or >; send only the colour, e.g. "#000000" or "rgba(0,0,0,0.5)"' ), $errors, $color );
+		}
+	}
+
+	/** @group divi */
+	public function test_null_gradient_stops_report_one_error(): void {
+		$errors = $this->validator()->validate( self::gradient_tree( array( 'enabled' => 'on', 'stops' => null ) ) );
+
+		$this->assertSame( array( 'tree[0].attrs.module.decoration.background.desktop.value.gradient.stops: null is not allowed (omit the key)' ), $errors );
+	}
+
+	/** @group divi */
+	public function test_valid_gradients_stay_accepted(): void {
+		$two = array( array( 'position' => '0', 'color' => '#000' ), array( 'position' => 100, 'color' => 'rgba(0,0,0,0.5)' ), array( 'position' => '12.5', 'color' => '$variable({"type":"color","value":{"name":"gcid-primary-color","settings":{}}})$' ) );
+		$cases = array(
+			'stops omitted (Divi defaults)'  => self::gradient_tree( array( 'enabled' => 'on', 'type' => 'linear' ) ),
+			'stops as a global variable'     => self::gradient_tree( array( 'enabled' => 'on', 'stops' => 'gvid-abc123' ) ),
+			'tablet breakpoint, no stops'    => self::gradient_tree( array( 'type' => 'circular' ), 'background.tablet.value' ),
+			'hover state, no stops'          => self::gradient_tree( array( 'enabled' => 'on' ), 'background.desktop.hover' ),
+			'switched off with stale stops'  => self::gradient_tree( array( 'enabled' => 'off', 'stops' => array( array( 'position' => '0%', 'color' => '' ) ) ) ),
+			'numeric positions and 3 stops'  => self::gradient_tree( self::stops( $two ) ),
+			'a gradient key outside a background' => self::gradient_tree( array( 'enabled' => 'on', 'stops' => array( array( 'position' => '0%' ) ) ), 'other.desktop.value' ),
+		);
+		foreach ( $cases as $label => $tree ) {
+			$this->assertSame( array(), $this->validator()->validate( $tree ), $label );
+		}
+	}
+
+	/** @group divi */
+	public function test_other_breakpoints_and_states_are_checked_like_desktop(): void {
+		$bad = self::stops( array( array( 'position' => '0%', 'color' => '#000' ), array( 'position' => '100', 'color' => '#fff' ) ) );
+
+		$this->assertSame(
+			array( 'tree[0].attrs.module.decoration.background.phone.hover.gradient.stops.0.position: "0%" is not a valid stop position; use a plain number without a unit, e.g. "0" or "100" (the unit comes from gradient.length)' ),
+			$this->validator()->validate( self::gradient_tree( $bad, 'background.phone.hover' ) )
+		);
+	}
+
+	/**
+	 * The error texts quoted in pitfalls.md (the table row about gradients) are what the validator returns: the AI
+	 * recognises the error from the skill, so the two must not drift apart.
+	 *
+	 * @group divi
+	 */
+	public function test_the_gradient_errors_quoted_in_the_skill_are_the_ones_returned(): void {
+		$skill = dirname( __DIR__, 3 ) . '/skill/pitfalls.md';
+		$row   = '';
+		foreach ( (array) file( $skill ) as $line ) {
+			if ( str_contains( $line, 'is not a valid stop position' ) ) {
+				$row = $line;
+			}
+		}
+		$this->assertNotSame( '', $row, 'pitfalls.md no longer has the gradient error row' );
+		$error_cell = explode( ' | ', $row )[0];
+		preg_match_all( '/`([^`]+)`/', $error_cell, $quoted );
+		$this->assertCount( 4, $quoted[1], 'the gradient row should quote four errors' );
+
+		$bad    = array( array( 'position' => '0%', 'color' => '#000;' ), array( 'position' => '100', 'color' => '' ) );
+		$one    = array( 'enabled' => 'on', 'stops' => array( array( 'position' => '0', 'color' => '#000' ) ) );
+		$errors = array_merge( $this->validator()->validate( self::gradient_tree( self::stops( $bad ) ) ), $this->validator()->validate( self::gradient_tree( $one ) ) );
+		$all    = implode( "\n", $errors );
+
+		foreach ( $quoted[1] as $snippet ) {
+			// "….a.b: message…" quotes the tail of a path and the start of a message; every piece between "…" must appear.
+			foreach ( array_filter( array_map( 'trim', explode( '…', $snippet ) ) ) as $piece ) {
+				$this->assertStringContainsString( $piece, $all, "pitfalls.md quotes a gradient error the validator does not return: {$piece}" );
+			}
+		}
+	}
 }
